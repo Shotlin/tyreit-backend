@@ -1,0 +1,49 @@
+// Business numbers the owner can change from the dashboard. Every default here is a placeholder to confirm.
+import { db, rows, type Db } from './db.ts';
+
+export const DEFAULTS = {
+  support_phone: '+910000000000',
+  whatsapp_number: '+910000000000',
+  pickup_fee_paise: 12900,
+  pickup_radius_km: 15,
+  delivery_min_per_tyre_paise: 5000,
+  delivery_slabs: [{ uptoKm: 5, perTyrePaise: 5000 }, { uptoKm: 10, perTyrePaise: 7000 }, { uptoKm: 20, perTyrePaise: 10000 }],
+  fitting_per_tyre_paise: { two_wheeler: 5000, three_wheeler: 6000, passenger_car: 7500, scv: 10000, lcv: 15000, hcv: 30000, tractor: 30000, otr: 100000 },
+  max_qty_by_segment: { two_wheeler: 4, three_wheeler: 6, passenger_car: 5, scv: 8, lcv: 10, hcv: 24, tractor: 6, otr: 12 },
+  extras: [
+    { code: 'balancing', name: 'Wheel balancing', description: 'Stops the steering from shaking at speed', perTyre: true, pricePaise: 9000, wasPaise: 12000 },
+    { code: 'alignment', name: 'Wheel alignment', description: 'Measured on a machine at the service partner', perTyre: false, pricePaise: 34900, wasPaise: 45000 },
+    { code: 'nitrogen', name: 'Nitrogen fill', description: 'Holds pressure longer than air', perTyre: true, pricePaise: 4000, wasPaise: 5000 },
+  ],
+  hold_minutes: 10,
+  quote_minutes: 10,
+  confirmation_minutes: 120,
+  stock_stale_hours: 72,
+  same_day_buffer_minutes: 30,
+  visit_slots: ['09:00', '10:00', '11:00', '12:00', '14:00', '15:00', '16:00', '17:00'],
+  delivery_windows: ['09:00-12:00', '12:00-15:00', '15:00-18:00'],
+  booking_days_ahead: 10,
+  first_fitting_free: true,
+  min_margin_paise: 5000,
+  /** Refunds above this wait for the owner. */
+  refund_approval_limit_paise: 500000,
+  conditions_enabled: ['new', 'retread', 'refurbished'],
+  disclose_seller_details: false,
+  vehicle_years_back: 15,
+  return_policy: 'Change, return or replacement costs you nothing. If the tyre size changes, you pay or get back the price difference.',
+  exchange_policy: 'A different size is billed at its own price: you pay the difference, or we refund it.',
+  banners: [] as { title: string; body: string; link: string | null }[],
+};
+export type Settings = typeof DEFAULTS;
+export type SettingKey = keyof Settings;
+
+let cached: { at: number; value: Settings } | null = null;
+/** Cached a few seconds per instance, so a change reaches every instance quickly without a query per request. */
+export async function settings(q: Db = db): Promise<Settings> {
+  if (cached && Date.now() - cached.at < 5000) return cached.value;
+  const found = await rows<{ key: string; value: unknown }>(q, 'SELECT key, value FROM settings');
+  const value = { ...DEFAULTS, ...Object.fromEntries(found.map((r) => [r.key, r.value])) } as Settings;
+  cached = { at: Date.now(), value };
+  return value;
+}
+export const forgetSettings = () => { cached = null; };

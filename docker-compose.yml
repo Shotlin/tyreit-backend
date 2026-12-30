@@ -1,0 +1,26 @@
+# Local development. Ports are chosen not to clash with other projects on this machine.
+name: tyreit
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: tyreit
+      POSTGRES_PASSWORD: tyreit-dev-only
+      POSTGRES_DB: tyreit
+    command: ["postgres", "-c", "shared_buffers=128MB", "-c", "max_connections=100", "-c", "wal_compression=on"]
+    ports: ["127.0.0.1:5480:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tyreit -d tyreit"]
+      interval: 3s
+      retries: 30
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--maxmemory", "96mb", "--maxmemory-policy", "allkeys-lru"]
+    ports: ["127.0.0.1:6391:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      retries: 30
+volumes:
+  pgdata:
