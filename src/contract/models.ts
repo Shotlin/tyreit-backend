@@ -15,12 +15,15 @@ export const Price = obj({
   discountPercent: Int,
 });
 export const Availability = oneOf(['in_stock', 'needs_confirmation', 'out_of_stock']);
+export const Retread = obj({ retreader: nullable(S), inspectionNote: nullable(S), treadDepthMm: nullable(Num), manufactured: nullable(S) });
 export const Product = obj({
   id: Id, sku: S, brandId: S, brandName: S, name: S, pattern: nullable(S), type: oneOf(PRODUCT_TYPES), condition: oneOf(CONDITIONS),
   segment: oneOf(SEGMENTS), size: S, width: nullable(Num), aspect: nullable(Num), rim: nullable(Num), construction: nullable(S),
   loadIndex: nullable(S), speedRating: nullable(S), tubeType: nullable(oneOf(['tube', 'tubeless'])), use: nullable(S),
   warrantyMonths: Int, warrantyTerms: nullable(S), origin: nullable(S), description: nullable(S), imageKey: nullable(S),
   price: nullable(Price), availability: Availability,
+  /** Only for retread and refurbished listings. */
+  retread: nullable(Retread),
   fit: oneOf(['fits', 'no', 'unknown']),
 });
 
@@ -55,7 +58,7 @@ export const Bill = obj({
   extrasPaise: Paise, serviceFeePaise: Paise, totalPaise: Paise,
 });
 /** The only way a customer sees a dealer. */
-export const ServicePartner = obj({ label: S, locality: S, address: S, phone: S, lat: Lat, lng: Lng, openHours: S, sellerDetails: nullable(obj({ legalName: S, gstin: nullable(S) })) });
+export const ServicePartner = obj({ id: Id, label: S, locality: S, address: S, phone: S, whatsapp: nullable(S), lat: Lat, lng: Lng, openHours: S, sellerDetails: nullable(obj({ legalName: S, gstin: nullable(S) })) });
 
 export const Slot = obj({ time: S, label: S, available: Bool, reason: nullable(oneOf(['full', 'too_soon', 'closed'])) });
 
@@ -100,13 +103,13 @@ export const TyreCheck = obj({ id: Id, vehicleId: nullable(Id), at: Time, depths
 // ---- Partner (vendor app). Own records only.
 export const PartnerProfile = obj({
   id: Id, legalName: S, status: oneOf(PARTNER_STATUSES), gstin: nullable(S), phone: S, address: S, locality: S, openHours: S,
-  payoutReady: Bool, brands: list(S), slaMinutes: Int,
+  payoutReady: Bool, payoutAccountMasked: nullable(S), whatsapp: nullable(S), brands: list(S), slaMinutes: Int,
 });
 export const PartnerOrder = obj({
   id: Id, orderNumber: S, createdAt: Time, status: oneOf(SUBORDER_STATUSES), paid: Bool, service: oneOf(SERVICE_TYPES), date: Day, slot: S,
-  acceptBy: nullable(Time), lines: list(obj({ sku: S, name: S, size: S, qty: Int, unitNetPaise: Paise, unitPricePaise: Paise })),
+  acceptBy: nullable(Time), readyBy: nullable(Time), collectCodeRequired: Bool, lines: list(obj({ sku: S, name: S, size: S, qty: Int, unitNetPaise: Paise, unitPricePaise: Paise })),
   netPayablePaise: Paise, invoiceAmountPaise: Paise, invoiceUploaded: Bool,
-  destination: obj({ type: oneOf(['at_partner', 'collect_by_runner', 'deliver_to_customer']), address: nullable(S), locality: nullable(S) }),
+  destination: obj({ type: oneOf(['at_partner', 'collect_by_runner', 'deliver_to_customer']), address: nullable(S), locality: nullable(S), lat: nullable(Lat), lng: nullable(Lng) }),
   billing: nullable(obj({ name: S, phone: S, address: nullable(S) })),
 });
 export const StockItem = obj({
@@ -114,18 +117,19 @@ export const StockItem = obj({
   onHand: Int, reserved: Int, damaged: Int, netPricePaise: Paise, proposedNetPricePaise: nullable(Paise), mrpPaise: Paise,
   sellAtMrp: Bool, status: oneOf(OFFER_STATUSES), stockUpdatedAt: Time, stale: Bool,
 });
-export const Settlement = obj({ id: Id, orderNumber: S, amountPaise: Paise, status: oneOf(['pending', 'processing', 'settled', 'reversed', 'failed']), createdAt: Time, settledAt: nullable(Time), reference: nullable(S) });
+export const PartnerEvent = obj({ id: Id, at: Time, kind: oneOf(['new_order', 'order_changed', 'order_cancelled', 'change_request', 'stock_check', 'payment_received', 'payout']), partId: nullable(Id), orderNumber: nullable(S), message: S, needsAck: Bool, ackedAt: nullable(Time) });
+export const Settlement = obj({ id: Id, partId: Id, orderNumber: S, netPaise: Paise, adjustmentPaise: Paise, amountPaise: Paise, status: oneOf(['pending', 'processing', 'settled', 'reversed', 'failed']), createdAt: Time, settledAt: nullable(Time), reference: nullable(S) });
 
 // ---- Staff (dashboard)
 export const Partner = obj({
   id: Id, legalName: S, status: oneOf(PARTNER_STATUSES), gstin: nullable(S), phone: S, address: S, localityId: S, locality: S, lat: Lat, lng: Lng,
-  openHours: S, isOwnShowroom: Bool, doesPickup: Bool, payoutAccountRef: nullable(S), slaMinutes: Int, slotCapacity: Int, createdAt: Time,
+  openHours: S, whatsapp: nullable(S), isOwnShowroom: Bool, doesPickup: Bool, payoutAccountRef: nullable(S), slaMinutes: Int, slotCapacity: Int, createdAt: Time,
   users: list(obj({ id: Id, phone: Phone, name: nullable(S), active: Bool })), documents: list(obj({ fileId: Id, kind: S, url: nullable(S) })),
   stats: obj({ accepted: Int, rejected: Int, fulfilled: Int }),
 });
 export const PartnerInput = {
   legalName: text(160, 2), gstin: opt(text(20)), phone: Phone, address: text(300, 5), localityId: S, lat: opt(Lat), lng: opt(Lng),
-  openHours: opt(text(60)), isOwnShowroom: opt(Bool), doesPickup: opt(Bool), payoutAccountRef: opt(text(80)),
+  openHours: opt(text(60)), whatsapp: opt(Phone), isOwnShowroom: opt(Bool), doesPickup: opt(Bool), payoutAccountRef: opt(text(80)),
   slaMinutes: opt({ type: 'integer', minimum: 5, maximum: 10080 } as any), slotCapacity: opt({ type: 'integer', minimum: 1, maximum: 100 } as any),
 };
 export const Assignment = obj({ id: Id, brandId: S, city: S, partnerId: Id, partnerName: S, locked: Bool, from: Time, to: nullable(Time) });

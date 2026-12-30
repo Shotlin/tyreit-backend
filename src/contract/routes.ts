@@ -45,7 +45,7 @@ export const routes = {
   // ---------------------------------------------------------------- public
   config: get('/v1/config', 'public', 'Fees, limits and switches. Never hard-code these in an app.', obj({
     currency: S, supportPhone: S, whatsappNumber: S, pickupFeePaise: Paise, pickupRadiusKm: Num, deliveryMinPerTyrePaise: Paise,
-    holdMinutes: Int, quoteMinutes: Int, maxQtyPerItem: Int, sameDayBufferMinutes: Int, segments: list(oneOf(SEGMENTS)),
+    holdMinutes: Int, quoteMinutes: Int, maxQtyPerItem: Int, maxQtyBySegment: json, deliverySlabs: list(obj({ uptoKm: Num, perTyrePaise: Paise })), sameDayBufferMinutes: Int, segments: list(oneOf(SEGMENTS)),
     conditions: list(oneOf(CONDITIONS)), vehicleYearMin: Int, vehicleYearMax: Int, returnPolicy: S, exchangePolicy: S,
     extras: list(M.Extra), banners: list(obj({ title: S, body: S, link: nullable(S) })),
   })),
@@ -60,6 +60,7 @@ export const routes = {
   vehicles: get('/v1/vehicles', 'public', 'Vehicle models and their listed tyre sizes.', items(M.Vehicle), { segment: opt(oneOf(SEGMENTS)), q: opt(text(40)) }),
   localities: get('/v1/localities', 'public', 'Served localities, nearest first when lat/lng are given.', items(M.Locality), { q: opt(text(60)), lat: opt(Lat), lng: opt(Lng) }),
   locationResolve: post('/v1/location/resolve', 'public', 'Check a location from GPS, or from a map link / coordinates the customer pasted or shared on WhatsApp.', { lat: opt(Lat), lng: opt(Lng), text: opt(text(500)) }, M.LocationCheck),
+  servicePartners: get('/v1/service-partners', 'public', 'Active service partners (contact details only), nearest first when lat/lng are given.', items(M.ServicePartner), { lat: opt(Lat), lng: opt(Lng) }),
   slots: get('/v1/slots', 'optional', 'Times for a service on a day, at the partner that would serve this location.', items(M.Slot), { service: oneOf(SERVICE_TYPES), date: Day, ...location }),
 
   // ---------------------------------------------------------------- auth
@@ -139,15 +140,20 @@ export const routes = {
   pConfirmStock: post('/v1/partner/orders/:id/confirm-stock', D, 'Answer a stock check before the customer pays.', { available: Bool, reason: opt(text(300)) }, M.PartnerOrder, { idem: true }),
   pAccept: post('/v1/partner/orders/:id/accept', D, 'Accept a paid order.', {}, M.PartnerOrder, { idem: true }),
   pReject: post('/v1/partner/orders/:id/reject', D, 'Reject with a reason. Goes to the operations queue.', { reason }, M.PartnerOrder, { idem: true }),
-  pReady: post('/v1/partner/orders/:id/ready', D, 'Tyres are ready.', {}, M.PartnerOrder, { idem: true }),
-  pDispatch: post('/v1/partner/orders/:id/dispatch', D, 'Handed to a runner or sent out.', { fileIds: opt(fileIds), serials: opt(list(text(40), 50)) }, M.PartnerOrder, { idem: true }),
+  pReady: post('/v1/partner/orders/:id/ready', D, 'Tyres are ready. Attach a photo and the DOT week codes where possible.', { fileIds: opt(fileIds), dotCodes: opt(list(text(20), 50)) }, M.PartnerOrder, { idem: true }),
+  pDispatch: post('/v1/partner/orders/:id/dispatch', D, 'Handed to a runner (needs the runner\'s 4-digit code when collectCodeRequired) or sent out.', { otp: opt(text(8, 4)), fileIds: opt(fileIds), serials: opt(list(text(40), 50)) }, M.PartnerOrder, { idem: true }),
   pHandover: post('/v1/partner/orders/:id/handover', D, 'Handed to the customer. Needs the customer\'s code.', { otp: text(8, 4), fileIds: opt(fileIds), serials: opt(list(text(40), 50)) }, M.PartnerOrder, { idem: true }),
   pInvoice: post('/v1/partner/orders/:id/invoice', D, 'Attach the seller\'s own tax invoice for the full customer price.', { fileId: Id, invoiceNumber: text(40, 1), amountPaise: Paise }, M.PartnerOrder, { idem: true }),
   pStock: get('/v1/partner/stock', D, 'Own stock. Retail selling price is not editable here.', page(M.StockItem), { ...pageQuery, q: opt(text(60)) }),
   pStockUpdate: patch('/v1/partner/stock/:offerId', D, 'Update quantity, damaged units, propose a net price, or choose to sell at MRP.', { onHand: opt(range(0, 100000)), damaged: opt(range(0, 100000)), sellAtMrp: opt(Bool), proposedNetPricePaise: opt({ type: 'integer', minimum: 100 } as any) }, M.StockItem),
+  pStockConfirm: post('/v1/partner/stock/:offerId/confirm', D, 'The quantity is still correct. Refreshes the stock time.', {}, M.StockItem),
+  pEvents: get('/v1/partner/events', D, 'What changed: new, modified and cancelled orders, stock checks, payouts. Poll with the returned cursor; newest last.', page(M.PartnerEvent), { ...pageQuery }),
+  pEventAck: post('/v1/partner/events/:id/ack', D, 'Acknowledge a change or cancellation.', {}, ok),
+  pProfileChange: post('/v1/partner/profile-change-requests', D, 'Ask the owner to change business details. Opens a ticket.', { message: text(2000, 3) }, M.Ticket),
+  pStatement: get('/v1/partner/statement', D, 'CSV statement of own payouts.', json, { from: Day, to: Day }),
   pStockBulk: post('/v1/partner/stock/bulk', D, 'Bulk quantity update by SKU.', { rows: list(obj({ sku: text(60, 1), onHand: range(0, 100000) }), 2000) }, obj({ updated: Int, errors: list(obj({ row: Int, sku: S, message: S })) })),
   pCatalog: get('/v1/partner/catalog', D, 'Master products of the assigned brands, to add an offer.', items(obj({ productId: Id, sku: S, name: S, size: S, brandName: S, mrpPaise: Paise, offered: Bool })), { q: opt(text(60)) }),
-  pOfferAdd: post('/v1/partner/offers', D, 'Offer a product. Waits for owner approval.', { productId: Id, netPricePaise: { type: 'integer', minimum: 100 } as any, onHand: range(0, 100000) }, M.StockItem),
+  pOfferAdd: post('/v1/partner/offers', D, 'Offer a product. Waits for owner approval.', { productId: Id, netPricePaise: { type: 'integer', minimum: 100 } as any, onHand: range(0, 100000), retreader: opt(text(120)), inspectionNote: opt(text(1000)), treadDepthMm: opt({ type: 'number', minimum: 0, maximum: 200 } as any), manufactured: opt(text(10)) }, M.StockItem),
   pSettlements: get('/v1/partner/settlements', D, 'Own payouts.', page(M.Settlement), { ...pageQuery }),
 
   // ---------------------------------------------------------------- staff (dashboard)

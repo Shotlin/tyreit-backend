@@ -106,6 +106,8 @@
           "holdMinutes",
           "quoteMinutes",
           "maxQtyPerItem",
+          "maxQtyBySegment",
+          "deliverySlabs",
           "sameDayBufferMinutes",
           "segments",
           "conditions",
@@ -145,6 +147,27 @@
           },
           "maxQtyPerItem": {
            "type": "integer"
+          },
+          "maxQtyBySegment": {},
+          "deliverySlabs": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "uptoKm",
+             "perTyrePaise"
+            ],
+            "properties": {
+             "uptoKm": {
+              "type": "number"
+             },
+             "perTyrePaise": {
+              "description": "Money in integer paise (₹1 = 100).",
+              "type": "integer"
+             }
+            }
+           }
           },
           "sameDayBufferMinutes": {
            "type": "integer"
@@ -402,6 +425,7 @@
              "imageKey",
              "price",
              "availability",
+             "retread",
              "fit"
             ],
             "properties": {
@@ -576,6 +600,45 @@
                "needs_confirmation",
                "out_of_stock"
               ]
+             },
+             "retread": {
+              "additionalProperties": false,
+              "type": [
+               "object",
+               "null"
+              ],
+              "required": [
+               "retreader",
+               "inspectionNote",
+               "treadDepthMm",
+               "manufactured"
+              ],
+              "properties": {
+               "retreader": {
+                "type": [
+                 "string",
+                 "null"
+                ]
+               },
+               "inspectionNote": {
+                "type": [
+                 "string",
+                 "null"
+                ]
+               },
+               "treadDepthMm": {
+                "type": [
+                 "number",
+                 "null"
+                ]
+               },
+               "manufactured": {
+                "type": [
+                 "string",
+                 "null"
+                ]
+               }
+              }
              },
              "fit": {
               "type": "string",
@@ -791,6 +854,7 @@
           "imageKey",
           "price",
           "availability",
+          "retread",
           "fit"
          ],
          "properties": {
@@ -966,6 +1030,45 @@
             "out_of_stock"
            ]
           },
+          "retread": {
+           "additionalProperties": false,
+           "type": [
+            "object",
+            "null"
+           ],
+           "required": [
+            "retreader",
+            "inspectionNote",
+            "treadDepthMm",
+            "manufactured"
+           ],
+           "properties": {
+            "retreader": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "inspectionNote": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "treadDepthMm": {
+             "type": [
+              "number",
+              "null"
+             ]
+            },
+            "manufactured": {
+             "type": [
+              "string",
+              "null"
+             ]
+            }
+           }
+          },
           "fit": {
            "type": "string",
            "enum": [
@@ -1075,6 +1178,7 @@
              "imageKey",
              "price",
              "availability",
+             "retread",
              "fit"
             ],
             "properties": {
@@ -1249,6 +1353,45 @@
                "needs_confirmation",
                "out_of_stock"
               ]
+             },
+             "retread": {
+              "additionalProperties": false,
+              "type": [
+               "object",
+               "null"
+              ],
+              "required": [
+               "retreader",
+               "inspectionNote",
+               "treadDepthMm",
+               "manufactured"
+              ],
+              "properties": {
+               "retreader": {
+                "type": [
+                 "string",
+                 "null"
+                ]
+               },
+               "inspectionNote": {
+                "type": [
+                 "string",
+                 "null"
+                ]
+               },
+               "treadDepthMm": {
+                "type": [
+                 "number",
+                 "null"
+                ]
+               },
+               "manufactured": {
+                "type": [
+                 "string",
+                 "null"
+                ]
+               }
+              }
              },
              "fit": {
               "type": "string",
@@ -1686,6 +1829,144 @@
       }
      }
     }
+   }
+  },
+  "/v1/service-partners": {
+   "get": {
+    "operationId": "servicePartners",
+    "summary": "Active service partners (contact details only), nearest first when lat/lng are given.",
+    "tags": [
+     "service-partners"
+    ],
+    "security": [],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "items"
+         ],
+         "properties": {
+          "items": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "id",
+             "label",
+             "locality",
+             "address",
+             "phone",
+             "whatsapp",
+             "lat",
+             "lng",
+             "openHours",
+             "sellerDetails"
+            ],
+            "properties": {
+             "id": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
+             "label": {
+              "type": "string"
+             },
+             "locality": {
+              "type": "string"
+             },
+             "address": {
+              "type": "string"
+             },
+             "phone": {
+              "type": "string"
+             },
+             "whatsapp": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "lat": {
+              "minimum": -90,
+              "maximum": 90,
+              "type": "number"
+             },
+             "lng": {
+              "minimum": -180,
+              "maximum": 180,
+              "type": "number"
+             },
+             "openHours": {
+              "type": "string"
+             },
+             "sellerDetails": {
+              "additionalProperties": false,
+              "type": [
+               "object",
+               "null"
+              ],
+              "required": [
+               "legalName",
+               "gstin"
+              ],
+              "properties": {
+               "legalName": {
+                "type": "string"
+               },
+               "gstin": {
+                "type": [
+                 "string",
+                 "null"
+                ]
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "lat",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "minimum": -90,
+       "maximum": 90,
+       "type": "number"
+      }
+     },
+     {
+      "name": "lng",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "minimum": -180,
+       "maximum": 180,
+       "type": "number"
+      }
+     }
+    ]
    }
   },
   "/v1/slots": {
@@ -3926,6 +4207,7 @@
                "imageKey",
                "price",
                "availability",
+               "retread",
                "fit"
               ],
               "properties": {
@@ -4100,6 +4382,45 @@
                  "needs_confirmation",
                  "out_of_stock"
                 ]
+               },
+               "retread": {
+                "additionalProperties": false,
+                "type": [
+                 "object",
+                 "null"
+                ],
+                "required": [
+                 "retreader",
+                 "inspectionNote",
+                 "treadDepthMm",
+                 "manufactured"
+                ],
+                "properties": {
+                 "retreader": {
+                  "type": [
+                   "string",
+                   "null"
+                  ]
+                 },
+                 "inspectionNote": {
+                  "type": [
+                   "string",
+                   "null"
+                  ]
+                 },
+                 "treadDepthMm": {
+                  "type": [
+                   "number",
+                   "null"
+                  ]
+                 },
+                 "manufactured": {
+                  "type": [
+                   "string",
+                   "null"
+                  ]
+                 }
+                }
                },
                "fit": {
                 "type": "string",
@@ -4287,6 +4608,7 @@
                "imageKey",
                "price",
                "availability",
+               "retread",
                "fit"
               ],
               "properties": {
@@ -4462,6 +4784,45 @@
                  "out_of_stock"
                 ]
                },
+               "retread": {
+                "additionalProperties": false,
+                "type": [
+                 "object",
+                 "null"
+                ],
+                "required": [
+                 "retreader",
+                 "inspectionNote",
+                 "treadDepthMm",
+                 "manufactured"
+                ],
+                "properties": {
+                 "retreader": {
+                  "type": [
+                   "string",
+                   "null"
+                  ]
+                 },
+                 "inspectionNote": {
+                  "type": [
+                   "string",
+                   "null"
+                  ]
+                 },
+                 "treadDepthMm": {
+                  "type": [
+                   "number",
+                   "null"
+                  ]
+                 },
+                 "manufactured": {
+                  "type": [
+                   "string",
+                   "null"
+                  ]
+                 }
+                }
+               },
                "fit": {
                 "type": "string",
                 "enum": [
@@ -4611,6 +4972,7 @@
              "imageKey",
              "price",
              "availability",
+             "retread",
              "fit"
             ],
             "properties": {
@@ -4785,6 +5147,45 @@
                "needs_confirmation",
                "out_of_stock"
               ]
+             },
+             "retread": {
+              "additionalProperties": false,
+              "type": [
+               "object",
+               "null"
+              ],
+              "required": [
+               "retreader",
+               "inspectionNote",
+               "treadDepthMm",
+               "manufactured"
+              ],
+              "properties": {
+               "retreader": {
+                "type": [
+                 "string",
+                 "null"
+                ]
+               },
+               "inspectionNote": {
+                "type": [
+                 "string",
+                 "null"
+                ]
+               },
+               "treadDepthMm": {
+                "type": [
+                 "number",
+                 "null"
+                ]
+               },
+               "manufactured": {
+                "type": [
+                 "string",
+                 "null"
+                ]
+               }
+              }
              },
              "fit": {
               "type": "string",
@@ -5657,16 +6058,22 @@
             "additionalProperties": false,
             "type": "object",
             "required": [
+             "id",
              "label",
              "locality",
              "address",
              "phone",
+             "whatsapp",
              "lat",
              "lng",
              "openHours",
              "sellerDetails"
             ],
             "properties": {
+             "id": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
              "label": {
               "type": "string"
              },
@@ -5678,6 +6085,12 @@
              },
              "phone": {
               "type": "string"
+             },
+             "whatsapp": {
+              "type": [
+               "string",
+               "null"
+              ]
              },
              "lat": {
               "minimum": -90,
@@ -6132,16 +6545,22 @@
               "additionalProperties": false,
               "type": "object",
               "required": [
+               "id",
                "label",
                "locality",
                "address",
                "phone",
+               "whatsapp",
                "lat",
                "lng",
                "openHours",
                "sellerDetails"
               ],
               "properties": {
+               "id": {
+                "description": "Opaque id (UUID).",
+                "type": "string"
+               },
                "label": {
                 "type": "string"
                },
@@ -6153,6 +6572,12 @@
                },
                "phone": {
                 "type": "string"
+               },
+               "whatsapp": {
+                "type": [
+                 "string",
+                 "null"
+                ]
                },
                "lat": {
                 "minimum": -90,
@@ -6845,16 +7270,22 @@
               "additionalProperties": false,
               "type": "object",
               "required": [
+               "id",
                "label",
                "locality",
                "address",
                "phone",
+               "whatsapp",
                "lat",
                "lng",
                "openHours",
                "sellerDetails"
               ],
               "properties": {
+               "id": {
+                "description": "Opaque id (UUID).",
+                "type": "string"
+               },
                "label": {
                 "type": "string"
                },
@@ -6866,6 +7297,12 @@
                },
                "phone": {
                 "type": "string"
+               },
+               "whatsapp": {
+                "type": [
+                 "string",
+                 "null"
+                ]
                },
                "lat": {
                 "minimum": -90,
@@ -7536,16 +7973,22 @@
               "additionalProperties": false,
               "type": "object",
               "required": [
+               "id",
                "label",
                "locality",
                "address",
                "phone",
+               "whatsapp",
                "lat",
                "lng",
                "openHours",
                "sellerDetails"
               ],
               "properties": {
+               "id": {
+                "description": "Opaque id (UUID).",
+                "type": "string"
+               },
                "label": {
                 "type": "string"
                },
@@ -7557,6 +8000,12 @@
                },
                "phone": {
                 "type": "string"
+               },
+               "whatsapp": {
+                "type": [
+                 "string",
+                 "null"
+                ]
                },
                "lat": {
                 "minimum": -90,
@@ -8243,16 +8692,22 @@
                 "additionalProperties": false,
                 "type": "object",
                 "required": [
+                 "id",
                  "label",
                  "locality",
                  "address",
                  "phone",
+                 "whatsapp",
                  "lat",
                  "lng",
                  "openHours",
                  "sellerDetails"
                 ],
                 "properties": {
+                 "id": {
+                  "description": "Opaque id (UUID).",
+                  "type": "string"
+                 },
                  "label": {
                   "type": "string"
                  },
@@ -8264,6 +8719,12 @@
                  },
                  "phone": {
                   "type": "string"
+                 },
+                 "whatsapp": {
+                  "type": [
+                   "string",
+                   "null"
+                  ]
                  },
                  "lat": {
                   "minimum": -90,
@@ -9086,16 +9547,22 @@
               "additionalProperties": false,
               "type": "object",
               "required": [
+               "id",
                "label",
                "locality",
                "address",
                "phone",
+               "whatsapp",
                "lat",
                "lng",
                "openHours",
                "sellerDetails"
               ],
               "properties": {
+               "id": {
+                "description": "Opaque id (UUID).",
+                "type": "string"
+               },
                "label": {
                 "type": "string"
                },
@@ -9107,6 +9574,12 @@
                },
                "phone": {
                 "type": "string"
+               },
+               "whatsapp": {
+                "type": [
+                 "string",
+                 "null"
+                ]
                },
                "lat": {
                 "minimum": -90,
@@ -9239,16 +9712,22 @@
            "additionalProperties": false,
            "type": "object",
            "required": [
+            "id",
             "label",
             "locality",
             "address",
             "phone",
+            "whatsapp",
             "lat",
             "lng",
             "openHours",
             "sellerDetails"
            ],
            "properties": {
+            "id": {
+             "description": "Opaque id (UUID).",
+             "type": "string"
+            },
             "label": {
              "type": "string"
             },
@@ -9260,6 +9739,12 @@
             },
             "phone": {
              "type": "string"
+            },
+            "whatsapp": {
+             "type": [
+              "string",
+              "null"
+             ]
             },
             "lat": {
              "minimum": -90,
@@ -10319,6 +10804,8 @@
           "locality",
           "openHours",
           "payoutReady",
+          "payoutAccountMasked",
+          "whatsapp",
           "brands",
           "slaMinutes"
          ],
@@ -10359,6 +10846,18 @@
           },
           "payoutReady": {
            "type": "boolean"
+          },
+          "payoutAccountMasked": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "whatsapp": {
+           "type": [
+            "string",
+            "null"
+           ]
           },
           "brands": {
            "type": "array",
@@ -10458,6 +10957,8 @@
              "date",
              "slot",
              "acceptBy",
+             "readyBy",
+             "collectCodeRequired",
              "lines",
              "netPayablePaise",
              "invoiceAmountPaise",
@@ -10518,6 +11019,16 @@
                "null"
               ]
              },
+             "readyBy": {
+              "description": "ISO 8601 timestamp, UTC.",
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "collectCodeRequired": {
+              "type": "boolean"
+             },
              "lines": {
               "type": "array",
               "items": {
@@ -10572,7 +11083,9 @@
               "required": [
                "type",
                "address",
-               "locality"
+               "locality",
+               "lat",
+               "lng"
               ],
               "properties": {
                "type": {
@@ -10592,6 +11105,22 @@
                "locality": {
                 "type": [
                  "string",
+                 "null"
+                ]
+               },
+               "lat": {
+                "minimum": -90,
+                "maximum": 90,
+                "type": [
+                 "number",
+                 "null"
+                ]
+               },
+               "lng": {
+                "minimum": -180,
+                "maximum": 180,
+                "type": [
+                 "number",
                  "null"
                 ]
                }
@@ -10687,6 +11216,8 @@
              "date",
              "slot",
              "acceptBy",
+             "readyBy",
+             "collectCodeRequired",
              "lines",
              "netPayablePaise",
              "invoiceAmountPaise",
@@ -10747,6 +11278,16 @@
                "null"
               ]
              },
+             "readyBy": {
+              "description": "ISO 8601 timestamp, UTC.",
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "collectCodeRequired": {
+              "type": "boolean"
+             },
              "lines": {
               "type": "array",
               "items": {
@@ -10801,7 +11342,9 @@
               "required": [
                "type",
                "address",
-               "locality"
+               "locality",
+               "lat",
+               "lng"
               ],
               "properties": {
                "type": {
@@ -10821,6 +11364,22 @@
                "locality": {
                 "type": [
                  "string",
+                 "null"
+                ]
+               },
+               "lat": {
+                "minimum": -90,
+                "maximum": 90,
+                "type": [
+                 "number",
+                 "null"
+                ]
+               },
+               "lng": {
+                "minimum": -180,
+                "maximum": 180,
+                "type": [
+                 "number",
                  "null"
                 ]
                }
@@ -10954,6 +11513,8 @@
           "date",
           "slot",
           "acceptBy",
+          "readyBy",
+          "collectCodeRequired",
           "lines",
           "netPayablePaise",
           "invoiceAmountPaise",
@@ -11014,6 +11575,16 @@
             "null"
            ]
           },
+          "readyBy": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "collectCodeRequired": {
+           "type": "boolean"
+          },
           "lines": {
            "type": "array",
            "items": {
@@ -11068,7 +11639,9 @@
            "required": [
             "type",
             "address",
-            "locality"
+            "locality",
+            "lat",
+            "lng"
            ],
            "properties": {
             "type": {
@@ -11088,6 +11661,22 @@
             "locality": {
              "type": [
               "string",
+              "null"
+             ]
+            },
+            "lat": {
+             "minimum": -90,
+             "maximum": 90,
+             "type": [
+              "number",
+              "null"
+             ]
+            },
+            "lng": {
+             "minimum": -180,
+             "maximum": 180,
+             "type": [
+              "number",
               "null"
              ]
             }
@@ -11180,6 +11769,8 @@
           "date",
           "slot",
           "acceptBy",
+          "readyBy",
+          "collectCodeRequired",
           "lines",
           "netPayablePaise",
           "invoiceAmountPaise",
@@ -11240,6 +11831,16 @@
             "null"
            ]
           },
+          "readyBy": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "collectCodeRequired": {
+           "type": "boolean"
+          },
           "lines": {
            "type": "array",
            "items": {
@@ -11294,7 +11895,9 @@
            "required": [
             "type",
             "address",
-            "locality"
+            "locality",
+            "lat",
+            "lng"
            ],
            "properties": {
             "type": {
@@ -11314,6 +11917,22 @@
             "locality": {
              "type": [
               "string",
+              "null"
+             ]
+            },
+            "lat": {
+             "minimum": -90,
+             "maximum": 90,
+             "type": [
+              "number",
+              "null"
+             ]
+            },
+            "lng": {
+             "minimum": -180,
+             "maximum": 180,
+             "type": [
+              "number",
               "null"
              ]
             }
@@ -11439,6 +12058,8 @@
           "date",
           "slot",
           "acceptBy",
+          "readyBy",
+          "collectCodeRequired",
           "lines",
           "netPayablePaise",
           "invoiceAmountPaise",
@@ -11499,6 +12120,16 @@
             "null"
            ]
           },
+          "readyBy": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "collectCodeRequired": {
+           "type": "boolean"
+          },
           "lines": {
            "type": "array",
            "items": {
@@ -11553,7 +12184,9 @@
            "required": [
             "type",
             "address",
-            "locality"
+            "locality",
+            "lat",
+            "lng"
            ],
            "properties": {
             "type": {
@@ -11573,6 +12206,22 @@
             "locality": {
              "type": [
               "string",
+              "null"
+             ]
+            },
+            "lat": {
+             "minimum": -90,
+             "maximum": 90,
+             "type": [
+              "number",
+              "null"
+             ]
+            },
+            "lng": {
+             "minimum": -180,
+             "maximum": 180,
+             "type": [
+              "number",
               "null"
              ]
             }
@@ -11674,6 +12323,8 @@
           "date",
           "slot",
           "acceptBy",
+          "readyBy",
+          "collectCodeRequired",
           "lines",
           "netPayablePaise",
           "invoiceAmountPaise",
@@ -11734,6 +12385,16 @@
             "null"
            ]
           },
+          "readyBy": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "collectCodeRequired": {
+           "type": "boolean"
+          },
           "lines": {
            "type": "array",
            "items": {
@@ -11788,7 +12449,9 @@
            "required": [
             "type",
             "address",
-            "locality"
+            "locality",
+            "lat",
+            "lng"
            ],
            "properties": {
             "type": {
@@ -11808,6 +12471,22 @@
             "locality": {
              "type": [
               "string",
+              "null"
+             ]
+            },
+            "lat": {
+             "minimum": -90,
+             "maximum": 90,
+             "type": [
+              "number",
+              "null"
+             ]
+            },
+            "lng": {
+             "minimum": -180,
+             "maximum": 180,
+             "type": [
+              "number",
               "null"
              ]
             }
@@ -11903,7 +12582,7 @@
   "/v1/partner/orders/{id}/ready": {
    "post": {
     "operationId": "pReady",
-    "summary": "Tyres are ready.",
+    "summary": "Tyres are ready. Attach a photo and the DOT week codes where possible.",
     "tags": [
      "partner"
     ],
@@ -11930,6 +12609,8 @@
           "date",
           "slot",
           "acceptBy",
+          "readyBy",
+          "collectCodeRequired",
           "lines",
           "netPayablePaise",
           "invoiceAmountPaise",
@@ -11990,241 +12671,16 @@
             "null"
            ]
           },
-          "lines": {
-           "type": "array",
-           "items": {
-            "additionalProperties": false,
-            "type": "object",
-            "required": [
-             "sku",
-             "name",
-             "size",
-             "qty",
-             "unitNetPaise",
-             "unitPricePaise"
-            ],
-            "properties": {
-             "sku": {
-              "type": "string"
-             },
-             "name": {
-              "type": "string"
-             },
-             "size": {
-              "type": "string"
-             },
-             "qty": {
-              "type": "integer"
-             },
-             "unitNetPaise": {
-              "description": "Money in integer paise (₹1 = 100).",
-              "type": "integer"
-             },
-             "unitPricePaise": {
-              "description": "Money in integer paise (₹1 = 100).",
-              "type": "integer"
-             }
-            }
-           }
-          },
-          "netPayablePaise": {
-           "description": "Money in integer paise (₹1 = 100).",
-           "type": "integer"
-          },
-          "invoiceAmountPaise": {
-           "description": "Money in integer paise (₹1 = 100).",
-           "type": "integer"
-          },
-          "invoiceUploaded": {
-           "type": "boolean"
-          },
-          "destination": {
-           "additionalProperties": false,
-           "type": "object",
-           "required": [
-            "type",
-            "address",
-            "locality"
-           ],
-           "properties": {
-            "type": {
-             "type": "string",
-             "enum": [
-              "at_partner",
-              "collect_by_runner",
-              "deliver_to_customer"
-             ]
-            },
-            "address": {
-             "type": [
-              "string",
-              "null"
-             ]
-            },
-            "locality": {
-             "type": [
-              "string",
-              "null"
-             ]
-            }
-           }
-          },
-          "billing": {
-           "additionalProperties": false,
-           "type": [
-            "object",
-            "null"
-           ],
-           "required": [
-            "name",
-            "phone",
-            "address"
-           ],
-           "properties": {
-            "name": {
-             "type": "string"
-            },
-            "phone": {
-             "type": "string"
-            },
-            "address": {
-             "type": [
-              "string",
-              "null"
-             ]
-            }
-           }
-          }
-         }
-        }
-       }
-      }
-     },
-     "default": {
-      "description": "Error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     }
-    },
-    "x-roles": [
-     "dealer"
-    ],
-    "parameters": [
-     {
-      "name": "id",
-      "in": "path",
-      "required": true,
-      "schema": {
-       "type": "string"
-      }
-     },
-     {
-      "name": "Idempotency-Key",
-      "in": "header",
-      "required": true,
-      "schema": {
-       "type": "string",
-       "format": "uuid"
-      }
-     }
-    ]
-   }
-  },
-  "/v1/partner/orders/{id}/dispatch": {
-   "post": {
-    "operationId": "pDispatch",
-    "summary": "Handed to a runner or sent out.",
-    "tags": [
-     "partner"
-    ],
-    "security": [
-     {
-      "bearer": []
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "OK",
-      "content": {
-       "application/json": {
-        "schema": {
-         "additionalProperties": false,
-         "type": "object",
-         "required": [
-          "id",
-          "orderNumber",
-          "createdAt",
-          "status",
-          "paid",
-          "service",
-          "date",
-          "slot",
-          "acceptBy",
-          "lines",
-          "netPayablePaise",
-          "invoiceAmountPaise",
-          "invoiceUploaded",
-          "destination",
-          "billing"
-         ],
-         "properties": {
-          "id": {
-           "description": "Opaque id (UUID).",
-           "type": "string"
-          },
-          "orderNumber": {
-           "type": "string"
-          },
-          "createdAt": {
-           "description": "ISO 8601 timestamp, UTC.",
-           "type": "string"
-          },
-          "status": {
-           "type": "string",
-           "enum": [
-            "awaiting_confirmation",
-            "reserved",
-            "placed",
-            "accepted",
-            "ready",
-            "in_transit",
-            "fulfilled",
-            "completed",
-            "rejected",
-            "cancelled"
-           ]
-          },
-          "paid": {
-           "type": "boolean"
-          },
-          "service": {
-           "type": "string",
-           "enum": [
-            "partner",
-            "pickup",
-            "delivery"
-           ]
-          },
-          "date": {
-           "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
-           "description": "Calendar day in India time, YYYY-MM-DD.",
-           "type": "string"
-          },
-          "slot": {
-           "type": "string"
-          },
-          "acceptBy": {
+          "readyBy": {
            "description": "ISO 8601 timestamp, UTC.",
            "type": [
             "string",
             "null"
            ]
           },
+          "collectCodeRequired": {
+           "type": "boolean"
+          },
           "lines": {
            "type": "array",
            "items": {
@@ -12279,7 +12735,9 @@
            "required": [
             "type",
             "address",
-            "locality"
+            "locality",
+            "lat",
+            "lng"
            ],
            "properties": {
             "type": {
@@ -12299,6 +12757,22 @@
             "locality": {
              "type": [
               "string",
+              "null"
+             ]
+            },
+            "lat": {
+             "minimum": -90,
+             "maximum": 90,
+             "type": [
+              "number",
+              "null"
+             ]
+            },
+            "lng": {
+             "minimum": -180,
+             "maximum": 180,
+             "type": [
+              "number",
               "null"
              ]
             }
@@ -12383,12 +12857,12 @@
            "type": "string"
           }
          },
-         "serials": {
+         "dotCodes": {
           "maxItems": 50,
           "type": "array",
           "items": {
            "minLength": 0,
-           "maxLength": 40,
+           "maxLength": 20,
            "type": "string"
           }
          }
@@ -12400,10 +12874,10 @@
     }
    }
   },
-  "/v1/partner/orders/{id}/handover": {
+  "/v1/partner/orders/{id}/dispatch": {
    "post": {
-    "operationId": "pHandover",
-    "summary": "Handed to the customer. Needs the customer's code.",
+    "operationId": "pDispatch",
+    "summary": "Handed to a runner (needs the runner's 4-digit code when collectCodeRequired) or sent out.",
     "tags": [
      "partner"
     ],
@@ -12430,6 +12904,8 @@
           "date",
           "slot",
           "acceptBy",
+          "readyBy",
+          "collectCodeRequired",
           "lines",
           "netPayablePaise",
           "invoiceAmountPaise",
@@ -12490,6 +12966,16 @@
             "null"
            ]
           },
+          "readyBy": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "collectCodeRequired": {
+           "type": "boolean"
+          },
           "lines": {
            "type": "array",
            "items": {
@@ -12544,7 +13030,9 @@
            "required": [
             "type",
             "address",
-            "locality"
+            "locality",
+            "lat",
+            "lng"
            ],
            "properties": {
             "type": {
@@ -12564,6 +13052,322 @@
             "locality": {
              "type": [
               "string",
+              "null"
+             ]
+            },
+            "lat": {
+             "minimum": -90,
+             "maximum": 90,
+             "type": [
+              "number",
+              "null"
+             ]
+            },
+            "lng": {
+             "minimum": -180,
+             "maximum": 180,
+             "type": [
+              "number",
+              "null"
+             ]
+            }
+           }
+          },
+          "billing": {
+           "additionalProperties": false,
+           "type": [
+            "object",
+            "null"
+           ],
+           "required": [
+            "name",
+            "phone",
+            "address"
+           ],
+           "properties": {
+            "name": {
+             "type": "string"
+            },
+            "phone": {
+             "type": "string"
+            },
+            "address": {
+             "type": [
+              "string",
+              "null"
+             ]
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "dealer"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "otp": {
+          "minLength": 4,
+          "maxLength": 8,
+          "type": "string"
+         },
+         "fileIds": {
+          "maxItems": 10,
+          "type": "array",
+          "items": {
+           "description": "Opaque id (UUID).",
+           "type": "string"
+          }
+         },
+         "serials": {
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+           "minLength": 0,
+           "maxLength": 40,
+           "type": "string"
+          }
+         }
+        },
+        "additionalProperties": false
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/partner/orders/{id}/handover": {
+   "post": {
+    "operationId": "pHandover",
+    "summary": "Handed to the customer. Needs the customer's code.",
+    "tags": [
+     "partner"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "id",
+          "orderNumber",
+          "createdAt",
+          "status",
+          "paid",
+          "service",
+          "date",
+          "slot",
+          "acceptBy",
+          "readyBy",
+          "collectCodeRequired",
+          "lines",
+          "netPayablePaise",
+          "invoiceAmountPaise",
+          "invoiceUploaded",
+          "destination",
+          "billing"
+         ],
+         "properties": {
+          "id": {
+           "description": "Opaque id (UUID).",
+           "type": "string"
+          },
+          "orderNumber": {
+           "type": "string"
+          },
+          "createdAt": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": "string"
+          },
+          "status": {
+           "type": "string",
+           "enum": [
+            "awaiting_confirmation",
+            "reserved",
+            "placed",
+            "accepted",
+            "ready",
+            "in_transit",
+            "fulfilled",
+            "completed",
+            "rejected",
+            "cancelled"
+           ]
+          },
+          "paid": {
+           "type": "boolean"
+          },
+          "service": {
+           "type": "string",
+           "enum": [
+            "partner",
+            "pickup",
+            "delivery"
+           ]
+          },
+          "date": {
+           "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+           "description": "Calendar day in India time, YYYY-MM-DD.",
+           "type": "string"
+          },
+          "slot": {
+           "type": "string"
+          },
+          "acceptBy": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "readyBy": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "collectCodeRequired": {
+           "type": "boolean"
+          },
+          "lines": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "sku",
+             "name",
+             "size",
+             "qty",
+             "unitNetPaise",
+             "unitPricePaise"
+            ],
+            "properties": {
+             "sku": {
+              "type": "string"
+             },
+             "name": {
+              "type": "string"
+             },
+             "size": {
+              "type": "string"
+             },
+             "qty": {
+              "type": "integer"
+             },
+             "unitNetPaise": {
+              "description": "Money in integer paise (₹1 = 100).",
+              "type": "integer"
+             },
+             "unitPricePaise": {
+              "description": "Money in integer paise (₹1 = 100).",
+              "type": "integer"
+             }
+            }
+           }
+          },
+          "netPayablePaise": {
+           "description": "Money in integer paise (₹1 = 100).",
+           "type": "integer"
+          },
+          "invoiceAmountPaise": {
+           "description": "Money in integer paise (₹1 = 100).",
+           "type": "integer"
+          },
+          "invoiceUploaded": {
+           "type": "boolean"
+          },
+          "destination": {
+           "additionalProperties": false,
+           "type": "object",
+           "required": [
+            "type",
+            "address",
+            "locality",
+            "lat",
+            "lng"
+           ],
+           "properties": {
+            "type": {
+             "type": "string",
+             "enum": [
+              "at_partner",
+              "collect_by_runner",
+              "deliver_to_customer"
+             ]
+            },
+            "address": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "locality": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "lat": {
+             "minimum": -90,
+             "maximum": 90,
+             "type": [
+              "number",
+              "null"
+             ]
+            },
+            "lng": {
+             "minimum": -180,
+             "maximum": 180,
+             "type": [
+              "number",
               "null"
              ]
             }
@@ -12703,6 +13507,8 @@
           "date",
           "slot",
           "acceptBy",
+          "readyBy",
+          "collectCodeRequired",
           "lines",
           "netPayablePaise",
           "invoiceAmountPaise",
@@ -12763,6 +13569,16 @@
             "null"
            ]
           },
+          "readyBy": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "collectCodeRequired": {
+           "type": "boolean"
+          },
           "lines": {
            "type": "array",
            "items": {
@@ -12817,7 +13633,9 @@
            "required": [
             "type",
             "address",
-            "locality"
+            "locality",
+            "lat",
+            "lng"
            ],
            "properties": {
             "type": {
@@ -12837,6 +13655,22 @@
             "locality": {
              "type": [
               "string",
+              "null"
+             ]
+            },
+            "lat": {
+             "minimum": -90,
+             "maximum": 90,
+             "type": [
+              "number",
+              "null"
+             ]
+            },
+            "lng": {
+             "minimum": -180,
+             "maximum": 180,
+             "type": [
+              "number",
               "null"
              ]
             }
@@ -13324,6 +14158,559 @@
     }
    }
   },
+  "/v1/partner/stock/{offerId}/confirm": {
+   "post": {
+    "operationId": "pStockConfirm",
+    "summary": "The quantity is still correct. Refreshes the stock time.",
+    "tags": [
+     "partner"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "offerId",
+          "productId",
+          "sku",
+          "brandName",
+          "name",
+          "size",
+          "segment",
+          "condition",
+          "onHand",
+          "reserved",
+          "damaged",
+          "netPricePaise",
+          "proposedNetPricePaise",
+          "mrpPaise",
+          "sellAtMrp",
+          "status",
+          "stockUpdatedAt",
+          "stale"
+         ],
+         "properties": {
+          "offerId": {
+           "description": "Opaque id (UUID).",
+           "type": "string"
+          },
+          "productId": {
+           "description": "Opaque id (UUID).",
+           "type": "string"
+          },
+          "sku": {
+           "type": "string"
+          },
+          "brandName": {
+           "type": "string"
+          },
+          "name": {
+           "type": "string"
+          },
+          "size": {
+           "type": "string"
+          },
+          "segment": {
+           "type": "string",
+           "enum": [
+            "two_wheeler",
+            "three_wheeler",
+            "passenger_car",
+            "scv",
+            "lcv",
+            "hcv",
+            "tractor",
+            "otr"
+           ]
+          },
+          "condition": {
+           "type": "string",
+           "enum": [
+            "new",
+            "retread",
+            "refurbished",
+            "used"
+           ]
+          },
+          "onHand": {
+           "type": "integer"
+          },
+          "reserved": {
+           "type": "integer"
+          },
+          "damaged": {
+           "type": "integer"
+          },
+          "netPricePaise": {
+           "description": "Money in integer paise (₹1 = 100).",
+           "type": "integer"
+          },
+          "proposedNetPricePaise": {
+           "description": "Money in integer paise (₹1 = 100).",
+           "type": [
+            "integer",
+            "null"
+           ]
+          },
+          "mrpPaise": {
+           "description": "Money in integer paise (₹1 = 100).",
+           "type": "integer"
+          },
+          "sellAtMrp": {
+           "type": "boolean"
+          },
+          "status": {
+           "type": "string",
+           "enum": [
+            "pending_approval",
+            "active",
+            "paused",
+            "rejected"
+           ]
+          },
+          "stockUpdatedAt": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": "string"
+          },
+          "stale": {
+           "type": "boolean"
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "dealer"
+    ],
+    "parameters": [
+     {
+      "name": "offerId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   }
+  },
+  "/v1/partner/events": {
+   "get": {
+    "operationId": "pEvents",
+    "summary": "What changed: new, modified and cancelled orders, stock checks, payouts. Poll with the returned cursor; newest last.",
+    "tags": [
+     "partner"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "items",
+          "nextCursor"
+         ],
+         "properties": {
+          "items": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "id",
+             "at",
+             "kind",
+             "partId",
+             "orderNumber",
+             "message",
+             "needsAck",
+             "ackedAt"
+            ],
+            "properties": {
+             "id": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
+             "at": {
+              "description": "ISO 8601 timestamp, UTC.",
+              "type": "string"
+             },
+             "kind": {
+              "type": "string",
+              "enum": [
+               "new_order",
+               "order_changed",
+               "order_cancelled",
+               "change_request",
+               "stock_check",
+               "payment_received",
+               "payout"
+              ]
+             },
+             "partId": {
+              "description": "Opaque id (UUID).",
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "orderNumber": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "message": {
+              "type": "string"
+             },
+             "needsAck": {
+              "type": "boolean"
+             },
+             "ackedAt": {
+              "description": "ISO 8601 timestamp, UTC.",
+              "type": [
+               "string",
+               "null"
+              ]
+             }
+            }
+           }
+          },
+          "nextCursor": {
+           "type": [
+            "string",
+            "null"
+           ]
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "dealer"
+    ],
+    "parameters": [
+     {
+      "name": "cursor",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "minLength": 0,
+       "maxLength": 200,
+       "type": "string"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "minimum": 1,
+       "maximum": 100,
+       "type": "integer"
+      }
+     }
+    ]
+   }
+  },
+  "/v1/partner/events/{id}/ack": {
+   "post": {
+    "operationId": "pEventAck",
+    "summary": "Acknowledge a change or cancellation.",
+    "tags": [
+     "partner"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "ok"
+         ],
+         "properties": {
+          "ok": {
+           "type": "boolean"
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "dealer"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   }
+  },
+  "/v1/partner/profile-change-requests": {
+   "post": {
+    "operationId": "pProfileChange",
+    "summary": "Ask the owner to change business details. Opens a ticket.",
+    "tags": [
+     "partner"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "id",
+          "number",
+          "topic",
+          "status",
+          "orderId",
+          "createdAt",
+          "messages"
+         ],
+         "properties": {
+          "id": {
+           "description": "Opaque id (UUID).",
+           "type": "string"
+          },
+          "number": {
+           "type": "string"
+          },
+          "topic": {
+           "type": "string",
+           "enum": [
+            "order",
+            "payment",
+            "wrong_tyre",
+            "damaged",
+            "fitting",
+            "warranty",
+            "other"
+           ]
+          },
+          "status": {
+           "type": "string",
+           "enum": [
+            "open",
+            "in_progress",
+            "waiting_customer",
+            "resolved",
+            "closed"
+           ]
+          },
+          "orderId": {
+           "description": "Opaque id (UUID).",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "createdAt": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": "string"
+          },
+          "messages": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "at",
+             "from",
+             "body"
+            ],
+            "properties": {
+             "at": {
+              "description": "ISO 8601 timestamp, UTC.",
+              "type": "string"
+             },
+             "from": {
+              "type": "string",
+              "enum": [
+               "you",
+               "support"
+              ]
+             },
+             "body": {
+              "type": "string"
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "dealer"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "message": {
+          "minLength": 3,
+          "maxLength": 2000,
+          "type": "string"
+         }
+        },
+        "required": [
+         "message"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/partner/statement": {
+   "get": {
+    "operationId": "pStatement",
+    "summary": "CSV statement of own payouts.",
+    "tags": [
+     "partner"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "dealer"
+    ],
+    "parameters": [
+     {
+      "name": "from",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+       "description": "Calendar day in India time, YYYY-MM-DD.",
+       "type": "string"
+      }
+     },
+     {
+      "name": "to",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+       "description": "Calendar day in India time, YYYY-MM-DD.",
+       "type": "string"
+      }
+     }
+    ]
+   }
+  },
   "/v1/partner/stock/bulk": {
    "post": {
     "operationId": "pStockBulk",
@@ -13698,6 +15085,26 @@
           "minimum": 0,
           "maximum": 100000,
           "type": "integer"
+         },
+         "retreader": {
+          "minLength": 0,
+          "maxLength": 120,
+          "type": "string"
+         },
+         "inspectionNote": {
+          "minLength": 0,
+          "maxLength": 1000,
+          "type": "string"
+         },
+         "treadDepthMm": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 200
+         },
+         "manufactured": {
+          "minLength": 0,
+          "maxLength": 10,
+          "type": "string"
          }
         },
         "required": [
@@ -13744,7 +15151,10 @@
             "type": "object",
             "required": [
              "id",
+             "partId",
              "orderNumber",
+             "netPaise",
+             "adjustmentPaise",
              "amountPaise",
              "status",
              "createdAt",
@@ -13756,8 +15166,20 @@
               "description": "Opaque id (UUID).",
               "type": "string"
              },
+             "partId": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
              "orderNumber": {
               "type": "string"
+             },
+             "netPaise": {
+              "description": "Money in integer paise (₹1 = 100).",
+              "type": "integer"
+             },
+             "adjustmentPaise": {
+              "description": "Money in integer paise (₹1 = 100).",
+              "type": "integer"
              },
              "amountPaise": {
               "description": "Money in integer paise (₹1 = 100).",
@@ -13983,6 +15405,7 @@
              "lat",
              "lng",
              "openHours",
+             "whatsapp",
              "isOwnShowroom",
              "doesPickup",
              "payoutAccountRef",
@@ -14040,6 +15463,12 @@
              },
              "openHours": {
               "type": "string"
+             },
+             "whatsapp": {
+              "type": [
+               "string",
+               "null"
+              ]
              },
              "isOwnShowroom": {
               "type": "boolean"
@@ -14215,6 +15644,7 @@
           "lat",
           "lng",
           "openHours",
+          "whatsapp",
           "isOwnShowroom",
           "doesPickup",
           "payoutAccountRef",
@@ -14272,6 +15702,12 @@
           },
           "openHours": {
            "type": "string"
+          },
+          "whatsapp": {
+           "type": [
+            "string",
+            "null"
+           ]
           },
           "isOwnShowroom": {
            "type": "boolean"
@@ -14440,6 +15876,11 @@
           "maxLength": 60,
           "type": "string"
          },
+         "whatsapp": {
+          "pattern": "^\\+91[6-9]\\d{9}$",
+          "description": "Indian mobile as +91XXXXXXXXXX.",
+          "type": "string"
+         },
          "isOwnShowroom": {
           "type": "boolean"
          },
@@ -14507,6 +15948,7 @@
           "lat",
           "lng",
           "openHours",
+          "whatsapp",
           "isOwnShowroom",
           "doesPickup",
           "payoutAccountRef",
@@ -14564,6 +16006,12 @@
           },
           "openHours": {
            "type": "string"
+          },
+          "whatsapp": {
+           "type": [
+            "string",
+            "null"
+           ]
           },
           "isOwnShowroom": {
            "type": "boolean"
@@ -14730,6 +16178,7 @@
           "lat",
           "lng",
           "openHours",
+          "whatsapp",
           "isOwnShowroom",
           "doesPickup",
           "payoutAccountRef",
@@ -14787,6 +16236,12 @@
           },
           "openHours": {
            "type": "string"
+          },
+          "whatsapp": {
+           "type": [
+            "string",
+            "null"
+           ]
           },
           "isOwnShowroom": {
            "type": "boolean"
@@ -14965,6 +16420,11 @@
           "maxLength": 60,
           "type": "string"
          },
+         "whatsapp": {
+          "pattern": "^\\+91[6-9]\\d{9}$",
+          "description": "Indian mobile as +91XXXXXXXXXX.",
+          "type": "string"
+         },
          "isOwnShowroom": {
           "type": "boolean"
          },
@@ -15026,6 +16486,7 @@
           "lat",
           "lng",
           "openHours",
+          "whatsapp",
           "isOwnShowroom",
           "doesPickup",
           "payoutAccountRef",
@@ -15083,6 +16544,12 @@
           },
           "openHours": {
            "type": "string"
+          },
+          "whatsapp": {
+           "type": [
+            "string",
+            "null"
+           ]
           },
           "isOwnShowroom": {
            "type": "boolean"
@@ -15276,6 +16743,7 @@
           "lat",
           "lng",
           "openHours",
+          "whatsapp",
           "isOwnShowroom",
           "doesPickup",
           "payoutAccountRef",
@@ -15333,6 +16801,12 @@
           },
           "openHours": {
            "type": "string"
+          },
+          "whatsapp": {
+           "type": [
+            "string",
+            "null"
+           ]
           },
           "isOwnShowroom": {
            "type": "boolean"
@@ -15529,6 +17003,7 @@
           "lat",
           "lng",
           "openHours",
+          "whatsapp",
           "isOwnShowroom",
           "doesPickup",
           "payoutAccountRef",
@@ -15586,6 +17061,12 @@
           },
           "openHours": {
            "type": "string"
+          },
+          "whatsapp": {
+           "type": [
+            "string",
+            "null"
+           ]
           },
           "isOwnShowroom": {
            "type": "boolean"
