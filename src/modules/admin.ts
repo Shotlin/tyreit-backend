@@ -15,7 +15,7 @@ import { planFulfilment } from './fulfilment.ts';
 import { cancelParts, lockOrder, recompute, releaseStock } from './lifecycle.ts';
 import { allocate, refreshBill } from './money.ts';
 import { lineView } from './orderview.ts';
-import { activeRules, priceFor, refreshListings, reprice, touchStock, type Rule } from './pricing.ts';
+import { activeRules, priceFor, reprice, repriceMany, touchStock, type Rule } from './pricing.ts';
 
 const iso = (d: Date | null) => (d ? d.toISOString() : null);
 const page = (c: Ctx) => ({ limit: (c.query.limit ?? 30) as number, after: decodeCursor(c.query.cursor, 1)?.[0] ?? null });
@@ -75,8 +75,7 @@ async function partnerColumns(q: Db, body: Record<string, any>) {
 
 /** Everything a partner sells is re-read when the partner is switched on or off. */
 async function relist(q: Db, partnerId: string) {
-  const ids = await rows(q, 'SELECT product_id FROM offers WHERE partner_id = $1', [partnerId]);
-  await refreshListings(q, ids.map((r) => r.product_id));
+  await repriceMany(q, { partnerId });
 }
 
 // ---------------------------------------------------------------- catalogue and offers
@@ -282,10 +281,12 @@ export const adminHandlers: Handlers = {
     const o = (await one(db, `SELECT count(*)::int AS orders, coalesce(sum(total_paise) FILTER (WHERE paid_paise > 0 AND status <> 'cancelled'), 0)::bigint AS gmv FROM orders WHERE ${recent}`, [today]))!;
     const open = await rows(db, "SELECT status, count(*)::int AS n FROM orders WHERE status IN ('awaiting_confirmation','confirmed','in_progress','ready','out_for_delivery') GROUP BY status");
     const done = (await one(db, "SELECT count(*)::int AS n FROM orders WHERE status IN ('fulfilled','completed') AND id IN (SELECT order_id FROM order_parts WHERE fulfilled_at > now() - interval '2 days' AND (fulfilled_at AT TIME ZONE 'Asia/Kolkata')::date = $1)", [today]))!.n;
-    const money = (await one(db, `SELECT coalesce((SELECT sum(credit_paise - debit_paise) FROM ledger_entries WHERE account = 'platform_commission'), 0)::bigint AS earned,
-      coalesce((SELECT sum(p.items_paise - p.net_paise) FROM settlements s JOIN order_parts p ON p.id = s.part_id WHERE s.status = 'settled'), 0)::bigint AS settled,
-      coalesce((SELECT sum(amount_paise) FROM refunds WHERE status = 'processed'), 0)::bigint AS refunds,
-      (SELECT count(*) FROM jobs WHERE date = $1 AND status <> 'cancelled')::int AS visits,
+    // Money figures are for today too: totals over all history belong in the finance report, not on every refresh.
+    const since = "($1::date::timestamp AT TIME ZONE 'Asia/Kolkata')";
+    const money = (await one(db, `SELECT coalesce((SELECT sum(credit_paise - debit_paise) FROM ledger_entries WHERE account = 'platform_commission' AND created_at >= ${since}), 0)::bigint AS earned,
+      coalesce((SELECT sum(p.items_paise - p.net_paise) FROM settlements s JOIN order_parts p ON p.id = s.part_id WHERE s.status = 'settled' AND s.settled_at >= ${since}), 0)::bigint AS settled,
+      coalesce((SELECT sum(amount_paise) FROM refunds WHERE status = 'processed' AND processed_at >= ${since}), 0)::bigint AS refunds,
+      (SELECT count(*) FROM jobs WHERE date = $1::date AND status <> 'cancelled')::int AS visits,
       (SELECT count(*) FROM exceptions WHERE status = 'open')::int AS exceptions,
       (SELECT count(*) FROM tickets WHERE status IN ('open','in_progress'))::int AS tickets`, [today]))!;
     const n = (status: string) => open.find((x) => x.status === status)?.n ?? 0;
@@ -388,7 +389,7 @@ export const adminHandlers: Handlers = {
       if (current) await q.query('UPDATE brand_assignments SET to_at = now() WHERE id = $1', [current.id]);
       const newId = uuid();
       await q.query('INSERT INTO brand_assignments (id, brand_id, city, partner_id, locked, created_by, reason) VALUES ($1,$2,$3,$4,$5,$6,$7)', [newId, b.brandId, b.city, partner.id, b.locked ?? current?.locked ?? false, me(c).id, b.reason ?? null]);
-      await reprice(q, { brandId: b.brandId });
+      await repriceMany(q, { brandId: b.brandId });
       await audit(q, actor(c), 'brand.assigned', 'brand', b.brandId, { city: b.city, from: current?.partner_id ?? null, to: partner.id, locked: b.locked ?? current?.locked ?? false }, b.reason);
       return newId;
     });
@@ -400,8 +401,7 @@ export const adminHandlers: Handlers = {
       const row = (await one(q, `INSERT INTO brands (id, name, tagline, sort_rank, active) VALUES ($1,$2,$3,coalesce($4,100),coalesce($5,true))
         ON CONFLICT (id) DO UPDATE SET name = $2, tagline = coalesce($3, brands.tagline), sort_rank = coalesce($4, brands.sort_rank), active = coalesce($5, brands.active) RETURNING *`,
         [b.id, b.name, b.tagline ?? null, b.sortRank ?? null, b.active ?? null]))!;
-      const ids = await rows(q, 'SELECT id FROM products WHERE brand_id = $1', [b.id]);
-      await refreshListings(q, ids.map((r) => r.id));
+      await repriceMany(q, { brandId: b.id });
       await audit(q, actor(c), 'brand.saved', 'brand', b.id, b);
       return { id: row.id, name: row.name, tagline: row.tagline, sortRank: row.sort_rank, active: row.active };
     });
@@ -479,7 +479,7 @@ export const adminHandlers: Handlers = {
     return tx(async (q) => {
       const row = (await one(q, 'INSERT INTO price_rules (id, scope, brand_id, product_id, min_net_paise, max_net_paise, mode, value, created_by) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *',
         [r.id, r.scope, r.brand_id, r.product_id, r.min_net_paise, r.max_net_paise, r.mode, r.value, me(c).id]))!;
-      const repriced = await reprice(q, ruleFilter(r));
+      const repriced = await repriceMany(q, ruleFilter(r));
       await audit(q, actor(c), 'price_rule.added', 'price_rule', r.id, c.body);
       return { rule: ruleView(row), repriced };
     });
@@ -488,7 +488,7 @@ export const adminHandlers: Handlers = {
     const id = uuidParam(c);
     return tx(async (q) => {
       const row = found(await one(q, 'UPDATE price_rules SET active = false WHERE id = $1 AND active RETURNING *', [id]));
-      const repriced = await reprice(q, ruleFilter(row));
+      const repriced = await repriceMany(q, ruleFilter(row));
       await audit(q, actor(c), 'price_rule.retired', 'price_rule', id, ruleView(row));
       return { repriced };
     });
@@ -520,7 +520,7 @@ export const adminHandlers: Handlers = {
       await q.query('INSERT INTO settings (key, value, updated_by) VALUES ($1,$2,$3) ON CONFLICT (key) DO UPDATE SET value = $2, updated_by = $3, updated_at = now()', [key, JSON.stringify(value), me(c).id]);
       await audit(q, actor(c), 'setting.changed', 'setting', key, { before: before?.value ?? DEFAULTS[key], after: value }, reason);
       forgetSettings();
-      if (['min_margin_paise', 'conditions_enabled', 'stock_stale_hours'].includes(key)) await reprice(q);
+      if (['min_margin_paise', 'conditions_enabled', 'stock_stale_hours'].includes(key)) await repriceMany(q, {});
     });
     forgetSettings();
     return { ok: true };
@@ -545,7 +545,7 @@ export const adminHandlers: Handlers = {
     const { limit, after } = page(c);
     const text = c.query.q ? String(c.query.q) : null;
     const ids = await rows(db, `SELECT o.id FROM orders o WHERE ($1::uuid IS NULL OR o.id < $1) AND ($2::text IS NULL OR o.status = $2) AND ($3::boolean IS NULL OR o.attention = $3)
-      AND ($4::text IS NULL OR o.number = upper($4) OR o.user_id IN (SELECT id FROM users WHERE phone = $4 AND audience = 'customer')) ORDER BY o.id DESC LIMIT $5`,
+      AND ($4::text IS NULL OR o.number = upper($4) OR o.user_id IN (SELECT id FROM users WHERE phone = $4 AND audience = 'customer' AND deleted_at IS NULL)) ORDER BY o.id DESC LIMIT $5`,
       [after, c.query.status ?? null, c.query.attention ?? null, text, limit + 1]);
     const p = paged(ids, limit, (x) => [x.id]);
     return { items: await orderViews(db, p.items.map((x) => x.id)), nextCursor: p.nextCursor };
@@ -596,11 +596,15 @@ export const adminHandlers: Handlers = {
 
   async aCustomers(c) {
     const { limit, after } = page(c);
+    // A phone number or the start of a name: each has its own index.
+    const text = c.query.q ? String(c.query.q) : null;
+    const phone = text && /^\+\d{8,15}$/.test(text) ? text : null;
+    const name = text && !phone ? `${text.toLowerCase().replace(/[%_\\]/g, "\\$&")}%` : null;
     const list = await rows(db, `SELECT u.id, u.name, u.phone, u.created_at, u.consent_whatsapp,
       (SELECT count(*)::int FROM orders o WHERE o.user_id = u.id) AS orders,
       coalesce((SELECT sum(paid_paise - refunded_paise) FROM orders o WHERE o.user_id = u.id), 0)::bigint AS spent
-      FROM users u WHERE u.audience = 'customer' AND u.deleted_at IS NULL AND ($1::uuid IS NULL OR u.id < $1) AND ($2::text IS NULL OR u.phone = $2 OR lower(u.name) LIKE lower($2) || '%')
-      ORDER BY u.id DESC LIMIT $3`, [after, c.query.q ?? null, limit + 1]);
+      FROM users u WHERE u.audience = 'customer' AND u.deleted_at IS NULL AND ($1::uuid IS NULL OR u.id < $1) ${phone ? 'AND u.phone = $2' : name ? 'AND lower(u.name) LIKE $2' : 'AND $2::text IS NULL'}
+      ORDER BY u.id DESC LIMIT $3`, [after, phone ?? name, limit + 1]);
     const p = paged(list, limit, (x) => [x.id]);
     return { items: p.items.map((u) => ({ id: u.id, name: u.name, phone: u.phone, createdAt: u.created_at.toISOString(), orders: u.orders, spentPaise: Number(u.spent), consentWhatsapp: u.consent_whatsapp })), nextCursor: p.nextCursor };
   },

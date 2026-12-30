@@ -5,6 +5,7 @@ import { addAddress, call, customer, db, drain, driver, fails, ledger, offerOf, 
 import { runHousekeeping, runTimers } from '../src/jobs.ts';
 import { sign } from '../src/providers/payment.ts';
 import { app } from './helpers.ts';
+import { REPRICE } from '../src/modules/pricing.ts';
 
 const partnerPart = async (token: string, number: string) => (await ok('GET', '/v1/partner/orders', { token })).items.find((p: any) => p.orderNumber === number);
 const exceptions = async (token: string, orderId: string) => (await ok('GET', '/v1/admin/exceptions', { token })).items.filter((e: any) => e.orderId === orderId);
@@ -186,4 +187,24 @@ test('the owner sees the day, imports products and exports reports', async () =>
   await new Promise((r) => setTimeout(r, 10));
   assert.equal((await ok('GET', '/v1/config')).pickupFeePaise, 15000);
   await ok('PUT', '/v1/admin/settings/pickup_fee_paise', { token: owner, body: { value: 12900 } });
+});
+
+test('a price change across a large catalogue is worked off in batches', async () => {
+  const owner = await staff('owner');
+  const before = await offerOf('CEAT-1956016');
+  const saved = { ...REPRICE };
+  Object.assign(REPRICE, { inline: 2, batch: 3 });
+  try {
+    const added = await ok('POST', '/v1/admin/price-rules', { token: owner, body: { scope: 'brand', brandId: 'ceat', mode: 'percent', value: 2500 } });
+    assert.ok(added.repriced > 5);
+    assert.equal((await offerOf('CEAT-1956016')).price_paise, before.price_paise, 'not yet: queued');
+    await drain();
+    assert.ok((await offerOf('CEAT-1956016')).price_paise > before.price_paise);
+    assert.equal((await one(db, "SELECT count(*)::int AS n FROM outbox WHERE topic = 'reprice' AND done_at IS NULL"))!.n, 0);
+    await ok('DELETE', `/v1/admin/price-rules/${added.rule.id}`, { token: owner });
+    await drain();
+    assert.equal((await offerOf('CEAT-1956016')).price_paise, before.price_paise);
+  } finally {
+    Object.assign(REPRICE, saved);
+  }
 });

@@ -1,6 +1,7 @@
 // The owner sets the price. Partners give a net price; rules turn it into the customer price, and the
 // `listings` read model is refreshed in the same transaction so browsing never computes anything.
 import { db, one, rows, type Db } from '../lib/db.ts';
+import { enqueue } from '../lib/records.ts';
 import { settings } from '../lib/settings.ts';
 
 export interface Rule { id: string; scope: 'sku' | 'brand_band' | 'brand' | 'global'; brand_id: string | null; product_id: string | null; min_net_paise: number | null; max_net_paise: number | null; mode: 'percent' | 'fixed'; value: number }
@@ -40,6 +41,34 @@ export function priceFor(rules: Rule[], o: OfferForPrice, minMargin: number): { 
   }
   if (price - o.net_paise < minMargin) return { price: null, ruleId, blocked: 'Below the minimum margin' };
   return { price, ruleId, blocked: null };
+}
+
+export type PriceFilter = { brandId?: string; partnerId?: string; productIds?: string[] };
+/** Up to `inline` products are repriced inside the request that changed them; more go to the worker, `batch` at a time. */
+export const REPRICE = { inline: 1000, batch: 500 };
+
+const productsAfter = async (q: Db, f: PriceFilter, after: string | null, limit: number): Promise<string[]> =>
+  (await rows(q, `SELECT p.id FROM products p WHERE ($1::uuid IS NULL OR p.id > $1) AND ($2::text IS NULL OR p.brand_id = $2)
+    AND ($3::uuid IS NULL OR EXISTS (SELECT 1 FROM offers o WHERE o.product_id = p.id AND o.partner_id = $3))
+    AND ($4::uuid[] IS NULL OR p.id = ANY($4)) ORDER BY p.id LIMIT $5`, [after, f.brandId ?? null, f.partnerId ?? null, f.productIds ?? null, limit])).map((r) => r.id);
+
+/**
+ * For changes that can touch the whole catalogue. No request, statement or row lock ever waits on all of it.
+ * Returns how many offers changed now, or how many were queued for the worker.
+ */
+export async function repriceMany(q: Db, f: PriceFilter): Promise<number> {
+  const ids = await productsAfter(q, f, null, REPRICE.inline + 1);
+  if (ids.length <= REPRICE.inline) return ids.length ? reprice(q, { productIds: ids }) : 0;
+  await enqueue(q, 'reprice', { filter: f, after: null });
+  return (await one(q, `SELECT count(*)::int AS n FROM offers o JOIN products p ON p.id = o.product_id
+    WHERE ($1::text IS NULL OR p.brand_id = $1) AND ($2::uuid IS NULL OR o.partner_id = $2) AND ($3::uuid[] IS NULL OR p.id = ANY($3))`, [f.brandId ?? null, f.partnerId ?? null, f.productIds ?? null]))!.n;
+}
+
+/** One batch of a queued change. Returns where the next batch starts, or null when done. */
+export async function repriceBatch(q: Db, f: PriceFilter, after: string | null): Promise<string | null> {
+  const ids = await productsAfter(q, f, after, REPRICE.batch);
+  if (ids.length) await reprice(q, { productIds: ids });
+  return ids.length === REPRICE.batch ? ids[ids.length - 1]! : null;
 }
 
 export const activeRules = (q: Db) => rows<Rule>(q, 'SELECT * FROM price_rules WHERE active ORDER BY created_at DESC, id DESC');

@@ -86,7 +86,7 @@ test('partner fitting: order, pay, accept, ready, hand over with the customer co
 
 test('two brands go to two partners; the second set is carried to the fitting point', async () => {
   const c = await customer();
-  const { order } = await place(c.token, [{ sku: 'CEAT-1856515', qty: 3 }, { sku: 'APOLLO-1656514'.replace('1656514', '1657014'), qty: 1 }]);
+  const { order } = await place(c.token, [{ sku: 'CEAT-1856515', qty: 3 }, { sku: 'APOLLO-1657014', qty: 1 }]);
   assert.equal(order.parts.length, 2);
   await pay(c.token, order.id);
   const paid = await orderOf(c.token, order.id);
@@ -191,9 +191,9 @@ test('pickup is refused beyond the radius', async () => {
 });
 
 test('ten buyers race for the last three tyres: exactly three orders, never more', async () => {
-  const offer = await stock('CEAT-2056516'.replace('CEAT-2056516', 'CEAT-2056516'), 3);
+  const offer = await stock('CEAT-2056516', 3);
   const buyers = await Promise.all(Array.from({ length: 10 }, () => customer()));
-  const quotes = [];
+  const quotes: any[] = [];
   for (const b of buyers) quotes.push(await ok('POST', '/v1/quotes', { token: b.token, body: { items: [{ productId: offer.product_id, qty: 1 }], service: 'delivery', addressId: (await addAddress(b.token)).id, date: tomorrow(), slot: '12:00-15:00' } }));
   const results = await Promise.all(buyers.map((b, i) => call('POST', '/v1/orders', { token: b.token, body: { quoteId: quotes[i].id, acceptPolicies: true } })));
   assert.equal(results.filter((r) => r.status === 200).length, 3);
@@ -255,7 +255,7 @@ test('cancelling a paid order refunds in full and returns the stock', async () =
 
 test('changing an order takes or returns the difference', async () => {
   const c = await customer();
-  const { order } = await place(c.token, [{ sku: 'CEAT-1656514'.replace('1656514', '1657014'), qty: 2 }]);
+  const { order } = await place(c.token, [{ sku: 'CEAT-1657014', qty: 2 }]);
   await pay(c.token, order.id);
   const bigger = await stock('CEAT-1856515');
   const preview = await ok('POST', `/v1/orders/${order.id}/modifications`, { token: c.token, body: { items: [{ productId: bigger.product_id, qty: 2 }] } });
@@ -285,7 +285,7 @@ test('changing an order takes or returns the difference', async () => {
 test('an unpaid hold runs out and frees the stock; money that arrives too late is sent back', async () => {
   const { runTimers } = await import('../src/jobs.ts');
   const c = await customer();
-  const { order } = await place(c.token, [{ sku: 'JK-2156016'.replace('JK-2156016', 'JK-2156016'), qty: 2 }]);
+  const { order } = await place(c.token, [{ sku: 'JK-2156016', qty: 2 }]);
   const start = await ok('POST', `/v1/orders/${order.id}/payment`, { token: c.token, body: { method: 'upi' } });
   const held = await offerOf('JK-2156016');
   await db.query("UPDATE orders SET hold_expires_at = now() - interval '1 second' WHERE id = $1", [order.id]);

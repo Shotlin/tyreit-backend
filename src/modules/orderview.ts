@@ -32,7 +32,8 @@ export async function orderView(q: Db, orderId: string, userId: string) {
   const partnerIds = [...new Set([...parts.map((p) => p.partner_id), o.workshop_partner_id].filter(Boolean))];
   const partners = new Map((await rows(q, 'SELECT p.*, l.name AS locality_name FROM partners p JOIN localities l ON l.id = p.locality_id WHERE p.id = ANY($1)', [partnerIds])).map((p) => [p.id, p]));
   const lines = await rows(q, 'SELECT * FROM order_lines WHERE order_id = $1 ORDER BY id', [orderId]);
-  const events = await rows(q, 'SELECT * FROM order_events WHERE order_id = $1 AND customer_visible ORDER BY id', [orderId]);
+  // Events are never older than their order, which lets the database skip the months before it.
+  const events = await rows(q, 'SELECT * FROM order_events WHERE order_id = $1 AND created_at >= $2 AND customer_visible ORDER BY id', [orderId, o.created_at]);
   const approvals = await rows(q, "SELECT l.id, l.name, l.price_paise, l.qty FROM job_lines l JOIN jobs j ON j.id = l.job_id WHERE j.order_id = $1 AND l.approval = 'pending'", [orderId]);
   const paid = o.paid_paise > 0;
   const due = await dueFor(q, o);

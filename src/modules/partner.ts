@@ -107,7 +107,7 @@ export const partnerHandlers: Handlers = {
     const s = await settings();
     const counts = await asPartner(partner, async (q) => ({
       by: await rows(q, 'SELECT status, count(*)::int AS n FROM order_parts GROUP BY status'),
-      invoicesDue: (await one(q, "SELECT count(*)::int AS n FROM order_parts p WHERE p.status IN ('accepted','ready','in_transit','fulfilled','completed') AND NOT EXISTS (SELECT 1 FROM invoices i WHERE i.part_id = p.id AND i.kind = 'tyre_invoice')"))!.n,
+      invoicesDue: (await one(q, "SELECT count(*)::int AS n FROM order_parts p WHERE p.status IN ('accepted','ready','in_transit','fulfilled','completed') AND p.created_at > now() - interval '90 days' AND NOT EXISTS (SELECT 1 FROM invoices i WHERE i.part_id = p.id AND i.kind = 'tyre_invoice')"))!.n,
       stale: (await one(q, "SELECT count(*)::int AS n FROM offers WHERE status = 'active' AND stock_updated_at < now() - make_interval(hours => $1)", [s.stock_stale_hours]))!.n,
       pending: (await one(q, "SELECT coalesce(sum(net_paise + adjustment_paise), 0)::bigint AS n FROM settlements WHERE status IN ('pending','processing')"))!.n,
       open: await rows(q, "SELECT id FROM order_parts WHERE status IN ('awaiting_confirmation','placed','accepted','ready') ORDER BY id LIMIT 30"),

@@ -2,12 +2,12 @@
 // with SKIP LOCKED or a lease, so any number of workers can run side by side.
 import { db, one, rows, tx, type Db } from './lib/db.ts';
 import { uuid } from './lib/ids.ts';
-import { raise } from './lib/records.ts';
+import { enqueue, raise } from './lib/records.ts';
 import { settings } from './lib/settings.ts';
 import { expireModifications } from './modules/changes.ts';
 import { expireHolds } from './modules/lifecycle.ts';
 import { completeRefund } from './modules/money.ts';
-import { touchStock } from './modules/pricing.ts';
+import { repriceBatch, touchStock } from './modules/pricing.ts';
 import { provider } from './providers/payment.ts';
 import { sendMessage } from './providers/sms.ts';
 
@@ -39,6 +39,13 @@ const TOPICS: Record<string, (id: number, payload: any) => Promise<void>> = {
   async exception(id, { kind, orderId, detail }) {
     await tx(async (q) => {
       await raise(q, kind, detail, orderId);
+      await done(q, id);
+    });
+  },
+  async reprice(id, { filter, after }) {
+    await tx(async (q) => {
+      const next = await repriceBatch(q, filter, after);
+      if (next) await enqueue(q, 'reprice', { filter, after: next });
       await done(q, id);
     });
   },
@@ -94,13 +101,19 @@ export async function runHousekeeping(): Promise<void> {
   const s = await settings();
   const stale = await rows(db, 'SELECT o.id FROM listings l JOIN offers o ON o.id = l.offer_id WHERE l.stock_rank = 0 AND o.stock_updated_at < now() - make_interval(hours => $1) LIMIT 5000', [s.stock_stale_hours]);
   await touchStock(db, stale.map((r) => r.id));
-  for (const sql of [
-    "DELETE FROM idempotency_keys WHERE created_at < now() - interval '2 days'",
-    "DELETE FROM otp_requests WHERE expires_at < now() - interval '1 day'",
-    "DELETE FROM sessions WHERE expires_at < now() - interval '30 days'",
-    "DELETE FROM quotes WHERE order_id IS NULL AND expires_at < now() - interval '7 days'",
-    "DELETE FROM outbox WHERE done_at < now() - interval '7 days'",
-  ]) await db.query(sql);
+  // In slices: one huge DELETE would hit the statement timeout and then never succeed.
+  for (const [table, old] of [
+    ['idempotency_keys', "created_at < now() - interval '2 days'"],
+    ['otp_requests', "expires_at < now() - interval '1 day'"],
+    ['sessions', "expires_at < now() - interval '30 days'"],
+    ['quotes', "order_id IS NULL AND expires_at < now() - interval '7 days'"],
+    ['outbox', "done_at < now() - interval '7 days'"],
+  ]) {
+    for (let n = 0; n < 200; n++) {
+      const gone = await db.query(`DELETE FROM ${table} WHERE ctid IN (SELECT ctid FROM ${table} WHERE ${old} LIMIT 5000)`);
+      if ((gone.rowCount ?? 0) < 5000) break;
+    }
+  }
 }
 
 /** Runs until `stop` is called. Errors are logged and the loop carries on. */
