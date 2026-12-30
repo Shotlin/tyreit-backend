@@ -4,13 +4,16 @@ import { uuid } from '../lib/ids.ts';
 import { audit, notify } from '../lib/records.ts';
 import { ownFiles } from './files.ts';
 
-async function ticketViews(list: any[]) {
-  const messages = await rows(db, 'SELECT * FROM ticket_messages WHERE ticket_id = ANY($1) ORDER BY id', [list.map((t) => t.id)]);
+/** Staff notes are read by staff only: they are never selected for a customer or a partner. */
+async function ticketViews(list: any[], staff = false) {
+  const messages = await rows(db, 'SELECT * FROM ticket_messages WHERE ticket_id = ANY($1) AND (NOT internal OR $2) ORDER BY id', [list.map((t) => t.id), staff]);
   return list.map((t) => ({
-    id: t.id, number: t.number, topic: t.topic, status: t.status, orderId: t.order_id, createdAt: t.created_at.toISOString(),
-    messages: messages.filter((m) => m.ticket_id === t.id).map((m) => ({ at: m.created_at.toISOString(), from: m.from_support ? 'support' : 'you', body: m.body })),
+    id: t.id, number: t.number, topic: t.topic, status: t.status, orderId: t.order_id, createdAt: t.created_at.toISOString(), escalated: t.escalated,
+    ...(staff ? { priority: t.priority, assigneeId: t.assignee_id } : {}),
+    messages: messages.filter((m) => m.ticket_id === t.id).map((m) => ({ at: m.created_at.toISOString(), from: m.from_support ? 'support' : 'you', body: m.body, ...(staff ? { internal: m.internal } : {}) })),
   }));
 }
+export const staffTicket = async (id: string) => (await ticketViews([found(await one(db, 'SELECT * FROM tickets WHERE id = $1', [id]))], true))[0];
 const ticketById = async (id: string) => (await ticketViews([found(await one(db, 'SELECT * FROM tickets WHERE id = $1', [id]))]))[0];
 
 /** A partner's tickets belong to the business, a customer's to the person. */
@@ -49,18 +52,18 @@ export const supportHandlers: Handlers = {
   },
 
   async aTickets(c) {
-    return { items: await ticketViews(await rows(db, 'SELECT * FROM tickets WHERE ($1::text IS NULL OR status = $1) ORDER BY id DESC LIMIT 200', [c.query.status ?? null])) };
+    return { items: await ticketViews(await rows(db, 'SELECT * FROM tickets WHERE ($1::text IS NULL OR status = $1) ORDER BY escalated DESC, id DESC LIMIT 200', [c.query.status ?? null]), true) };
   },
   async aTicketReply(c) {
     const id = uuidParam(c);
     await tx(async (q) => {
       const t = found(await one(q, 'UPDATE tickets SET status = coalesce($2, status) WHERE id = $1 RETURNING *', [id, c.body.status ?? null]));
       if (c.body.message) {
-        await q.query('INSERT INTO ticket_messages (id, ticket_id, author_id, from_support, body) VALUES ($1,$2,$3,true,$4)', [uuid(), id, me(c).id, c.body.message]);
-        await notify(q, t.user_id, 'ticket_reply', `Support replied to ${t.number}.`);
+        await q.query('INSERT INTO ticket_messages (id, ticket_id, author_id, from_support, body, internal) VALUES ($1,$2,$3,true,$4,$5)', [uuid(), id, me(c).id, c.body.message, c.body.internal ?? false]);
+        if (!c.body.internal) await notify(q, t.user_id, 'ticket_reply', `Support replied to ${t.number}.`);
       }
       await audit(q, actor(c), 'ticket.updated', 'ticket', id, { status: c.body.status, replied: !!c.body.message });
     });
-    return ticketById(id);
+    return staffTicket(id);
   },
 };

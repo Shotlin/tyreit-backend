@@ -4,20 +4,22 @@ import { one, rows, type Db } from '../lib/db.ts';
 import { uuid } from '../lib/ids.ts';
 import { enqueue, orderEvent, type Actor, SYSTEM } from '../lib/records.ts';
 import { settings } from '../lib/settings.ts';
+import { discountFor, type Coupon } from './coupons.ts';
 
-export interface BillLine { qty: number; unitPricePaise: number; mrpPaise: number; unitFittingPaise: number; type: string }
+export interface BillLine { qty: number; unitPricePaise: number; mrpPaise: number; unitFittingPaise: number; type: string; brandId?: string }
 export interface ExtraCharge { code: string; name: string; perTyre: boolean; pricePaise: number }
-export interface Bill { itemsPaise: number; mrpPaise: number; discountPaise: number; fittingPaise: number; fittingFree: boolean; extrasPaise: number; serviceFeePaise: number; totalPaise: number }
+export interface Bill { itemsPaise: number; mrpPaise: number; discountPaise: number; fittingPaise: number; fittingFree: boolean; extrasPaise: number; serviceFeePaise: number; totalPaise: number; couponPaise?: number }
 
 /** The one place a total is worked out: quotes, cancellations, changes and reassignments all use it. */
-export function billFor(lines: BillLine[], extras: ExtraCharge[], serviceFeePaise: number, freeFitting: boolean): Bill {
+export function billFor(lines: BillLine[], extras: ExtraCharge[], serviceFeePaise: number, freeFitting: boolean, coupon?: Coupon | null): Bill {
   const items = lines.reduce((n, l) => n + l.unitPricePaise * l.qty, 0);
   const mrp = lines.reduce((n, l) => n + l.mrpPaise * l.qty, 0);
   const tyres = lines.reduce((n, l) => n + (l.type === 'tyre' ? l.qty : 0), 0);
   const fitting = freeFitting ? 0 : lines.reduce((n, l) => n + l.unitFittingPaise * l.qty, 0);
   const extrasPaise = lines.length ? extras.reduce((n, x) => n + x.pricePaise * (x.perTyre ? tyres : 1), 0) : 0;
   const fee = lines.length ? serviceFeePaise : 0;
-  return { itemsPaise: items, mrpPaise: mrp, discountPaise: mrp - items, fittingPaise: fitting, fittingFree: freeFitting, extrasPaise, serviceFeePaise: fee, totalPaise: items + fitting + extrasPaise + fee };
+  const off = coupon ? discountFor(coupon, lines) : 0;
+  return { itemsPaise: items, mrpPaise: mrp, discountPaise: mrp - items, fittingPaise: fitting, fittingFree: freeFitting, extrasPaise, serviceFeePaise: fee, totalPaise: items + fitting + extrasPaise + fee - off, ...(off ? { couponPaise: off } : {}) };
 }
 
 /** Lines and parts that still count (cancelled parts drop out of the bill and the allocation). */
@@ -28,13 +30,13 @@ export async function liveOrder(q: Db, orderId: string) {
   const lines = (await rows(q, 'SELECT * FROM order_lines WHERE order_id = $1 ORDER BY id', [orderId])).filter((l) => live.some((p) => p.id === l.part_id));
   return { order, parts, live, lines };
 }
-export const billLines = (lines: any[]): BillLine[] => lines.map((l) => ({ qty: l.qty, unitPricePaise: l.unit_price_paise, mrpPaise: l.mrp_paise, unitFittingPaise: l.unit_fitting_paise, type: l.type }));
+export const billLines = (lines: any[]): BillLine[] => lines.map((l) => ({ qty: l.qty, unitPricePaise: l.unit_price_paise, mrpPaise: l.mrp_paise, unitFittingPaise: l.unit_fitting_paise, type: l.type, brandId: l.brand_id }));
 
 /** Recomputes the bill from what is still ordered, including approved workshop work. */
 export async function refreshBill(q: Db, orderId: string): Promise<Bill> {
   const { order, live, lines } = await liveOrder(q, orderId);
   const fee = order.service === 'delivery' ? live.reduce((n, p) => n + p.fee_paise, 0) : order.pickup_fee_paise;
-  const bill = billFor(billLines(lines), order.extras, fee, order.free_fitting);
+  const bill = billFor(billLines(lines), order.extras, fee, order.free_fitting, order.coupon);
   const added = (await one(q, "SELECT coalesce(sum(l.price_paise * l.qty), 0)::bigint AS n FROM job_lines l JOIN jobs j ON j.id = l.job_id WHERE j.order_id = $1 AND l.approval = 'approved'", [orderId]))!.n;
   if (added && lines.length) { bill.extrasPaise += Number(added); bill.totalPaise += Number(added); }
   const itemsOfParts = new Map<string, number>();
@@ -77,9 +79,10 @@ export async function allocate(q: Db, orderId: string, memo: string): Promise<vo
   if (lines.length) {
     add('delivery_income', null, order.bill.serviceFeePaise);
     add('service_income', null, order.bill.fittingPaise + order.bill.extrasPaise);
+    add('marketing_expense', null, -(order.bill.couponPaise ?? 0)); // the platform pays for its own discounts
   }
   const have = await rows(q, `SELECT account, partner_id, sum(credit_paise - debit_paise)::bigint AS balance FROM ledger_entries
-    WHERE order_id = $1 AND account IN ('supplier_payable','platform_commission','delivery_income','service_income') AND memo NOT LIKE 'payout%' AND memo NOT LIKE 'exchange%' GROUP BY account, partner_id`, [orderId]);
+    WHERE order_id = $1 AND account IN ('supplier_payable','platform_commission','delivery_income','service_income','marketing_expense') AND memo NOT LIKE 'payout%' AND memo NOT LIKE 'exchange%' AND memo NOT LIKE 'adjustment%' GROUP BY account, partner_id`, [orderId]);
   for (const h of have) add(h.account, h.partner_id, -Number(h.balance));
   const postings: Posting[] = [];
   for (const [key, delta] of want) {

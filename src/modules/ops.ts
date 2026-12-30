@@ -6,6 +6,7 @@ import { actor, found, me, uuidParam, type Handlers } from '../lib/http.ts';
 import { uuid } from '../lib/ids.ts';
 import { audit, notify, orderEvent, raise } from '../lib/records.ts';
 import { settings } from '../lib/settings.ts';
+import { istDay } from '../lib/time.ts';
 import { fileLink, ownFiles } from './files.ts';
 import { fulfilPart, lockOrder, recompute, setPart } from './lifecycle.ts';
 import { refreshBill } from './money.ts';
@@ -77,11 +78,14 @@ async function driverStep(q: Db, task: any, order: any, b: any, who: ReturnType<
 
 // ---------------------------------------------------------------- workshop jobs
 async function jobViews(q: Db, list: any[]) {
+  const techs = new Map((await rows(q, 'SELECT id, name FROM users WHERE id = ANY($1)', [list.map((j) => j.technician_id).filter(Boolean)])).map((u) => [u.id, u.name]));
   const lines = await rows(q, 'SELECT * FROM job_lines WHERE job_id = ANY($1) ORDER BY id', [list.map((j) => j.id)]);
   return list.map((j) => ({
     id: j.id, orderId: j.order_id, visitId: j.visit_id, partnerId: j.partner_id, date: j.date, slot: j.slot, status: j.status,
     lines: lines.filter((l) => l.job_id === j.id).map((l) => ({ id: l.id, name: l.name, qty: l.qty, pricePaise: l.price_paise, approval: l.approval })),
     odometerKm: j.odometer_km, notes: j.notes, refusedFitmentReason: j.refused_reason,
+    bay: j.bay, technicianId: j.technician_id, technicianName: techs.get(j.technician_id) ?? null, fitmentVerified: j.fitment_verified,
+    signedOffAt: j.signed_off_at ? j.signed_off_at.toISOString() : null, walkIn: j.walk_in,
   }));
 }
 const jobById = async (id: string) => (await jobViews(db, [found(await one(db, 'SELECT * FROM jobs WHERE id = $1', [id]))]))[0];
@@ -92,6 +96,7 @@ const JOB_NEXT: Record<string, string[]> = {
 
 /** Finishing a job hands over whatever was fitted at the workshop and has not been handed over yet. */
 async function finishJob(q: Db, job: any, who: ReturnType<typeof actor>) {
+  if (!job.order_id && !job.visit_id) return; // a walk-in has nothing to hand over
   if (job.visit_id) {
     await q.query("UPDATE visits SET status = 'completed' WHERE id = $1 AND status = 'booked'", [job.visit_id]);
     return;
@@ -115,8 +120,18 @@ export const opsHandlers: Handlers = {
   async aTaskAssign(c) {
     const id = uuidParam(c);
     await tx(async (q) => {
-      const driver = await one(q, "SELECT 1 FROM users WHERE id = $1 AND audience = 'staff' AND role = 'driver' AND active AND deleted_at IS NULL", [c.body.driverId]);
+      const driver = await one(q, `SELECT d.licence_number, d.licence_expires, d.insurance_ref, d.insurance_expires, d.available FROM users u LEFT JOIN driver_profiles d ON d.user_id = u.id
+        WHERE u.id = $1 AND u.audience = 'staff' AND u.role = 'driver' AND u.active AND u.deleted_at IS NULL`, [c.body.driverId]);
       if (!driver) throw new AppError('VALIDATION', 'Choose an active driver.');
+      const task = found(await one(q, 'SELECT type FROM tasks WHERE id = $1', [id]));
+      const today = istDay();
+      if (driver.available === false) throw new AppError('VALIDATION', 'This driver is marked unavailable.');
+      if (driver.licence_expires && driver.licence_expires < today) throw new AppError('VALIDATION', 'This driver\'s licence has expired.');
+      // LOG-04: a customer's vehicle is only given to a driver with a licence and insurance on record.
+      if ((task.type === 'vehicle_pickup' || task.type === 'vehicle_return') &&
+        !(driver.licence_number && driver.licence_expires && driver.insurance_ref && driver.insurance_expires && driver.insurance_expires >= today)) {
+        throw new AppError('VALIDATION', 'Record this driver\'s licence and insurance before giving them a customer\'s vehicle.');
+      }
       found(await one(q, "UPDATE tasks SET driver_id = $2, status = 'assigned' WHERE id = $1 AND status IN ('open','assigned','failed') RETURNING id", [id, c.body.driverId]));
       await notify(q, c.body.driverId, 'task_assigned', 'You have a new task.');
       await audit(q, actor(c), 'task.assigned', 'task', id, { driverId: c.body.driverId });
@@ -148,7 +163,9 @@ export const opsHandlers: Handlers = {
   },
 
   async aJobs(c) {
-    const list = await rows(db, 'SELECT * FROM jobs WHERE ($1::date IS NULL OR date = $1) AND ($2::text IS NULL OR status = $2) ORDER BY date DESC, slot, id LIMIT 500', [c.query.date ?? null, c.query.status ?? null]);
+    // A technician sees the jobs given to them; the office sees all.
+    const own = me(c).role === 'technician' ? me(c).id : null;
+    const list = await rows(db, 'SELECT * FROM jobs WHERE ($1::date IS NULL OR date = $1) AND ($2::text IS NULL OR status = $2) AND ($3::uuid IS NULL OR technician_id = $3) ORDER BY date DESC, slot, id LIMIT 500', [c.query.date ?? null, c.query.status ?? null, own]);
     return { items: await jobViews(db, list) };
   },
   async aJobUpdate(c) {
@@ -158,10 +175,21 @@ export const opsHandlers: Handlers = {
       const ref = found(await one(q, 'SELECT order_id FROM jobs WHERE id = $1', [id]));
       if (ref.order_id) await lockOrder(q, ref.order_id);
       const job = (await one(q, 'SELECT * FROM jobs WHERE id = $1 FOR UPDATE', [id]))!;
+      if (me(c).role === 'technician') {
+        if (job.technician_id !== me(c).id) throw new AppError('NOT_FOUND');
+        if (b.bay !== undefined || b.technicianId !== undefined || b.status === 'cancelled') throw new AppError('FORBIDDEN', 'The office assigns and cancels jobs.');
+      }
+      if (b.technicianId && !(await one(q, "SELECT 1 FROM users WHERE id = $1 AND role = 'technician' AND active AND deleted_at IS NULL", [b.technicianId]))) throw new AppError('VALIDATION', 'Choose an active technician.');
+      const verified = b.fitmentVerified ?? job.fitment_verified;
       if (b.status && b.status !== job.status) {
         if (!JOB_NEXT[job.status]?.includes(b.status)) throw new AppError('INVALID_STATE', `A job that is ${job.status} cannot become ${b.status}.`);
+        // SVC-04: the tyres are checked against the vehicle before the work counts as done.
+        if (b.status === 'completed' && job.order_id && !verified) throw new AppError('INVALID_STATE', 'Record that the tyres and fitment were checked against the vehicle.');
         if (b.status === 'completed') await finishJob(q, job, actor(c));
       }
+      if (b.signOff && (!verified || (b.status ?? job.status) !== 'completed')) throw new AppError('INVALID_STATE', 'Only a finished job with a fitment check can be signed off.');
+      await q.query('UPDATE jobs SET bay = coalesce($2, bay), technician_id = coalesce($3, technician_id), fitment_verified = $4, signed_off_by = CASE WHEN $5 THEN $6::uuid ELSE signed_off_by END, signed_off_at = CASE WHEN $5 THEN now() ELSE signed_off_at END WHERE id = $1',
+        [id, b.bay ?? null, b.technicianId ?? null, verified, b.signOff ?? false, me(c).id]);
       await q.query('UPDATE jobs SET status = coalesce($2, status), odometer_km = coalesce($3, odometer_km), notes = coalesce($4, notes), refused_reason = coalesce($5, refused_reason) WHERE id = $1',
         [id, b.status ?? null, b.odometerKm ?? null, b.notes ?? null, b.refusedFitmentReason ?? null]);
       if (b.refusedFitmentReason && job.order_id) {

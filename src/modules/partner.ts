@@ -17,7 +17,7 @@ const iso = (d: Date | null) => (d ? d.toISOString() : null);
 async function partViews(partner: string, ids: string[]) {
   if (!ids.length) return [];
   const data = await asPartner(partner, async (q) => ({
-    parts: await rows(q, `SELECT p.*, o.number, o.service, o.date, o.slot, o.paid_paise, o.address, o.lat, o.lng, o.user_id, o.workshop_partner_id
+    parts: await rows(q, `SELECT p.*, o.number, o.service, o.date, o.slot, o.paid_paise, o.address, o.lat, o.lng, o.user_id, o.workshop_partner_id, o.id AS order_ref
       FROM order_parts p JOIN orders o ON o.id = p.order_id WHERE p.id = ANY($1) ORDER BY p.id DESC`, [ids]),
     lines: await rows(q, 'SELECT * FROM order_lines WHERE part_id = ANY($1) ORDER BY id', [ids]),
     invoices: await rows(q, "SELECT part_id FROM invoices WHERE part_id = ANY($1) AND kind = 'tyre_invoice'", [ids]),
@@ -25,20 +25,20 @@ async function partViews(partner: string, ids: string[]) {
   }));
   // Only the name and phone needed for the invoice and handover, and only once the order is paid.
   const paidUsers = data.parts.filter((p) => p.paid_paise > 0).map((p) => p.user_id);
-  const users = new Map((await rows(db, 'SELECT id, name, phone FROM users WHERE id = ANY($1)', [paidUsers])).map((u) => [u.id, u]));
+  const users = new Map((await rows(db, 'SELECT id, name, phone, gstin FROM users WHERE id = ANY($1)', [paidUsers])).map((u) => [u.id, u]));
   return data.parts.map((p) => {
     const delivery = p.service === 'delivery';
     const here = p.workshop_partner_id === partner;
     const u = users.get(p.user_id);
     return {
-      id: p.id, orderNumber: p.number, createdAt: p.created_at.toISOString(), status: p.status, paid: p.paid_paise > 0, service: p.service, date: p.date, slot: p.slot,
+      id: p.id, orderId: p.order_ref, orderNumber: p.number, createdAt: p.created_at.toISOString(), status: p.status, paid: p.paid_paise > 0, service: p.service, date: p.date, slot: p.slot,
       acceptBy: iso(p.accept_by), readyBy: iso(p.ready_by), collectCodeRequired: data.drivers.some((d) => d.part_id === p.id),
-      lines: data.lines.filter((l) => l.part_id === p.id).map((l) => ({ sku: l.sku, name: `${l.brand_name} ${l.name}`, size: l.size, qty: l.qty, unitNetPaise: l.unit_net_paise, unitPricePaise: l.unit_price_paise })),
+      lines: data.lines.filter((l) => l.part_id === p.id).map((l) => ({ sku: l.sku, name: `${l.brand_name} ${l.name}`, size: l.size, type: l.type, qty: l.qty, unitNetPaise: l.unit_net_paise, unitPricePaise: l.unit_price_paise })),
       netPayablePaise: p.net_paise, invoiceAmountPaise: p.items_paise, invoiceUploaded: data.invoices.some((i) => i.part_id === p.id),
       destination: delivery
         ? { type: 'deliver_to_customer', address: p.address ? `${p.address.line}, ${p.address.pin}` : null, locality: p.address?.localityId ?? null, lat: p.lat, lng: p.lng }
         : { type: here ? 'at_partner' : 'collect_by_runner', address: null, locality: null, lat: null, lng: null },
-      billing: u ? { name: p.address?.name ?? u.name ?? 'Customer', phone: p.address?.phone ?? u.phone, address: p.address ? `${p.address.line}, ${p.address.pin}` : null } : null,
+      billing: u ? { name: p.address?.name ?? u.name ?? 'Customer', phone: p.address?.phone ?? u.phone, address: p.address ? `${p.address.line}, ${p.address.pin}` : null, gstin: u.gstin } : null,
     };
   });
 }
@@ -53,7 +53,7 @@ async function act(c: Ctx, fn: (q: Db, part: any, order: any) => Promise<void>) 
   const partner = partnerId(c);
   const id = uuidParam(c);
   await tx(async (q) => {
-    const ref = found(await one(q, 'SELECT order_id FROM order_parts WHERE id = $1 AND partner_id = $2', [id, partner]));
+    const ref = found(await one(q, 'SELECT order_id FROM order_parts WHERE id = $1 AND partner_id = $2 AND NOT held', [id, partner]));
     const order = await lockOrder(q, ref.order_id);
     const part = (await one(q, 'SELECT * FROM order_parts WHERE id = $1', [id]))!;
     await fn(q, part, order);
@@ -63,11 +63,11 @@ async function act(c: Ctx, fn: (q: Db, part: any, order: any) => Promise<void>) 
 }
 
 const stockView = (o: any, staleHours: number) => ({
-  offerId: o.id, productId: o.product_id, sku: o.sku, brandName: o.brand_name, name: o.name, size: o.size_label, segment: o.segment, condition: o.condition,
+  offerId: o.id, productId: o.product_id, sku: o.sku, brandName: o.brand_name, name: o.name, size: o.size_label, segment: o.segment, type: o.type, condition: o.condition,
   onHand: o.on_hand, reserved: o.reserved, damaged: o.damaged, netPricePaise: o.net_paise, proposedNetPricePaise: o.proposed_net_paise, mrpPaise: o.mrp_paise,
   sellAtMrp: o.sell_at_mrp, status: o.status, stockUpdatedAt: o.stock_updated_at.toISOString(), stale: Date.now() - o.stock_updated_at.getTime() > staleHours * 3600_000,
 });
-const STOCK_SQL = 'SELECT o.*, p.sku, p.name, p.size_label, p.segment, p.condition, p.mrp_paise, b.name AS brand_name FROM offers o JOIN products p ON p.id = o.product_id JOIN brands b ON b.id = p.brand_id';
+const STOCK_SQL = 'SELECT o.*, p.sku, p.name, p.size_label, p.segment, p.type, p.condition, p.mrp_paise, b.name AS brand_name FROM offers o JOIN products p ON p.id = o.product_id JOIN brands b ON b.id = p.brand_id';
 
 async function stockItem(partner: string, offerId: string) {
   const s = await settings();
@@ -75,7 +75,7 @@ async function stockItem(partner: string, offerId: string) {
 }
 
 /** Stock came back, or ran short: tell waiting customers, or flag promised orders that can no longer be met. */
-async function afterStock(q: Db, offer: any, partner: string) {
+export async function afterStock(q: Db, offer: any, partner: string) {
   if (offer.on_hand < offer.reserved) await raise(q, 'stale_stock', `Partner ${partner} now holds ${offer.on_hand} but ${offer.reserved} are promised (offer ${offer.id}).`);
   else if (offer.on_hand > offer.reserved) await enqueue(q, 'stock_alert', { productId: offer.product_id });
   await touchStock(q, [offer.id]);
@@ -89,7 +89,62 @@ export const csv = (rowsIn: (string | number | null)[][]) =>
     return /[",\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
   }).join(',')).join('\r\n') + '\r\n';
 
+const partnerChangeView = (x: any) => ({
+  id: x.id, orderId: x.order_id, orderNumber: x.number, subOrderId: x.part_id, type: x.type, status: x.status, reason: x.reason, createdAt: x.created_at.toISOString(),
+  item: { sku: x.sku, name: `${x.brand_name} ${x.name}`, size: x.size, qty: x.qty },
+  replaceWith: x.new_sku ? { sku: x.new_sku, name: x.new_name, size: x.new_size } : null,
+  received: x.received_at ? { condition: x.received_condition, notes: x.received_notes, at: x.received_at.toISOString() } : null,
+});
+
+/** The partner's yes or no to a stock check, given in the app or taken by phone. */
+export async function answerStock(q: Db, part: any, order: any, available: boolean, reason: string | undefined, who: ReturnType<typeof actor>) {
+  if (part.status !== 'awaiting_confirmation') throw new AppError('INVALID_STATE', 'No stock check is waiting on this order.');
+  if (!available) {
+    await q.query('UPDATE order_parts SET reject_reason = $2 WHERE id = $1', [part.id, reason ?? 'Not in stock']);
+    await raise(q, 'partner_rejected', `Stock not available: ${reason ?? 'no reason given'}`, order.id, part.id);
+    await orderEvent(q, order.id, 'sourcing', 'We are arranging these tyres for you.', who, { partId: part.id });
+    return;
+  }
+  await q.query('UPDATE offers SET stock_updated_at = now() WHERE id IN (SELECT offer_id FROM order_lines WHERE part_id = $1)', [part.id]);
+  await setPart(q, part, 'reserved', who, 'Stock confirmed.');
+  if ((await recompute(q, order.id)) === 'awaiting_payment') {
+    const s = await settings(q);
+    await q.query('UPDATE orders SET hold_expires_at = $2 WHERE id = $1', [order.id, plusMinutes(new Date(), s.hold_minutes)]);
+    await notify(q, order.user_id, 'stock_confirmed', `Good news: order ${order.number} is in stock. Pay within ${s.hold_minutes} minutes to confirm it.`);
+  }
+}
+
+/** DLR-05: the seller's invoice is on record before the goods leave. */
+async function requireInvoice(q: Db, partId: string) {
+  if (!(await one(q, "SELECT 1 FROM invoices WHERE part_id = $1 AND kind = 'tyre_invoice'", [partId]))) throw new AppError('INVALID_STATE', 'Add your invoice before the tyres leave.');
+}
+
 export const partnerHandlers: Handlers = {
+  async pChanges(c) {
+    const partner = partnerId(c);
+    const list = await rows(db, `SELECT c.*, l.part_id, l.sku, l.brand_name, l.name, l.size, l.qty, o.number, n.sku AS new_sku, n.name AS new_name, n.size_label AS new_size
+      FROM change_requests c JOIN order_lines l ON l.id = c.line_id JOIN orders o ON o.id = c.order_id LEFT JOIN products n ON n.id = c.new_product_id
+      WHERE l.partner_id = $1 AND ($2::text IS NULL OR c.status = $2) ORDER BY c.id DESC LIMIT 200`, [partner, c.query.status ?? null]);
+    return { items: list.map(partnerChangeView) };
+  },
+  async pChangeReceived(c) {
+    const partner = partnerId(c);
+    const id = uuidParam(c);
+    const { condition, notes, fileIds = [] } = c.body;
+    await ownFiles(me(c).id, partner, fileIds);
+    await tx(async (q) => {
+      const ref = found(await one(q, 'SELECT c.order_id, l.part_id FROM change_requests c JOIN order_lines l ON l.id = c.line_id WHERE c.id = $1 AND l.partner_id = $2', [id, partner]));
+      await lockOrder(q, ref.order_id);
+      const done = await q.query("UPDATE change_requests SET received_condition = $2, received_notes = $3, received_file_ids = $4, received_at = now() WHERE id = $1 AND status = 'approved' AND received_at IS NULL", [id, condition, notes ?? null, JSON.stringify(fileIds)]);
+      if (!done.rowCount) throw new AppError('INVALID_STATE', 'Only an approved request that has not been received yet can be recorded.');
+      await audit(q, actor(c), 'change.received', 'change_request', id, { condition, notes });
+      if (condition !== 'good') await raise(q, 'wrong_tyre', `Returned item came back ${condition}: ${notes ?? 'no notes'}`, ref.order_id, ref.part_id);
+    });
+    const row = await one(db, `SELECT c.*, l.part_id, l.sku, l.brand_name, l.name, l.size, l.qty, o.number, n.sku AS new_sku, n.name AS new_name, n.size_label AS new_size
+      FROM change_requests c JOIN order_lines l ON l.id = c.line_id JOIN orders o ON o.id = c.order_id LEFT JOIN products n ON n.id = c.new_product_id WHERE c.id = $1`, [id]);
+    return partnerChangeView(row);
+  },
+
   async pProfile(c) {
     const partner = partnerId(c);
     return asPartner(partner, async (q) => {
@@ -128,22 +183,7 @@ export const partnerHandlers: Handlers = {
   },
   pOrder: (c) => partView(partnerId(c), uuidParam(c)),
 
-  pConfirmStock: (c) => act(c, async (q, part, order) => {
-    if (part.status !== 'awaiting_confirmation') throw new AppError('INVALID_STATE', 'No stock check is waiting on this order.');
-    if (!c.body.available) {
-      await q.query('UPDATE order_parts SET reject_reason = $2 WHERE id = $1', [part.id, c.body.reason ?? 'Not in stock']);
-      await raise(q, 'partner_rejected', `Stock not available: ${c.body.reason ?? 'no reason given'}`, order.id, part.id);
-      await orderEvent(q, order.id, 'sourcing', 'We are arranging these tyres for you.', actor(c), { partId: part.id });
-      return;
-    }
-    await q.query('UPDATE offers SET stock_updated_at = now() WHERE id IN (SELECT offer_id FROM order_lines WHERE part_id = $1)', [part.id]);
-    await setPart(q, part, 'reserved', actor(c), 'Stock confirmed.');
-    if ((await recompute(q, order.id)) === 'awaiting_payment') {
-      const s = await settings(q);
-      await q.query('UPDATE orders SET hold_expires_at = $2 WHERE id = $1', [order.id, plusMinutes(new Date(), s.hold_minutes)]);
-      await notify(q, order.user_id, 'stock_confirmed', `Good news: order ${order.number} is in stock. Pay within ${s.hold_minutes} minutes to confirm it.`);
-    }
-  }),
+  pConfirmStock: (c) => act(c, (q, part, order) => answerStock(q, part, order, c.body.available, c.body.reason, actor(c))),
   pAccept: (c) => act(c, async (q, part, order) => {
     if (part.status !== 'placed') throw new AppError('INVALID_STATE', 'Only a new paid order can be accepted.');
     await setPart(q, part, 'accepted', actor(c), 'The service partner accepted your order.');
@@ -172,6 +212,7 @@ export const partnerHandlers: Handlers = {
       if ((await hit(`collect:${part.id}`, 900)).count > 5) throw new AppError('OTP_LOCKED');
       if (c.body.otp !== part.collect_code) throw new AppError('OTP_INVALID');
     }
+    await requireInvoice(q, part.id);
     await setPart(q, part, 'in_transit', actor(c), 'Your tyres are on the way.');
     if (c.body.serials?.length) await q.query('UPDATE order_parts SET serials = serials || $2::jsonb WHERE id = $1', [part.id, JSON.stringify(c.body.serials)]);
   }),
@@ -183,6 +224,7 @@ export const partnerHandlers: Handlers = {
     if (c.body.otp !== order.handover_otp) throw new AppError('OTP_INVALID', 'That code does not match the customer\'s order.');
     if (part.status !== 'ready' && part.status !== 'in_transit') throw new AppError('INVALID_STATE', 'Mark the order ready first.');
     if (c.body.serials?.length) await q.query('UPDATE order_parts SET serials = serials || $2::jsonb WHERE id = $1', [part.id, JSON.stringify(c.body.serials)]);
+    if (part.status === 'ready') await requireInvoice(q, part.id);
     await fulfilPart(q, part, actor(c));
     if (order.service === 'partner') {
       // Items carried here from other partners are handed over in the same visit.
@@ -249,10 +291,10 @@ export const partnerHandlers: Handlers = {
   },
   async pCatalog(c) {
     const partner = partnerId(c);
-    const list = await asPartner(partner, (q) => rows(q, `SELECT p.id, p.sku, p.name, p.size_label, p.mrp_paise, b.name AS brand_name, EXISTS (SELECT 1 FROM offers o WHERE o.product_id = p.id) AS offered
+    const list = await asPartner(partner, (q) => rows(q, `SELECT p.id, p.sku, p.name, p.size_label, p.mrp_paise, p.type, p.condition, b.name AS brand_name, EXISTS (SELECT 1 FROM offers o WHERE o.product_id = p.id) AS offered
       FROM products p JOIN brands b ON b.id = p.brand_id WHERE p.active AND p.brand_id IN (SELECT brand_id FROM brand_assignments WHERE to_at IS NULL)
       AND ($1::text IS NULL OR lower(p.sku || ' ' || p.name || ' ' || p.size_label) LIKE '%' || lower($1) || '%') ORDER BY b.sort_rank, p.name, p.size_key LIMIT 200`, [c.query.q ?? null]));
-    return { items: list.map((p) => ({ productId: p.id, sku: p.sku, name: p.name, size: p.size_label, brandName: p.brand_name, mrpPaise: p.mrp_paise, offered: p.offered })) };
+    return { items: list.map((p) => ({ productId: p.id, sku: p.sku, name: p.name, size: p.size_label, brandName: p.brand_name, mrpPaise: p.mrp_paise, type: p.type, condition: p.condition, offered: p.offered })) };
   },
   async pOfferAdd(c) {
     const partner = partnerId(c);

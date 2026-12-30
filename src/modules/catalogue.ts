@@ -124,7 +124,7 @@ export const catalogueHandlers: Handlers = {
       maxQtyPerItem: Math.max(...Object.values(s.max_qty_by_segment)), maxQtyBySegment: s.max_qty_by_segment, deliverySlabs: s.delivery_slabs,
       sameDayBufferMinutes: s.same_day_buffer_minutes, segments: [...SEGMENTS], conditions: s.conditions_enabled,
       vehicleYearMin: year - s.vehicle_years_back, vehicleYearMax: year, returnPolicy: s.return_policy, exchangePolicy: s.exchange_policy,
-      extras: s.extras, banners: s.banners,
+      extras: s.extras, banners: s.banners, grievanceContact: s.grievance_contact,
     };
   },
   async brands() {

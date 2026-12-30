@@ -32,6 +32,7 @@ export const DEFAULTS = {
   vehicle_years_back: 15,
   return_policy: 'Change, return or replacement costs you nothing. If the tyre size changes, you pay or get back the price difference.',
   exchange_policy: 'A different size is billed at its own price: you pay the difference, or we refund it.',
+  grievance_contact: '',
   banners: [] as { title: string; body: string; link: string | null }[],
 };
 export type Settings = typeof DEFAULTS;

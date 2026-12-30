@@ -32,10 +32,11 @@ async function holdReplacement(q: Db, c: any) {
 }
 
 /** Gives back tyre money and takes the matching share off the partner and the platform. */
-async function reverseShares(q: Db, c: any, amount: number, netAmount: number, needsApproval: boolean, reason: string) {
+async function reverseShares(q: Db, c: any, amount: number, netAmount: number, needsApproval: boolean, reason: string, couponShare = 0) {
   await post(q, c.order_id, 'exchange or return', [
     { account: 'supplier_payable', partnerId: c.partner_id, amount: netAmount },
-    { account: 'platform_commission', amount: amount - netAmount },
+    { account: 'platform_commission', amount: amount + couponShare - netAmount },
+    { account: 'marketing_expense', amount: -couponShare },
     { account: 'customer_balance', amount: -amount },
   ]);
   const settlement = await one(q, 'SELECT * FROM settlements WHERE part_id = $1 FOR UPDATE', [c.part_id]);
@@ -47,8 +48,9 @@ async function reverseShares(q: Db, c: any, amount: number, netAmount: number, n
 async function completeChange(q: Db, c: any, needsApprovalAbove: number, role: string) {
   const needsApproval = (amount: number) => role !== 'owner' && amount > needsApprovalAbove;
   if (c.type === 'return') {
-    const amount = c.unit_price_paise * c.qty;
-    await reverseShares(q, c, amount, c.unit_net_paise * c.qty, needsApproval(amount), `Return: ${c.reason}`);
+    const full = c.unit_price_paise * c.qty;
+    const amount = -c.difference_paise; // what the customer paid for these, after any discount code
+    await reverseShares(q, c, amount, c.unit_net_paise * c.qty, needsApproval(amount), `Return: ${c.reason}`, full - amount);
   } else {
     if (c.difference_paise > 0 && !(await one(q, "SELECT 1 FROM payments WHERE change_request_id = $1 AND status = 'paid'", [c.id]))) throw new AppError('INVALID_STATE', 'The customer has not paid the price difference yet.');
     if (c.difference_paise < 0) {
@@ -119,7 +121,8 @@ export const financeHandlers: Handlers = {
     const b = c.body;
     const id = await tx(async (q) => {
       await lockOrder(q, b.orderId);
-      const needsApproval = me(c).role !== 'owner' && b.amountPaise > (await refundLimit(q));
+      const own = (await one(q, 'SELECT refund_limit_paise AS n FROM users WHERE id = $1', [me(c).id]))!.n;
+      const needsApproval = me(c).role !== 'owner' && b.amountPaise > (own ?? (await refundLimit(q)));
       const refundId = (await requestRefund(q, b.orderId, b.amountPaise, b.reason, { actor: actor(c), needsApproval, manual: true }))!;
       if (!needsApproval) await bookGoodwill(q, b.orderId, b.amountPaise);
       await audit(q, actor(c), 'refund.requested', 'order', b.orderId, { amountPaise: b.amountPaise, needsApproval }, b.reason);

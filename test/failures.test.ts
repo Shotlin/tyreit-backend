@@ -1,7 +1,7 @@
 // When things go wrong: a partner says no, nobody answers, money does not match, goods come back.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addAddress, call, customer, db, drain, driver, fails, ledger, offerOf, ok, one, orderOf, partner, pay, place, rows, staff, stock, upload } from './helpers.ts';
+import { invoice, addAddress, call, customer, db, drain, driver, fails, ledger, offerOf, ok, one, orderOf, partner, pay, place, rows, staff, stock, upload } from './helpers.ts';
 import { runHousekeeping, runTimers } from '../src/jobs.ts';
 import { sign } from '../src/providers/payment.ts';
 import { app } from './helpers.ts';
@@ -96,6 +96,7 @@ test('a failed delivery is queued, and the tyres can be sent again', async () =>
   const go = async () => {
     await ok('POST', `/v1/admin/tasks/${task.id}/assign`, { token: ops, body: { driverId: runner.id } });
     const code = /code: (\d{4})/.exec((await ok('GET', '/v1/driver/tasks', { token: runner.token })).items.find((t: any) => t.id === task.id).notes)![1];
+    await invoice(jk, part.id);
     await ok('POST', `/v1/partner/orders/${part.id}/dispatch`, { token: jk, body: { otp: code } });
     await ok('POST', `/v1/driver/tasks/${task.id}/status`, { token: runner.token, body: { status: 'collected' } });
   };
@@ -121,6 +122,7 @@ test('a return refunds the tyres and takes the share back from the partner', asy
   await ok('POST', `/v1/partner/orders/${part.id}/accept`, { token: mrf });
   await ok('POST', `/v1/partner/orders/${part.id}/ready`, { token: mrf });
   await fails('INVALID_STATE', 'POST', `/v1/orders/${order.id}/change-requests`, { token: c.token, body: { type: 'return', lineId: paid.parts[0].lines[0].id, reason: 'too early' } });
+  await invoice(mrf, part.id);
   await ok('POST', `/v1/partner/orders/${part.id}/handover`, { token: mrf, body: { otp: paid.handoverOtp } });
   const request = await ok('POST', `/v1/orders/${order.id}/change-requests`, { token: c.token, body: { type: 'return', lineId: paid.parts[0].lines[0].id, reason: 'Wrong size for my car' } });
   const items = paid.bill.itemsPaise;
@@ -152,6 +154,7 @@ test('a size exchange collects the difference before it is completed', async () 
   const part = await partnerPart(ceat, paid.number);
   await ok('POST', `/v1/partner/orders/${part.id}/accept`, { token: ceat });
   await ok('POST', `/v1/partner/orders/${part.id}/ready`, { token: ceat });
+  await invoice(ceat, part.id);
   await ok('POST', `/v1/partner/orders/${part.id}/handover`, { token: ceat, body: { otp: paid.handoverOtp } });
   const bigger = await stock('CEAT-1856515');
   const request = await ok('POST', `/v1/orders/${order.id}/change-requests`, { token: c.token, body: { type: 'size_exchange', lineId: paid.parts[0].lines[0].id, newProductId: bigger.product_id, reason: 'Upsizing' } });

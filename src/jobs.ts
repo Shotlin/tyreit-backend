@@ -7,11 +7,13 @@ import { settings } from './lib/settings.ts';
 import { expireModifications } from './modules/changes.ts';
 import { expireHolds } from './modules/lifecycle.ts';
 import { completeRefund } from './modules/money.ts';
-import { repriceBatch, touchStock } from './modules/pricing.ts';
+import { repriceBatch, repriceMany, ruleFilter, touchStock } from './modules/pricing.ts';
 import { provider } from './providers/payment.ts';
 import { sendMessage } from './providers/sms.ts';
 
 const MAX_ATTEMPTS = 10;
+// Jobs mostly wait on a provider, so several run at once; otherwise one slow message holds up the rest past their lease.
+const AT_ONCE = 10;
 const done = (q: Db, id: number) => q.query('UPDATE outbox SET done_at = now(), last_error = NULL WHERE id = $1', [id]);
 
 const TOPICS: Record<string, (id: number, payload: any) => Promise<void>> = {
@@ -53,7 +55,7 @@ const TOPICS: Record<string, (id: number, payload: any) => Promise<void>> = {
     await tx(async (q) => {
       const listing = await one(q, 'SELECT l.stock_rank, p.name, p.size_label FROM listings l JOIN products p ON p.id = l.product_id WHERE l.product_id = $1 AND l.stock_rank < 2 LIMIT 1', [productId]);
       if (listing) {
-        const waiting = await rows(q, 'UPDATE stock_alerts SET notified_at = now() WHERE product_id = $1 AND user_id IN (SELECT user_id FROM stock_alerts WHERE product_id = $1 AND notified_at IS NULL LIMIT 500) RETURNING user_id', [productId]);
+        const waiting = await rows(q, 'UPDATE stock_alerts SET notified_at = now() WHERE product_id = $1 AND notified_at IS NULL AND user_id IN (SELECT user_id FROM stock_alerts WHERE product_id = $1 AND notified_at IS NULL LIMIT 500) RETURNING user_id', [productId]);
         for (const w of waiting) await q.query('INSERT INTO outbox (topic, payload) VALUES ($1,$2)', ['notify', JSON.stringify({ userId: w.user_id, template: 'back_in_stock', body: `${listing.name} ${listing.size_label} is back in stock.` })]);
         if (waiting.length === 500) await q.query('INSERT INTO outbox (topic, payload) VALUES ($1,$2)', ['stock_alert', JSON.stringify({ productId })]);
       }
@@ -67,17 +69,23 @@ export async function drainOutbox(batch = 50): Promise<number> {
   const jobs = await rows(db, `UPDATE outbox SET attempts = attempts + 1, available_at = now() + interval '60 seconds'
     WHERE id IN (SELECT id FROM outbox WHERE done_at IS NULL AND available_at <= now() AND attempts < ${MAX_ATTEMPTS} ORDER BY available_at, id FOR UPDATE SKIP LOCKED LIMIT $1)
     RETURNING id, topic, payload, attempts`, [batch]);
-  for (const job of jobs.sort((a, b) => a.id - b.id)) {
-    try {
-      const run = TOPICS[job.topic];
-      if (!run) throw new Error(`Unknown topic ${job.topic}`);
-      await run(job.id, job.payload);
-    } catch (e: any) {
-      await db.query(`UPDATE outbox SET last_error = $2, available_at = now() + make_interval(secs => $3) WHERE id = $1`, [job.id, String(e?.message ?? e).slice(0, 500), Math.min(2 ** job.attempts * 5, 3600)]);
-      if (job.attempts >= MAX_ATTEMPTS) await raise(db, job.topic === 'refund' ? 'cancellation_refund' : 'payment_pending', `Background job ${job.id} (${job.topic}) failed ${MAX_ATTEMPTS} times: ${e?.message}`);
-    }
+  const queue = jobs.sort((a, b) => a.id - b.id);
+  const taken = queue.length;
+  await Promise.all(Array.from({ length: Math.min(AT_ONCE, taken) }, async () => {
+    for (let job; (job = queue.shift()); ) await perform(job);
+  }));
+  return taken;
+}
+
+async function perform(job: { id: number; topic: string; payload: unknown; attempts: number }) {
+  try {
+    const run = TOPICS[job.topic];
+    if (!run) throw new Error(`Unknown topic ${job.topic}`);
+    await run(job.id, job.payload);
+  } catch (e: any) {
+    await db.query(`UPDATE outbox SET last_error = $2, available_at = now() + make_interval(secs => $3) WHERE id = $1`, [job.id, String(e?.message ?? e).slice(0, 500), Math.min(2 ** job.attempts * 5, 3600)]);
+    if (job.attempts >= MAX_ATTEMPTS) await raise(db, job.topic === 'refund' ? 'cancellation_refund' : 'payment_pending', `Background job ${job.id} (${job.topic}) failed ${MAX_ATTEMPTS} times: ${e?.message}`);
   }
-  return jobs.length;
 }
 
 /** Raises each problem once: an exception of the same kind for the same thing is never opened twice. */
@@ -85,11 +93,20 @@ async function sweep(sql: string, kind: Parameters<typeof raise>[1], detail: str
   for (const r of await rows(db, `${sql} LIMIT 200`)) await raise(db, kind, detail, r.order_id, r.part_id ?? null);
 }
 
+/** Approved price rules whose start date has arrived. */
+async function startRules() {
+  await tx(async (q) => {
+    const due = await rows(q, "UPDATE price_rules SET applied = true WHERE id IN (SELECT id FROM price_rules WHERE NOT applied AND active AND status = 'approved' AND effective_from <= now() FOR UPDATE SKIP LOCKED) RETURNING *");
+    for (const rule of due) await repriceMany(q, ruleFilter(rule));
+  });
+}
+
 /** Frequent timers: unpaid holds, unpaid changes, missed response times. */
 export async function runTimers(): Promise<void> {
   await expireHolds(tx);
   await expireModifications(tx);
-  await sweep(`SELECT p.order_id, p.id AS part_id FROM order_parts p WHERE p.status = 'placed' AND p.accept_by < now()
+  await startRules();
+  await sweep(`SELECT p.order_id, p.id AS part_id FROM order_parts p WHERE p.status = 'placed' AND NOT p.held AND p.accept_by < now()
     AND NOT EXISTS (SELECT 1 FROM exceptions e WHERE e.kind = 'missed_sla' AND e.part_id = p.id)`, 'missed_sla', 'The partner has not accepted the order in time.');
   await sweep(`SELECT o.id AS order_id FROM orders o JOIN jobs j ON j.order_id = o.id WHERE j.status = 'scheduled' AND j.date < (now() AT TIME ZONE 'Asia/Kolkata')::date
     AND NOT EXISTS (SELECT 1 FROM exceptions e WHERE e.kind = 'missed_appointment' AND e.order_id = o.id)`, 'missed_appointment', 'The appointment day passed without a check-in.');

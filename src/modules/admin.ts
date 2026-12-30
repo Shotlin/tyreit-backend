@@ -15,13 +15,16 @@ import { planFulfilment } from './fulfilment.ts';
 import { cancelParts, lockOrder, recompute, releaseStock } from './lifecycle.ts';
 import { allocate, refreshBill } from './money.ts';
 import { lineView } from './orderview.ts';
-import { activeRules, priceFor, reprice, repriceMany, touchStock, type Rule } from './pricing.ts';
+import { activeRules, priceFor, reprice, repriceMany, touchStock, type Rule, ruleFilter } from './pricing.ts';
 
 const iso = (d: Date | null) => (d ? d.toISOString() : null);
 const page = (c: Ctx) => ({ limit: (c.query.limit ?? 30) as number, after: decodeCursor(c.query.cursor, 1)?.[0] ?? null });
 const like = (column: string, n: number) => `($${n}::text IS NULL OR ${column} LIKE '%' || lower($${n}) || '%')`;
 
 // ---------------------------------------------------------------- partners
+/** Spec section 3: what must be seen before a partner goes live. */
+const PARTNER_CHECKS = ['legalEntity', 'gstin', 'dealershipEvidence', 'paymentKyc', 'pickupLocation'] as const;
+
 async function partnerViews(q: Db, ids: string[]) {
   const list = await rows(q, 'SELECT p.*, l.name AS locality_name FROM partners p JOIN localities l ON l.id = p.locality_id WHERE p.id = ANY($1) ORDER BY p.id', [ids]);
   const users = await rows(q, "SELECT id, partner_id, phone, name, active FROM users WHERE partner_id = ANY($1) AND deleted_at IS NULL ORDER BY id", [ids]);
@@ -33,7 +36,7 @@ async function partnerViews(q: Db, ids: string[]) {
     return {
       id: p.id, legalName: p.legal_name, status: p.status, gstin: p.gstin, phone: p.phone, address: p.address, localityId: p.locality_id, locality: p.locality_name, lat: p.lat, lng: p.lng,
       openHours: p.open_hours, whatsapp: p.whatsapp, isOwnShowroom: p.is_own, doesPickup: p.does_pickup, payoutAccountRef: p.payout_account_ref, slaMinutes: p.sla_minutes, slotCapacity: p.slot_capacity,
-      createdAt: p.created_at.toISOString(),
+      createdAt: p.created_at.toISOString(), checks: Object.fromEntries(PARTNER_CHECKS.map((k) => [k, p.checks[k] === true])), settlementDays: p.settlement_days, commissionTerms: p.commission_terms,
       users: users.filter((u) => u.partner_id === p.id).map((u) => ({ id: u.id, phone: u.phone, name: u.name, active: u.active })),
       documents: docs.filter((d) => d.partner_id === p.id).map((d) => ({ fileId: d.file_id, kind: d.kind, url: fileLink(d.file_id) })),
       stats: { accepted: s?.accepted ?? 0, rejected: p.rejected_count, fulfilled: s?.fulfilled ?? 0 },
@@ -57,7 +60,7 @@ export function hoursFrom(text: string): { opens: string; closes: string } | nul
 
 const PARTNER_COLUMNS: Record<string, string> = {
   legalName: 'legal_name', gstin: 'gstin', phone: 'phone', address: 'address', localityId: 'locality_id', lat: 'lat', lng: 'lng', openHours: 'open_hours',
-  whatsapp: 'whatsapp', isOwnShowroom: 'is_own', doesPickup: 'does_pickup', payoutAccountRef: 'payout_account_ref', slaMinutes: 'sla_minutes', slotCapacity: 'slot_capacity',
+  whatsapp: 'whatsapp', isOwnShowroom: 'is_own', doesPickup: 'does_pickup', payoutAccountRef: 'payout_account_ref', slaMinutes: 'sla_minutes', slotCapacity: 'slot_capacity', settlementDays: 'settlement_days', commissionTerms: 'commission_terms',
 };
 async function partnerColumns(q: Db, body: Record<string, any>) {
   const cols: Record<string, unknown> = {};
@@ -70,6 +73,7 @@ async function partnerColumns(q: Db, body: Record<string, any>) {
     cols.lng ??= l.lng;
   }
   if (body.openHours) Object.assign(cols, hoursFrom(body.openHours) ?? {});
+  if (body.checks) cols.checks = JSON.stringify(body.checks);
   return cols;
 }
 
@@ -79,19 +83,19 @@ async function relist(q: Db, partnerId: string) {
 }
 
 // ---------------------------------------------------------------- catalogue and offers
-const productView = (p: any) => ({
+export const productView = (p: any) => ({
   id: p.id, sku: p.sku, brandId: p.brand_id, name: p.name, pattern: p.pattern, type: p.type, condition: p.condition, segment: p.segment, size: p.size_label,
   construction: p.construction, loadIndex: p.load_index, speedRating: p.speed_rating, tubeType: p.tube_type, use: p.use, warrantyMonths: p.warranty_months,
   warrantyTerms: p.warranty_terms, origin: p.origin, description: p.description, imageKey: p.image_key, mrpPaise: p.mrp_paise, active: p.active,
 });
 
-const PRODUCT_COLUMNS: Record<string, string> = {
+export const PRODUCT_COLUMNS: Record<string, string> = {
   sku: 'sku', brandId: 'brand_id', name: 'name', pattern: 'pattern', type: 'type', condition: 'condition', segment: 'segment', size: 'size_label', construction: 'construction',
   loadIndex: 'load_index', speedRating: 'speed_rating', tubeType: 'tube_type', use: 'use', warrantyMonths: 'warranty_months', warrantyTerms: 'warranty_terms', origin: 'origin',
   description: 'description', imageKey: 'image_key', mrpPaise: 'mrp_paise', active: 'active',
 };
 /** Insert or update by SKU. Fields that are not sent keep their old value. */
-async function saveProduct(q: Db, body: Record<string, any>) {
+export async function saveProduct(q: Db, body: Record<string, any>) {
   const size = parseSize(body.size);
   if (!size) throw new AppError('VALIDATION', `"${body.size}" is not a tyre size we can read.`);
   if (!(await one(q, 'SELECT 1 FROM brands WHERE id = $1', [body.brandId]))) throw new AppError('VALIDATION', `Unknown brand: ${body.brandId}`);
@@ -145,7 +149,7 @@ function productRow(header: string[], values: string[]): { body?: Record<string,
   return { body };
 }
 
-async function offerViews(q: Db, where: string, args: unknown[]) {
+export async function offerViews(q: Db, where: string, args: unknown[]) {
   const list = await rows(q, `SELECT o.*, p.sku, p.name, p.size_label, p.mrp_paise, p.brand_id, s.legal_name FROM offers o JOIN products p ON p.id = o.product_id JOIN partners s ON s.id = o.partner_id ${where}`, args);
   return list.map((o) => ({
     id: o.id, productId: o.product_id, sku: o.sku, name: o.name, size: o.size_label, brandId: o.brand_id, partnerId: o.partner_id, partnerName: o.legal_name,
@@ -156,7 +160,7 @@ async function offerViews(q: Db, where: string, args: unknown[]) {
 }
 
 // ---------------------------------------------------------------- price rules
-const ruleView = (r: any) => ({ id: r.id, scope: r.scope, brandId: r.brand_id, productId: r.product_id, minNetPaise: r.min_net_paise, maxNetPaise: r.max_net_paise, mode: r.mode, value: r.value, active: r.active, createdAt: r.created_at.toISOString() });
+const ruleView = (r: any) => ({ id: r.id, scope: r.scope, brandId: r.brand_id, productId: r.product_id, minNetPaise: r.min_net_paise, maxNetPaise: r.max_net_paise, mode: r.mode, value: r.value, active: r.active, status: r.status, effectiveFrom: r.effective_from.toISOString(), createdAt: r.created_at.toISOString() });
 function ruleFrom(b: any): Rule {
   const rule: Rule = { id: uuid(), scope: b.scope, brand_id: b.brandId ?? null, product_id: b.productId ?? null, min_net_paise: b.minNetPaise ?? null, max_net_paise: b.maxNetPaise ?? null, mode: b.mode, value: b.value };
   if (rule.scope === 'sku' && !(rule.product_id && isUuid(rule.product_id))) throw new AppError('VALIDATION', 'A product rule needs productId.');
@@ -165,8 +169,6 @@ function ruleFrom(b: any): Rule {
   if (rule.scope === 'global') rule.brand_id = rule.product_id = null;
   return rule;
 }
-const ruleFilter = (r: { scope: string; brand_id: string | null; product_id: string | null }) =>
-  r.scope === 'sku' ? { productIds: [r.product_id!] } : r.brand_id ? { brandId: r.brand_id } : {};
 
 // ---------------------------------------------------------------- settings
 /** A new value must have the same shape as the default it replaces. */
@@ -195,12 +197,12 @@ async function orderViews(q: Db, ids: string[]) {
       id: o.id, number: o.number, createdAt: o.created_at.toISOString(), status: o.status, paymentStatus: o.payment_status, service: o.service, date: o.date, slot: o.slot,
       customer: { id: o.user_id, name: o.user_name, phone: o.user_phone }, bill: o.bill,
       netPaise: live.reduce((n, p) => n + p.net_paise, 0), commissionPaise: live.reduce((n, p) => n + p.items_paise - p.net_paise, 0), attention: o.attention,
-      parts: mine.map((p) => ({ id: p.id, status: p.status, partnerId: p.partner_id, partnerName: p.legal_name, netPaise: p.net_paise, rejectReason: p.reject_reason, lines: lines.filter((l) => l.part_id === p.id).map(lineView) })),
+      parts: mine.map((p) => ({ id: p.id, status: p.status, partnerId: p.partner_id, partnerName: p.legal_name, netPaise: p.net_paise, rejectReason: p.reject_reason, held: p.held, lines: lines.filter((l) => l.part_id === p.id).map(lineView) })),
       events: events.filter((e) => e.order_id === o.id).map((e) => ({ at: e.created_at.toISOString(), code: e.code, message: e.message, actor: e.actor_role })),
     };
   });
 }
-const orderById = async (id: string) => found((await orderViews(db, [id]))[0]);
+export const orderById = async (id: string) => found((await orderViews(db, [id]))[0]);
 
 async function clearExceptions(q: Db, orderId: string, userId: string, resolution: string, partId?: string) {
   await q.query("UPDATE exceptions SET status = 'resolved', resolution = $3, resolved_by = $2, resolved_at = now() WHERE order_id = $1 AND status = 'open' AND ($4::uuid IS NULL OR part_id = $4) AND kind IN ('partner_rejected','stale_stock','missed_sla','no_partner')",
@@ -244,7 +246,7 @@ async function reassign(c: Ctx, q: Db, orderId: string, partId: string) {
   }
   await touchStock(q, offerIds);
   const status = paid ? 'placed' : 'reserved';
-  await q.query('UPDATE order_parts SET partner_id = $2, status = $3, reject_reason = NULL, collect_code = NULL, ready_by = $4, accept_by = $5 WHERE id = $1',
+  await q.query('UPDATE order_parts SET partner_id = $2, status = $3, reject_reason = NULL, collect_code = NULL, ready_by = $4, accept_by = $5, held = false WHERE id = $1',
     [partId, next.id, status, part.ready_by, paid ? plusMinutes(new Date(), next.sla_minutes) : null]);
   if (moveWorkshop) {
     await q.query('UPDATE orders SET workshop_partner_id = $2 WHERE id = $1', [orderId, next.id]);
@@ -270,7 +272,27 @@ async function reassign(c: Ctx, q: Db, orderId: string, partId: string) {
 }
 
 // ---------------------------------------------------------------- people
-const staffView = (u: any) => ({ id: u.id, phone: u.phone, name: u.name, role: u.role, active: u.active });
+const staffView = (u: any) => ({ id: u.id, phone: u.phone, name: u.name, role: u.role, active: u.active, refundLimitPaise: u.refund_limit_paise });
+/** Drivers and technicians sign in with a phone code; everyone else needs a password and an authenticator. */
+const usesPhoneCode = (role: string) => role === 'driver' || role === 'technician';
+
+/** Rows of a product CSV that can be saved, and why the others cannot. */
+export async function readProducts(input: string) {
+  const table = parseCsv(input);
+  const header = (table[0] ?? []).map((h) => h.trim().replace(/^\uFEFF/, ''));
+  if (table.length > 5001) throw new AppError('VALIDATION', 'Import at most 5000 rows at a time.');
+  const errors: { row: number; message: string }[] = [];
+  const brands = new Set((await rows(db, 'SELECT id FROM brands')).map((r) => r.id));
+  const good: Record<string, any>[] = [];
+  table.slice(1).forEach((values, i) => {
+    const r = productRow(header, values);
+    if (r.body && !brands.has(r.body.brandId)) errors.push({ row: i + 2, message: `unknown brand ${r.body.brandId}` });
+    else if (r.body) good.push(r.body);
+    else errors.push({ row: i + 2, message: r.error! });
+  });
+  const existing = new Set((await rows(db, 'SELECT sku FROM products WHERE sku = ANY($1)', [good.map((g) => g.sku)])).map((r) => r.sku));
+  return { good, errors, created: good.filter((g) => !existing.has(g.sku)).length };
+}
 
 export const adminHandlers: Handlers = {
   async aOverview() {
@@ -340,8 +362,12 @@ export const adminHandlers: Handlers = {
     const id = uuidParam(c);
     const { status, reason } = c.body;
     await tx(async (q) => {
-      const before = found(await one(q, 'SELECT status FROM partners WHERE id = $1 FOR UPDATE', [id]));
+      const before = found(await one(q, 'SELECT status, checks FROM partners WHERE id = $1 FOR UPDATE', [id]));
       if (status === 'suspended' && !reason) throw new AppError('REASON_REQUIRED');
+      if (status === 'active' && ['draft', 'pending_review'].includes(before.status)) {
+        const missing = PARTNER_CHECKS.filter((k) => before.checks[k] !== true);
+        if (missing.length) throw new AppError('APPROVAL_REQUIRED', 'Tick every verification check before this partner goes live.', { missing });
+      }
       await q.query('UPDATE partners SET status = $2 WHERE id = $1', [id, status]);
       await relist(q, id);
       await audit(q, actor(c), 'partner.status', 'partner', id, { from: before.status, to: status }, reason);
@@ -423,20 +449,9 @@ export const adminHandlers: Handlers = {
     });
   },
   async aProductImport(c) {
-    const table = parseCsv(c.body.csv);
-    const header = (table[0] ?? []).map((h) => h.trim().replace(/^\uFEFF/, ''));
-    if (table.length > 5001) throw new AppError('VALIDATION', 'Import at most 5000 rows at a time.');
-    const errors: { row: number; message: string }[] = [];
-    const brands = new Set((await rows(db, 'SELECT id FROM brands')).map((r) => r.id));
-    const good: Record<string, any>[] = [];
-    table.slice(1).forEach((values, i) => {
-      const r = productRow(header, values);
-      if (r.body && !brands.has(r.body.brandId)) errors.push({ row: i + 2, message: `unknown brand ${r.body.brandId}` });
-      else if (r.body) good.push(r.body);
-      else errors.push({ row: i + 2, message: r.error! });
-    });
-    const existing = new Set((await rows(db, 'SELECT sku FROM products WHERE sku = ANY($1)', [good.map((g) => g.sku)])).map((r) => r.sku));
-    const created = good.filter((g) => !existing.has(g.sku)).length;
+    // Saving straight away skips the approval step, so only the owner may do it. Others stage the file.
+    if (!c.body.dryRun && me(c).role !== 'owner') throw new AppError('APPROVAL_REQUIRED', 'Stage the file for the owner to approve.');
+    const { good, errors, created } = await readProducts(c.body.csv);
     if (!c.body.dryRun && good.length) {
       await tx(async (q) => {
         for (const body of good) await saveProduct(q, body);
@@ -476,10 +491,14 @@ export const adminHandlers: Handlers = {
   },
   async aRuleAdd(c) {
     const r = ruleFrom(c.body);
+    // Operations can only propose; the rule takes effect when the owner approves, and not before its start date.
+    const status = me(c).role === 'owner' ? 'approved' : 'proposed';
+    const from = c.body.effectiveFrom ? new Date(c.body.effectiveFrom) : new Date();
+    const now = status === 'approved' && from <= new Date();
     return tx(async (q) => {
-      const row = (await one(q, 'INSERT INTO price_rules (id, scope, brand_id, product_id, min_net_paise, max_net_paise, mode, value, created_by) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *',
-        [r.id, r.scope, r.brand_id, r.product_id, r.min_net_paise, r.max_net_paise, r.mode, r.value, me(c).id]))!;
-      const repriced = await repriceMany(q, ruleFilter(r));
+      const row = (await one(q, 'INSERT INTO price_rules (id, scope, brand_id, product_id, min_net_paise, max_net_paise, mode, value, created_by, status, effective_from, applied) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING *',
+        [r.id, r.scope, r.brand_id, r.product_id, r.min_net_paise, r.max_net_paise, r.mode, r.value, me(c).id, status, from, now]))!;
+      const repriced = now ? await repriceMany(q, ruleFilter(r)) : 0;
       await audit(q, actor(c), 'price_rule.added', 'price_rule', r.id, c.body);
       return { rule: ruleView(row), repriced };
     });
@@ -581,8 +600,8 @@ export const adminHandlers: Handlers = {
   },
 
   async aExceptions(c) {
-    const list = await rows(db, `SELECT e.*, o.number FROM exceptions e LEFT JOIN orders o ON o.id = e.order_id WHERE e.status = $1 AND ($2::text IS NULL OR e.kind = $2) ORDER BY e.id DESC LIMIT 500`, [c.query.status ?? 'open', c.query.kind ?? null]);
-    return { items: list.map((e) => ({ id: e.id, kind: e.kind, orderId: e.order_id, orderNumber: e.number, subOrderId: e.part_id, detail: e.detail, status: e.status, createdAt: e.created_at.toISOString(), resolution: e.resolution })) };
+    const list = await rows(db, `SELECT e.*, o.number FROM exceptions e LEFT JOIN orders o ON o.id = e.order_id WHERE e.status = $1 AND ($2::text IS NULL OR e.kind = $2) ORDER BY array_position(ARRAY['high','medium','low'], e.severity), e.due_at, e.id LIMIT 500`, [c.query.status ?? 'open', c.query.kind ?? null]);
+    return { items: list.map((e) => ({ id: e.id, kind: e.kind, orderId: e.order_id, orderNumber: e.number, subOrderId: e.part_id, detail: e.detail, status: e.status, createdAt: e.created_at.toISOString(), resolution: e.resolution, severity: e.severity, assigneeId: e.assignee_id, dueAt: iso(e.due_at) })) };
   },
   async aExceptionResolve(c) {
     const id = uuidParam(c);
@@ -614,8 +633,8 @@ export const adminHandlers: Handlers = {
   },
   async aStaffAdd(c) {
     const b = c.body;
-    const password = b.role === 'driver' ? null : token(12);
-    const totpSecret = b.role === 'driver' ? null : newTotpSecret();
+    const password = usesPhoneCode(b.role) ? null : token(12);
+    const totpSecret = usesPhoneCode(b.role) ? null : newTotpSecret();
     const passwordHash = password ? await hashPassword(password) : null;
     const staff = await tx(async (q) => {
       const row = await one(q, `INSERT INTO users (id, phone, audience, role, name, password_hash, totp_secret) VALUES ($1,$2,'staff',$3,$4,$5,$6) ON CONFLICT (phone, audience) WHERE deleted_at IS NULL DO NOTHING RETURNING *`,
@@ -628,11 +647,16 @@ export const adminHandlers: Handlers = {
   },
   async aStaffSet(c) {
     const id = uuidParam(c);
-    if (id === me(c).id) throw new AppError('INVALID_STATE', 'You cannot switch your own account off.');
+    const { active, role, refundLimitPaise } = c.body;
+    if (id === me(c).id && (active === false || role)) throw new AppError('INVALID_STATE', 'You cannot change your own access.');
     await tx(async (q) => {
-      found(await one(q, "UPDATE users SET active = $2 WHERE id = $1 AND audience = 'staff' RETURNING id", [id, c.body.active]));
-      if (!c.body.active) await revokeSessions(q, 'user_id', id);
-      await audit(q, actor(c), c.body.active ? 'staff.enabled' : 'staff.disabled', 'user', id);
+      const before = found(await one(q, "SELECT role, active, password_hash FROM users WHERE id = $1 AND audience = 'staff' FOR UPDATE", [id]));
+      if (role && usesPhoneCode(before.role) !== usesPhoneCode(role)) throw new AppError('INVALID_STATE', 'Phone-code and password roles cannot be swapped. Add the person again.');
+      await q.query('UPDATE users SET active = coalesce($2, active), role = coalesce($3, role), refund_limit_paise = CASE WHEN $4 THEN $5::bigint ELSE refund_limit_paise END WHERE id = $1',
+        [id, active ?? null, role ?? null, refundLimitPaise !== undefined, refundLimitPaise ?? null]);
+      // A new role or a switched-off account signs in again, so old tokens cannot keep old rights.
+      if (active === false || (role && role !== before.role)) await revokeSessions(q, 'user_id', id);
+      await audit(q, actor(c), 'staff.updated', 'user', id, { before: { role: before.role, active: before.active }, after: c.body });
     });
     return { ok: true };
   },
@@ -645,6 +669,6 @@ export const adminHandlers: Handlers = {
   },
 };
 
-function assignmentView(a: any) {
-  return { id: a.id, brandId: a.brand_id, city: a.city, partnerId: a.partner_id, partnerName: a.legal_name, locked: a.locked, from: a.from_at.toISOString(), to: iso(a.to_at) };
+export function assignmentView(a: any) {
+  return { id: a.id, brandId: a.brand_id, city: a.city, partnerId: a.partner_id, partnerName: a.legal_name, locked: a.locked, paused: a.paused, from: a.from_at.toISOString(), to: iso(a.to_at) };
 }

@@ -25,12 +25,17 @@ export async function enqueue(q: Db, topic: string, payload: unknown) {
 
 export const notify = (q: Db, userId: string, template: string, body: string) => enqueue(q, 'notify', { userId, template, body });
 
+/** How soon someone should look: money, custody and safety problems first. */
+const HIGH: ExceptionKind[] = ['payment_mismatch', 'late_payment', 'cancellation_refund', 'wrong_tyre', 'failed_delivery', 'partner_rejected', 'missed_sla'];
+const DUE_HOURS = { high: 2, medium: 8, low: 24 };
+
 export async function raise(q: Db, kind: ExceptionKind, detail: string, orderId: string | null = null, partId: string | null = null) {
+  const severity = HIGH.includes(kind) ? 'high' : 'medium';
   await q.query(
-    `INSERT INTO exceptions (id, kind, order_id, part_id, detail) VALUES ($1,$2,$3,$4,$5)
+    `INSERT INTO exceptions (id, kind, order_id, part_id, detail, severity, due_at) VALUES ($1,$2,$3,$4,$5,$6, now() + make_interval(hours => $7))
      ON CONFLICT (kind, coalesce(order_id, '00000000-0000-0000-0000-000000000000'), coalesce(part_id, '00000000-0000-0000-0000-000000000000')) WHERE status = 'open'
      DO UPDATE SET detail = EXCLUDED.detail`,
-    [uuid(), kind, orderId, partId, detail],
+    [uuid(), kind, orderId, partId, detail, severity, DUE_HOURS[severity]],
   );
   if (orderId) await q.query('UPDATE orders SET attention = true WHERE id = $1', [orderId]);
 }

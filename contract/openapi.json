@@ -2,7 +2,7 @@
  "openapi": "3.1.0",
  "info": {
   "title": "Tyre It API",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Contract v1. Money is integer paise. Days are India calendar days. See contract/README.md."
  },
  "servers": [
@@ -116,7 +116,8 @@
           "returnPolicy",
           "exchangePolicy",
           "extras",
-          "banners"
+          "banners",
+          "grievanceContact"
          ],
          "properties": {
           "currency": {
@@ -277,6 +278,9 @@
              }
             }
            }
+          },
+          "grievanceContact": {
+           "type": "string"
           }
          }
         }
@@ -2192,7 +2196,7 @@
   "/v1/auth/otp/verify": {
    "post": {
     "operationId": "otpVerify",
-    "summary": "Exchange a code for tokens. `partner` works only for invited dealer phones; `staff` only for drivers.",
+    "summary": "Exchange a code for tokens. `partner` works only for invited dealer phones; `staff` only for drivers and technicians.",
     "tags": [
      "auth"
     ],
@@ -2265,7 +2269,8 @@
               "owner",
               "ops",
               "accounts",
-              "driver"
+              "driver",
+              "technician"
              ]
             },
             "lang": {
@@ -2500,7 +2505,8 @@
               "owner",
               "ops",
               "accounts",
-              "driver"
+              "driver",
+              "technician"
              ]
             },
             "lang": {
@@ -2639,7 +2645,8 @@
               "owner",
               "ops",
               "accounts",
-              "driver"
+              "driver",
+              "technician"
              ]
             },
             "lang": {
@@ -2746,7 +2753,8 @@
      "owner",
      "ops",
      "accounts",
-     "driver"
+     "driver",
+     "technician"
     ]
    }
   },
@@ -2802,7 +2810,8 @@
             "owner",
             "ops",
             "accounts",
-            "driver"
+            "driver",
+            "technician"
            ]
           },
           "lang": {
@@ -2841,7 +2850,8 @@
      "owner",
      "ops",
      "accounts",
-     "driver"
+     "driver",
+     "technician"
     ]
    }
   },
@@ -2868,6 +2878,7 @@
          "required": [
           "user",
           "email",
+          "gstin",
           "consent",
           "firstFittingFree"
          ],
@@ -2907,7 +2918,8 @@
               "owner",
               "ops",
               "accounts",
-              "driver"
+              "driver",
+              "technician"
              ]
             },
             "lang": {
@@ -2927,6 +2939,12 @@
            }
           },
           "email": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "gstin": {
            "type": [
             "string",
             "null"
@@ -3059,6 +3077,11 @@
          },
          "marketing": {
           "type": "boolean"
+         },
+         "gstin": {
+          "minLength": 0,
+          "maxLength": 20,
+          "type": "string"
          }
         },
         "additionalProperties": false
@@ -5898,6 +5921,7 @@
           "slot",
           "lines",
           "extras",
+          "couponCode",
           "bill",
           "needsStockConfirmation",
           "warnings",
@@ -5983,6 +6007,12 @@
             "type": "string"
            }
           },
+          "couponCode": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
           "bill": {
            "additionalProperties": false,
            "type": "object",
@@ -6025,6 +6055,10 @@
              "type": "integer"
             },
             "totalPaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": "integer"
+            },
+            "couponPaise": {
              "description": "Money in integer paise (₹1 = 100).",
              "type": "integer"
             }
@@ -6227,6 +6261,11 @@
          },
          "vehicleId": {
           "description": "Opaque id (UUID).",
+          "type": "string"
+         },
+         "couponCode": {
+          "minLength": 3,
+          "maxLength": 30,
           "type": "string"
          }
         },
@@ -6473,6 +6512,10 @@
              "type": "integer"
             },
             "totalPaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": "integer"
+            },
+            "couponPaise": {
              "description": "Money in integer paise (₹1 = 100).",
              "type": "integer"
             }
@@ -7200,6 +7243,10 @@
             "totalPaise": {
              "description": "Money in integer paise (₹1 = 100).",
              "type": "integer"
+            },
+            "couponPaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": "integer"
             }
            }
           },
@@ -7901,6 +7948,10 @@
              "type": "integer"
             },
             "totalPaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": "integer"
+            },
+            "couponPaise": {
              "description": "Money in integer paise (₹1 = 100).",
              "type": "integer"
             }
@@ -8620,6 +8671,10 @@
                "type": "integer"
               },
               "totalPaise": {
+               "description": "Money in integer paise (₹1 = 100).",
+               "type": "integer"
+              },
+              "couponPaise": {
                "description": "Money in integer paise (₹1 = 100).",
                "type": "integer"
               }
@@ -9969,6 +10024,7 @@
              "status",
              "orderId",
              "createdAt",
+             "escalated",
              "messages"
             ],
             "properties": {
@@ -10011,6 +10067,9 @@
              "createdAt": {
               "description": "ISO 8601 timestamp, UTC.",
               "type": "string"
+             },
+             "escalated": {
+              "type": "boolean"
              },
              "messages": {
               "type": "array",
@@ -10090,6 +10149,7 @@
           "status",
           "orderId",
           "createdAt",
+          "escalated",
           "messages"
          ],
          "properties": {
@@ -10132,6 +10192,9 @@
           "createdAt": {
            "description": "ISO 8601 timestamp, UTC.",
            "type": "string"
+          },
+          "escalated": {
+           "type": "boolean"
           },
           "messages": {
            "type": "array",
@@ -10256,6 +10319,7 @@
           "status",
           "orderId",
           "createdAt",
+          "escalated",
           "messages"
          ],
          "properties": {
@@ -10298,6 +10362,9 @@
           "createdAt": {
            "description": "ISO 8601 timestamp, UTC.",
            "type": "string"
+          },
+          "escalated": {
+           "type": "boolean"
           },
           "messages": {
            "type": "array",
@@ -10386,6 +10453,7 @@
           "status",
           "orderId",
           "createdAt",
+          "escalated",
           "messages"
          ],
          "properties": {
@@ -10428,6 +10496,9 @@
           "createdAt": {
            "description": "ISO 8601 timestamp, UTC.",
            "type": "string"
+          },
+          "escalated": {
+           "type": "boolean"
           },
           "messages": {
            "type": "array",
@@ -10560,7 +10631,8 @@
      "owner",
      "ops",
      "accounts",
-     "driver"
+     "driver",
+     "technician"
     ],
     "parameters": [
      {
@@ -10949,6 +11021,7 @@
             "type": "object",
             "required": [
              "id",
+             "orderId",
              "orderNumber",
              "createdAt",
              "status",
@@ -10968,6 +11041,10 @@
             ],
             "properties": {
              "id": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
+             "orderId": {
               "description": "Opaque id (UUID).",
               "type": "string"
              },
@@ -11038,6 +11115,7 @@
                 "sku",
                 "name",
                 "size",
+                "type",
                 "qty",
                 "unitNetPaise",
                 "unitPricePaise"
@@ -11051,6 +11129,13 @@
                 },
                 "size": {
                  "type": "string"
+                },
+                "type": {
+                 "type": "string",
+                 "enum": [
+                  "tyre",
+                  "tube"
+                 ]
                 },
                 "qty": {
                  "type": "integer"
@@ -11135,7 +11220,8 @@
               "required": [
                "name",
                "phone",
-               "address"
+               "address",
+               "gstin"
               ],
               "properties": {
                "name": {
@@ -11145,6 +11231,12 @@
                 "type": "string"
                },
                "address": {
+                "type": [
+                 "string",
+                 "null"
+                ]
+               },
+               "gstin": {
                 "type": [
                  "string",
                  "null"
@@ -11208,6 +11300,7 @@
             "type": "object",
             "required": [
              "id",
+             "orderId",
              "orderNumber",
              "createdAt",
              "status",
@@ -11227,6 +11320,10 @@
             ],
             "properties": {
              "id": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
+             "orderId": {
               "description": "Opaque id (UUID).",
               "type": "string"
              },
@@ -11297,6 +11394,7 @@
                 "sku",
                 "name",
                 "size",
+                "type",
                 "qty",
                 "unitNetPaise",
                 "unitPricePaise"
@@ -11310,6 +11408,13 @@
                 },
                 "size": {
                  "type": "string"
+                },
+                "type": {
+                 "type": "string",
+                 "enum": [
+                  "tyre",
+                  "tube"
+                 ]
                 },
                 "qty": {
                  "type": "integer"
@@ -11394,7 +11499,8 @@
               "required": [
                "name",
                "phone",
-               "address"
+               "address",
+               "gstin"
               ],
               "properties": {
                "name": {
@@ -11404,6 +11510,12 @@
                 "type": "string"
                },
                "address": {
+                "type": [
+                 "string",
+                 "null"
+                ]
+               },
+               "gstin": {
                 "type": [
                  "string",
                  "null"
@@ -11505,6 +11617,7 @@
          "type": "object",
          "required": [
           "id",
+          "orderId",
           "orderNumber",
           "createdAt",
           "status",
@@ -11524,6 +11637,10 @@
          ],
          "properties": {
           "id": {
+           "description": "Opaque id (UUID).",
+           "type": "string"
+          },
+          "orderId": {
            "description": "Opaque id (UUID).",
            "type": "string"
           },
@@ -11594,6 +11711,7 @@
              "sku",
              "name",
              "size",
+             "type",
              "qty",
              "unitNetPaise",
              "unitPricePaise"
@@ -11607,6 +11725,13 @@
              },
              "size": {
               "type": "string"
+             },
+             "type": {
+              "type": "string",
+              "enum": [
+               "tyre",
+               "tube"
+              ]
              },
              "qty": {
               "type": "integer"
@@ -11691,7 +11816,8 @@
            "required": [
             "name",
             "phone",
-            "address"
+            "address",
+            "gstin"
            ],
            "properties": {
             "name": {
@@ -11701,6 +11827,12 @@
              "type": "string"
             },
             "address": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "gstin": {
              "type": [
               "string",
               "null"
@@ -11761,6 +11893,7 @@
          "type": "object",
          "required": [
           "id",
+          "orderId",
           "orderNumber",
           "createdAt",
           "status",
@@ -11780,6 +11913,10 @@
          ],
          "properties": {
           "id": {
+           "description": "Opaque id (UUID).",
+           "type": "string"
+          },
+          "orderId": {
            "description": "Opaque id (UUID).",
            "type": "string"
           },
@@ -11850,6 +11987,7 @@
              "sku",
              "name",
              "size",
+             "type",
              "qty",
              "unitNetPaise",
              "unitPricePaise"
@@ -11863,6 +12001,13 @@
              },
              "size": {
               "type": "string"
+             },
+             "type": {
+              "type": "string",
+              "enum": [
+               "tyre",
+               "tube"
+              ]
              },
              "qty": {
               "type": "integer"
@@ -11947,7 +12092,8 @@
            "required": [
             "name",
             "phone",
-            "address"
+            "address",
+            "gstin"
            ],
            "properties": {
             "name": {
@@ -11957,6 +12103,12 @@
              "type": "string"
             },
             "address": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "gstin": {
              "type": [
               "string",
               "null"
@@ -12050,6 +12202,7 @@
          "type": "object",
          "required": [
           "id",
+          "orderId",
           "orderNumber",
           "createdAt",
           "status",
@@ -12069,6 +12222,10 @@
          ],
          "properties": {
           "id": {
+           "description": "Opaque id (UUID).",
+           "type": "string"
+          },
+          "orderId": {
            "description": "Opaque id (UUID).",
            "type": "string"
           },
@@ -12139,6 +12296,7 @@
              "sku",
              "name",
              "size",
+             "type",
              "qty",
              "unitNetPaise",
              "unitPricePaise"
@@ -12152,6 +12310,13 @@
              },
              "size": {
               "type": "string"
+             },
+             "type": {
+              "type": "string",
+              "enum": [
+               "tyre",
+               "tube"
+              ]
              },
              "qty": {
               "type": "integer"
@@ -12236,7 +12401,8 @@
            "required": [
             "name",
             "phone",
-            "address"
+            "address",
+            "gstin"
            ],
            "properties": {
             "name": {
@@ -12246,6 +12412,12 @@
              "type": "string"
             },
             "address": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "gstin": {
              "type": [
               "string",
               "null"
@@ -12315,6 +12487,7 @@
          "type": "object",
          "required": [
           "id",
+          "orderId",
           "orderNumber",
           "createdAt",
           "status",
@@ -12334,6 +12507,10 @@
          ],
          "properties": {
           "id": {
+           "description": "Opaque id (UUID).",
+           "type": "string"
+          },
+          "orderId": {
            "description": "Opaque id (UUID).",
            "type": "string"
           },
@@ -12404,6 +12581,7 @@
              "sku",
              "name",
              "size",
+             "type",
              "qty",
              "unitNetPaise",
              "unitPricePaise"
@@ -12417,6 +12595,13 @@
              },
              "size": {
               "type": "string"
+             },
+             "type": {
+              "type": "string",
+              "enum": [
+               "tyre",
+               "tube"
+              ]
              },
              "qty": {
               "type": "integer"
@@ -12501,7 +12686,8 @@
            "required": [
             "name",
             "phone",
-            "address"
+            "address",
+            "gstin"
            ],
            "properties": {
             "name": {
@@ -12511,6 +12697,12 @@
              "type": "string"
             },
             "address": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "gstin": {
              "type": [
               "string",
               "null"
@@ -12601,6 +12793,7 @@
          "type": "object",
          "required": [
           "id",
+          "orderId",
           "orderNumber",
           "createdAt",
           "status",
@@ -12620,6 +12813,10 @@
          ],
          "properties": {
           "id": {
+           "description": "Opaque id (UUID).",
+           "type": "string"
+          },
+          "orderId": {
            "description": "Opaque id (UUID).",
            "type": "string"
           },
@@ -12690,6 +12887,7 @@
              "sku",
              "name",
              "size",
+             "type",
              "qty",
              "unitNetPaise",
              "unitPricePaise"
@@ -12703,6 +12901,13 @@
              },
              "size": {
               "type": "string"
+             },
+             "type": {
+              "type": "string",
+              "enum": [
+               "tyre",
+               "tube"
+              ]
              },
              "qty": {
               "type": "integer"
@@ -12787,7 +12992,8 @@
            "required": [
             "name",
             "phone",
-            "address"
+            "address",
+            "gstin"
            ],
            "properties": {
             "name": {
@@ -12797,6 +13003,12 @@
              "type": "string"
             },
             "address": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "gstin": {
              "type": [
               "string",
               "null"
@@ -12896,6 +13108,7 @@
          "type": "object",
          "required": [
           "id",
+          "orderId",
           "orderNumber",
           "createdAt",
           "status",
@@ -12915,6 +13128,10 @@
          ],
          "properties": {
           "id": {
+           "description": "Opaque id (UUID).",
+           "type": "string"
+          },
+          "orderId": {
            "description": "Opaque id (UUID).",
            "type": "string"
           },
@@ -12985,6 +13202,7 @@
              "sku",
              "name",
              "size",
+             "type",
              "qty",
              "unitNetPaise",
              "unitPricePaise"
@@ -12998,6 +13216,13 @@
              },
              "size": {
               "type": "string"
+             },
+             "type": {
+              "type": "string",
+              "enum": [
+               "tyre",
+               "tube"
+              ]
              },
              "qty": {
               "type": "integer"
@@ -13082,7 +13307,8 @@
            "required": [
             "name",
             "phone",
-            "address"
+            "address",
+            "gstin"
            ],
            "properties": {
             "name": {
@@ -13092,6 +13318,12 @@
              "type": "string"
             },
             "address": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "gstin": {
              "type": [
               "string",
               "null"
@@ -13196,6 +13428,7 @@
          "type": "object",
          "required": [
           "id",
+          "orderId",
           "orderNumber",
           "createdAt",
           "status",
@@ -13215,6 +13448,10 @@
          ],
          "properties": {
           "id": {
+           "description": "Opaque id (UUID).",
+           "type": "string"
+          },
+          "orderId": {
            "description": "Opaque id (UUID).",
            "type": "string"
           },
@@ -13285,6 +13522,7 @@
              "sku",
              "name",
              "size",
+             "type",
              "qty",
              "unitNetPaise",
              "unitPricePaise"
@@ -13298,6 +13536,13 @@
              },
              "size": {
               "type": "string"
+             },
+             "type": {
+              "type": "string",
+              "enum": [
+               "tyre",
+               "tube"
+              ]
              },
              "qty": {
               "type": "integer"
@@ -13382,7 +13627,8 @@
            "required": [
             "name",
             "phone",
-            "address"
+            "address",
+            "gstin"
            ],
            "properties": {
             "name": {
@@ -13392,6 +13638,12 @@
              "type": "string"
             },
             "address": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "gstin": {
              "type": [
               "string",
               "null"
@@ -13499,6 +13751,7 @@
          "type": "object",
          "required": [
           "id",
+          "orderId",
           "orderNumber",
           "createdAt",
           "status",
@@ -13518,6 +13771,10 @@
          ],
          "properties": {
           "id": {
+           "description": "Opaque id (UUID).",
+           "type": "string"
+          },
+          "orderId": {
            "description": "Opaque id (UUID).",
            "type": "string"
           },
@@ -13588,6 +13845,7 @@
              "sku",
              "name",
              "size",
+             "type",
              "qty",
              "unitNetPaise",
              "unitPricePaise"
@@ -13601,6 +13859,13 @@
              },
              "size": {
               "type": "string"
+             },
+             "type": {
+              "type": "string",
+              "enum": [
+               "tyre",
+               "tube"
+              ]
              },
              "qty": {
               "type": "integer"
@@ -13685,7 +13950,8 @@
            "required": [
             "name",
             "phone",
-            "address"
+            "address",
+            "gstin"
            ],
            "properties": {
             "name": {
@@ -13695,6 +13961,12 @@
              "type": "string"
             },
             "address": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "gstin": {
              "type": [
               "string",
               "null"
@@ -13811,6 +14083,7 @@
              "name",
              "size",
              "segment",
+             "type",
              "condition",
              "onHand",
              "reserved",
@@ -13855,6 +14128,13 @@
                "hcv",
                "tractor",
                "otr"
+              ]
+             },
+             "type": {
+              "type": "string",
+              "enum": [
+               "tyre",
+               "tube"
               ]
              },
              "condition": {
@@ -13999,6 +14279,7 @@
           "name",
           "size",
           "segment",
+          "type",
           "condition",
           "onHand",
           "reserved",
@@ -14043,6 +14324,13 @@
             "hcv",
             "tractor",
             "otr"
+           ]
+          },
+          "type": {
+           "type": "string",
+           "enum": [
+            "tyre",
+            "tube"
            ]
           },
           "condition": {
@@ -14186,6 +14474,7 @@
           "name",
           "size",
           "segment",
+          "type",
           "condition",
           "onHand",
           "reserved",
@@ -14230,6 +14519,13 @@
             "hcv",
             "tractor",
             "otr"
+           ]
+          },
+          "type": {
+           "type": "string",
+           "enum": [
+            "tyre",
+            "tube"
            ]
           },
           "condition": {
@@ -14539,6 +14835,7 @@
           "status",
           "orderId",
           "createdAt",
+          "escalated",
           "messages"
          ],
          "properties": {
@@ -14581,6 +14878,9 @@
           "createdAt": {
            "description": "ISO 8601 timestamp, UTC.",
            "type": "string"
+          },
+          "escalated": {
+           "type": "boolean"
           },
           "messages": {
            "type": "array",
@@ -14859,6 +15159,8 @@
              "size",
              "brandName",
              "mrpPaise",
+             "type",
+             "condition",
              "offered"
             ],
             "properties": {
@@ -14881,6 +15183,22 @@
              "mrpPaise": {
               "description": "Money in integer paise (₹1 = 100).",
               "type": "integer"
+             },
+             "type": {
+              "type": "string",
+              "enum": [
+               "tyre",
+               "tube"
+              ]
+             },
+             "condition": {
+              "type": "string",
+              "enum": [
+               "new",
+               "retread",
+               "refurbished",
+               "used"
+              ]
              },
              "offered": {
               "type": "boolean"
@@ -14921,6 +15239,436 @@
     ]
    }
   },
+  "/v1/partner/change-requests": {
+   "get": {
+    "operationId": "pChanges",
+    "summary": "Returns, replacements and exchanges on own items.",
+    "tags": [
+     "partner"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "items"
+         ],
+         "properties": {
+          "items": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "id",
+             "orderId",
+             "orderNumber",
+             "subOrderId",
+             "type",
+             "status",
+             "reason",
+             "createdAt",
+             "item",
+             "replaceWith",
+             "received"
+            ],
+            "properties": {
+             "id": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
+             "orderId": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
+             "orderNumber": {
+              "type": "string"
+             },
+             "subOrderId": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
+             "type": {
+              "type": "string",
+              "enum": [
+               "return",
+               "replacement",
+               "size_exchange"
+              ]
+             },
+             "status": {
+              "type": "string",
+              "enum": [
+               "requested",
+               "approved",
+               "rejected",
+               "completed"
+              ]
+             },
+             "reason": {
+              "type": "string"
+             },
+             "createdAt": {
+              "description": "ISO 8601 timestamp, UTC.",
+              "type": "string"
+             },
+             "item": {
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+               "sku",
+               "name",
+               "size",
+               "qty"
+              ],
+              "properties": {
+               "sku": {
+                "type": "string"
+               },
+               "name": {
+                "type": "string"
+               },
+               "size": {
+                "type": "string"
+               },
+               "qty": {
+                "type": "integer"
+               }
+              }
+             },
+             "replaceWith": {
+              "additionalProperties": false,
+              "type": [
+               "object",
+               "null"
+              ],
+              "required": [
+               "sku",
+               "name",
+               "size"
+              ],
+              "properties": {
+               "sku": {
+                "type": "string"
+               },
+               "name": {
+                "type": "string"
+               },
+               "size": {
+                "type": "string"
+               }
+              }
+             },
+             "received": {
+              "additionalProperties": false,
+              "type": [
+               "object",
+               "null"
+              ],
+              "required": [
+               "condition",
+               "notes",
+               "at"
+              ],
+              "properties": {
+               "condition": {
+                "type": "string",
+                "enum": [
+                 "good",
+                 "damaged",
+                 "unusable"
+                ]
+               },
+               "notes": {
+                "type": [
+                 "string",
+                 "null"
+                ]
+               },
+               "at": {
+                "description": "ISO 8601 timestamp, UTC.",
+                "type": "string"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "dealer"
+    ],
+    "parameters": [
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "requested",
+        "approved",
+        "rejected",
+        "completed"
+       ]
+      }
+     }
+    ]
+   }
+  },
+  "/v1/partner/change-requests/{id}/received": {
+   "post": {
+    "operationId": "pChangeReceived",
+    "summary": "Record the old tyre that came back, and its condition. Only once the request is approved.",
+    "tags": [
+     "partner"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "id",
+          "orderId",
+          "orderNumber",
+          "subOrderId",
+          "type",
+          "status",
+          "reason",
+          "createdAt",
+          "item",
+          "replaceWith",
+          "received"
+         ],
+         "properties": {
+          "id": {
+           "description": "Opaque id (UUID).",
+           "type": "string"
+          },
+          "orderId": {
+           "description": "Opaque id (UUID).",
+           "type": "string"
+          },
+          "orderNumber": {
+           "type": "string"
+          },
+          "subOrderId": {
+           "description": "Opaque id (UUID).",
+           "type": "string"
+          },
+          "type": {
+           "type": "string",
+           "enum": [
+            "return",
+            "replacement",
+            "size_exchange"
+           ]
+          },
+          "status": {
+           "type": "string",
+           "enum": [
+            "requested",
+            "approved",
+            "rejected",
+            "completed"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          },
+          "createdAt": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": "string"
+          },
+          "item": {
+           "additionalProperties": false,
+           "type": "object",
+           "required": [
+            "sku",
+            "name",
+            "size",
+            "qty"
+           ],
+           "properties": {
+            "sku": {
+             "type": "string"
+            },
+            "name": {
+             "type": "string"
+            },
+            "size": {
+             "type": "string"
+            },
+            "qty": {
+             "type": "integer"
+            }
+           }
+          },
+          "replaceWith": {
+           "additionalProperties": false,
+           "type": [
+            "object",
+            "null"
+           ],
+           "required": [
+            "sku",
+            "name",
+            "size"
+           ],
+           "properties": {
+            "sku": {
+             "type": "string"
+            },
+            "name": {
+             "type": "string"
+            },
+            "size": {
+             "type": "string"
+            }
+           }
+          },
+          "received": {
+           "additionalProperties": false,
+           "type": [
+            "object",
+            "null"
+           ],
+           "required": [
+            "condition",
+            "notes",
+            "at"
+           ],
+           "properties": {
+            "condition": {
+             "type": "string",
+             "enum": [
+              "good",
+              "damaged",
+              "unusable"
+             ]
+            },
+            "notes": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "at": {
+             "description": "ISO 8601 timestamp, UTC.",
+             "type": "string"
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "dealer"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "condition": {
+          "type": "string",
+          "enum": [
+           "good",
+           "damaged",
+           "unusable"
+          ]
+         },
+         "notes": {
+          "minLength": 0,
+          "maxLength": 500,
+          "type": "string"
+         },
+         "fileIds": {
+          "maxItems": 10,
+          "type": "array",
+          "items": {
+           "description": "Opaque id (UUID).",
+           "type": "string"
+          }
+         }
+        },
+        "required": [
+         "condition"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    }
+   }
+  },
   "/v1/partner/offers": {
    "post": {
     "operationId": "pOfferAdd",
@@ -14949,6 +15697,7 @@
           "name",
           "size",
           "segment",
+          "type",
           "condition",
           "onHand",
           "reserved",
@@ -14993,6 +15742,13 @@
             "hcv",
             "tractor",
             "otr"
+           ]
+          },
+          "type": {
+           "type": "string",
+           "enum": [
+            "tyre",
+            "tube"
            ]
           },
           "condition": {
@@ -15412,6 +16168,9 @@
              "slaMinutes",
              "slotCapacity",
              "createdAt",
+             "checks",
+             "settlementDays",
+             "commissionTerms",
              "users",
              "documents",
              "stats"
@@ -15491,6 +16250,43 @@
              "createdAt": {
               "description": "ISO 8601 timestamp, UTC.",
               "type": "string"
+             },
+             "checks": {
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+               "legalEntity",
+               "gstin",
+               "dealershipEvidence",
+               "paymentKyc",
+               "pickupLocation"
+              ],
+              "properties": {
+               "legalEntity": {
+                "type": "boolean"
+               },
+               "gstin": {
+                "type": "boolean"
+               },
+               "dealershipEvidence": {
+                "type": "boolean"
+               },
+               "paymentKyc": {
+                "type": "boolean"
+               },
+               "pickupLocation": {
+                "type": "boolean"
+               }
+              }
+             },
+             "settlementDays": {
+              "type": "integer"
+             },
+             "commissionTerms": {
+              "type": [
+               "string",
+               "null"
+              ]
              },
              "users": {
               "type": "array",
@@ -15651,6 +16447,9 @@
           "slaMinutes",
           "slotCapacity",
           "createdAt",
+          "checks",
+          "settlementDays",
+          "commissionTerms",
           "users",
           "documents",
           "stats"
@@ -15730,6 +16529,43 @@
           "createdAt": {
            "description": "ISO 8601 timestamp, UTC.",
            "type": "string"
+          },
+          "checks": {
+           "additionalProperties": false,
+           "type": "object",
+           "required": [
+            "legalEntity",
+            "gstin",
+            "dealershipEvidence",
+            "paymentKyc",
+            "pickupLocation"
+           ],
+           "properties": {
+            "legalEntity": {
+             "type": "boolean"
+            },
+            "gstin": {
+             "type": "boolean"
+            },
+            "dealershipEvidence": {
+             "type": "boolean"
+            },
+            "paymentKyc": {
+             "type": "boolean"
+            },
+            "pickupLocation": {
+             "type": "boolean"
+            }
+           }
+          },
+          "settlementDays": {
+           "type": "integer"
+          },
+          "commissionTerms": {
+           "type": [
+            "string",
+            "null"
+           ]
           },
           "users": {
            "type": "array",
@@ -15901,6 +16737,37 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 100
+         },
+         "checks": {
+          "additionalProperties": false,
+          "type": "object",
+          "properties": {
+           "legalEntity": {
+            "type": "boolean"
+           },
+           "gstin": {
+            "type": "boolean"
+           },
+           "dealershipEvidence": {
+            "type": "boolean"
+           },
+           "paymentKyc": {
+            "type": "boolean"
+           },
+           "pickupLocation": {
+            "type": "boolean"
+           }
+          }
+         },
+         "settlementDays": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 90
+         },
+         "commissionTerms": {
+          "minLength": 0,
+          "maxLength": 500,
+          "type": "string"
          }
         },
         "required": [
@@ -15955,6 +16822,9 @@
           "slaMinutes",
           "slotCapacity",
           "createdAt",
+          "checks",
+          "settlementDays",
+          "commissionTerms",
           "users",
           "documents",
           "stats"
@@ -16034,6 +16904,43 @@
           "createdAt": {
            "description": "ISO 8601 timestamp, UTC.",
            "type": "string"
+          },
+          "checks": {
+           "additionalProperties": false,
+           "type": "object",
+           "required": [
+            "legalEntity",
+            "gstin",
+            "dealershipEvidence",
+            "paymentKyc",
+            "pickupLocation"
+           ],
+           "properties": {
+            "legalEntity": {
+             "type": "boolean"
+            },
+            "gstin": {
+             "type": "boolean"
+            },
+            "dealershipEvidence": {
+             "type": "boolean"
+            },
+            "paymentKyc": {
+             "type": "boolean"
+            },
+            "pickupLocation": {
+             "type": "boolean"
+            }
+           }
+          },
+          "settlementDays": {
+           "type": "integer"
+          },
+          "commissionTerms": {
+           "type": [
+            "string",
+            "null"
+           ]
           },
           "users": {
            "type": "array",
@@ -16185,6 +17092,9 @@
           "slaMinutes",
           "slotCapacity",
           "createdAt",
+          "checks",
+          "settlementDays",
+          "commissionTerms",
           "users",
           "documents",
           "stats"
@@ -16264,6 +17174,43 @@
           "createdAt": {
            "description": "ISO 8601 timestamp, UTC.",
            "type": "string"
+          },
+          "checks": {
+           "additionalProperties": false,
+           "type": "object",
+           "required": [
+            "legalEntity",
+            "gstin",
+            "dealershipEvidence",
+            "paymentKyc",
+            "pickupLocation"
+           ],
+           "properties": {
+            "legalEntity": {
+             "type": "boolean"
+            },
+            "gstin": {
+             "type": "boolean"
+            },
+            "dealershipEvidence": {
+             "type": "boolean"
+            },
+            "paymentKyc": {
+             "type": "boolean"
+            },
+            "pickupLocation": {
+             "type": "boolean"
+            }
+           }
+          },
+          "settlementDays": {
+           "type": "integer"
+          },
+          "commissionTerms": {
+           "type": [
+            "string",
+            "null"
+           ]
           },
           "users": {
            "type": "array",
@@ -16445,6 +17392,37 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 100
+         },
+         "checks": {
+          "additionalProperties": false,
+          "type": "object",
+          "properties": {
+           "legalEntity": {
+            "type": "boolean"
+           },
+           "gstin": {
+            "type": "boolean"
+           },
+           "dealershipEvidence": {
+            "type": "boolean"
+           },
+           "paymentKyc": {
+            "type": "boolean"
+           },
+           "pickupLocation": {
+            "type": "boolean"
+           }
+          }
+         },
+         "settlementDays": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 90
+         },
+         "commissionTerms": {
+          "minLength": 0,
+          "maxLength": 500,
+          "type": "string"
          }
         },
         "additionalProperties": false
@@ -16493,6 +17471,9 @@
           "slaMinutes",
           "slotCapacity",
           "createdAt",
+          "checks",
+          "settlementDays",
+          "commissionTerms",
           "users",
           "documents",
           "stats"
@@ -16572,6 +17553,43 @@
           "createdAt": {
            "description": "ISO 8601 timestamp, UTC.",
            "type": "string"
+          },
+          "checks": {
+           "additionalProperties": false,
+           "type": "object",
+           "required": [
+            "legalEntity",
+            "gstin",
+            "dealershipEvidence",
+            "paymentKyc",
+            "pickupLocation"
+           ],
+           "properties": {
+            "legalEntity": {
+             "type": "boolean"
+            },
+            "gstin": {
+             "type": "boolean"
+            },
+            "dealershipEvidence": {
+             "type": "boolean"
+            },
+            "paymentKyc": {
+             "type": "boolean"
+            },
+            "pickupLocation": {
+             "type": "boolean"
+            }
+           }
+          },
+          "settlementDays": {
+           "type": "integer"
+          },
+          "commissionTerms": {
+           "type": [
+            "string",
+            "null"
+           ]
           },
           "users": {
            "type": "array",
@@ -16750,6 +17768,9 @@
           "slaMinutes",
           "slotCapacity",
           "createdAt",
+          "checks",
+          "settlementDays",
+          "commissionTerms",
           "users",
           "documents",
           "stats"
@@ -16829,6 +17850,43 @@
           "createdAt": {
            "description": "ISO 8601 timestamp, UTC.",
            "type": "string"
+          },
+          "checks": {
+           "additionalProperties": false,
+           "type": "object",
+           "required": [
+            "legalEntity",
+            "gstin",
+            "dealershipEvidence",
+            "paymentKyc",
+            "pickupLocation"
+           ],
+           "properties": {
+            "legalEntity": {
+             "type": "boolean"
+            },
+            "gstin": {
+             "type": "boolean"
+            },
+            "dealershipEvidence": {
+             "type": "boolean"
+            },
+            "paymentKyc": {
+             "type": "boolean"
+            },
+            "pickupLocation": {
+             "type": "boolean"
+            }
+           }
+          },
+          "settlementDays": {
+           "type": "integer"
+          },
+          "commissionTerms": {
+           "type": [
+            "string",
+            "null"
+           ]
           },
           "users": {
            "type": "array",
@@ -17010,6 +18068,9 @@
           "slaMinutes",
           "slotCapacity",
           "createdAt",
+          "checks",
+          "settlementDays",
+          "commissionTerms",
           "users",
           "documents",
           "stats"
@@ -17089,6 +18150,43 @@
           "createdAt": {
            "description": "ISO 8601 timestamp, UTC.",
            "type": "string"
+          },
+          "checks": {
+           "additionalProperties": false,
+           "type": "object",
+           "required": [
+            "legalEntity",
+            "gstin",
+            "dealershipEvidence",
+            "paymentKyc",
+            "pickupLocation"
+           ],
+           "properties": {
+            "legalEntity": {
+             "type": "boolean"
+            },
+            "gstin": {
+             "type": "boolean"
+            },
+            "dealershipEvidence": {
+             "type": "boolean"
+            },
+            "paymentKyc": {
+             "type": "boolean"
+            },
+            "pickupLocation": {
+             "type": "boolean"
+            }
+           }
+          },
+          "settlementDays": {
+           "type": "integer"
+          },
+          "commissionTerms": {
+           "type": [
+            "string",
+            "null"
+           ]
           },
           "users": {
            "type": "array",
@@ -17332,6 +18430,7 @@
              "partnerId",
              "partnerName",
              "locked",
+             "paused",
              "from",
              "to"
             ],
@@ -17354,6 +18453,9 @@
               "type": "string"
              },
              "locked": {
+              "type": "boolean"
+             },
+             "paused": {
               "type": "boolean"
              },
              "from": {
@@ -17428,6 +18530,7 @@
           "partnerId",
           "partnerName",
           "locked",
+          "paused",
           "from",
           "to"
          ],
@@ -17450,6 +18553,9 @@
            "type": "string"
           },
           "locked": {
+           "type": "boolean"
+          },
+          "paused": {
            "type": "boolean"
           },
           "from": {
@@ -18785,6 +19891,8 @@
              "mode",
              "value",
              "active",
+             "status",
+             "effectiveFrom",
              "createdAt"
             ],
             "properties": {
@@ -18841,6 +19949,18 @@
              "active": {
               "type": "boolean"
              },
+             "status": {
+              "type": "string",
+              "enum": [
+               "proposed",
+               "approved",
+               "rejected"
+              ]
+             },
+             "effectiveFrom": {
+              "description": "ISO 8601 timestamp, UTC.",
+              "type": "string"
+             },
              "createdAt": {
               "description": "ISO 8601 timestamp, UTC.",
               "type": "string"
@@ -18872,7 +19992,7 @@
    },
    "post": {
     "operationId": "aRuleAdd",
-    "summary": "Add a rule. SKU beats brand price-band beats brand beats global. percent is in basis points (825 = 8.25%); fixed is paise.",
+    "summary": "Add a rule. Operations only propose it; it applies once the owner approves, from effectiveFrom. SKU beats brand price-band beats brand beats global. percent is in basis points (825 = 8.25%); fixed is paise.",
     "tags": [
      "admin"
     ],
@@ -18907,6 +20027,8 @@
             "mode",
             "value",
             "active",
+            "status",
+            "effectiveFrom",
             "createdAt"
            ],
            "properties": {
@@ -18963,6 +20085,18 @@
             "active": {
              "type": "boolean"
             },
+            "status": {
+             "type": "string",
+             "enum": [
+              "proposed",
+              "approved",
+              "rejected"
+             ]
+            },
+            "effectiveFrom": {
+             "description": "ISO 8601 timestamp, UTC.",
+             "type": "string"
+            },
             "createdAt": {
              "description": "ISO 8601 timestamp, UTC.",
              "type": "string"
@@ -18989,7 +20123,8 @@
      }
     },
     "x-roles": [
-     "owner"
+     "owner",
+     "ops"
     ],
     "requestBody": {
      "required": true,
@@ -19033,6 +20168,10 @@
           "minimum": 0,
           "maximum": 100000000,
           "type": "integer"
+         },
+         "effectiveFrom": {
+          "description": "ISO 8601 timestamp, UTC.",
+          "type": "string"
          }
         },
         "required": [
@@ -19761,6 +20900,10 @@
                "totalPaise": {
                 "description": "Money in integer paise (₹1 = 100).",
                 "type": "integer"
+               },
+               "couponPaise": {
+                "description": "Money in integer paise (₹1 = 100).",
+                "type": "integer"
                }
               }
              },
@@ -19787,6 +20930,7 @@
                 "partnerName",
                 "netPaise",
                 "rejectReason",
+                "held",
                 "lines"
                ],
                "properties": {
@@ -19825,6 +20969,9 @@
                   "string",
                   "null"
                  ]
+                },
+                "held": {
+                 "type": "boolean"
                 },
                 "lines": {
                  "type": "array",
@@ -20163,6 +21310,10 @@
             "totalPaise": {
              "description": "Money in integer paise (₹1 = 100).",
              "type": "integer"
+            },
+            "couponPaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": "integer"
             }
            }
           },
@@ -20189,6 +21340,7 @@
              "partnerName",
              "netPaise",
              "rejectReason",
+             "held",
              "lines"
             ],
             "properties": {
@@ -20227,6 +21379,9 @@
                "string",
                "null"
               ]
+             },
+             "held": {
+              "type": "boolean"
              },
              "lines": {
               "type": "array",
@@ -20506,6 +21661,10 @@
             "totalPaise": {
              "description": "Money in integer paise (₹1 = 100).",
              "type": "integer"
+            },
+            "couponPaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": "integer"
             }
            }
           },
@@ -20532,6 +21691,7 @@
              "partnerName",
              "netPaise",
              "rejectReason",
+             "held",
              "lines"
             ],
             "properties": {
@@ -20570,6 +21730,9 @@
                "string",
                "null"
               ]
+             },
+             "held": {
+              "type": "boolean"
              },
              "lines": {
               "type": "array",
@@ -20901,6 +22064,10 @@
             "totalPaise": {
              "description": "Money in integer paise (₹1 = 100).",
              "type": "integer"
+            },
+            "couponPaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": "integer"
             }
            }
           },
@@ -20927,6 +22094,7 @@
              "partnerName",
              "netPaise",
              "rejectReason",
+             "held",
              "lines"
             ],
             "properties": {
@@ -20965,6 +22133,9 @@
                "string",
                "null"
               ]
+             },
+             "held": {
+              "type": "boolean"
              },
              "lines": {
               "type": "array",
@@ -21277,6 +22448,10 @@
             "totalPaise": {
              "description": "Money in integer paise (₹1 = 100).",
              "type": "integer"
+            },
+            "couponPaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": "integer"
             }
            }
           },
@@ -21303,6 +22478,7 @@
              "partnerName",
              "netPaise",
              "rejectReason",
+             "held",
              "lines"
             ],
             "properties": {
@@ -21341,6 +22517,9 @@
                "string",
                "null"
               ]
+             },
+             "held": {
+              "type": "boolean"
              },
              "lines": {
               "type": "array",
@@ -21506,7 +22685,10 @@
              "detail",
              "status",
              "createdAt",
-             "resolution"
+             "resolution",
+             "severity",
+             "assigneeId",
+             "dueAt"
             ],
             "properties": {
              "id": {
@@ -21564,6 +22746,28 @@
               "type": "string"
              },
              "resolution": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "severity": {
+              "type": "string",
+              "enum": [
+               "low",
+               "medium",
+               "high"
+              ]
+             },
+             "assigneeId": {
+              "description": "Opaque id (UUID).",
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "dueAt": {
+              "description": "ISO 8601 timestamp, UTC.",
               "type": [
                "string",
                "null"
@@ -22887,7 +24091,7 @@
   "/v1/admin/tickets": {
    "get": {
     "operationId": "aTickets",
-    "summary": "Support queue.",
+    "summary": "Support queue, escalated first.",
     "tags": [
      "admin"
     ],
@@ -22920,6 +24124,9 @@
              "status",
              "orderId",
              "createdAt",
+             "escalated",
+             "priority",
+             "assigneeId",
              "messages"
             ],
             "properties": {
@@ -22963,6 +24170,25 @@
               "description": "ISO 8601 timestamp, UTC.",
               "type": "string"
              },
+             "escalated": {
+              "type": "boolean"
+             },
+             "priority": {
+              "type": "string",
+              "enum": [
+               "low",
+               "normal",
+               "high",
+               "urgent"
+              ]
+             },
+             "assigneeId": {
+              "description": "Opaque id (UUID).",
+              "type": [
+               "string",
+               "null"
+              ]
+             },
              "messages": {
               "type": "array",
               "items": {
@@ -22971,7 +24197,8 @@
                "required": [
                 "at",
                 "from",
-                "body"
+                "body",
+                "internal"
                ],
                "properties": {
                 "at": {
@@ -22987,6 +24214,9 @@
                 },
                 "body": {
                  "type": "string"
+                },
+                "internal": {
+                 "type": "boolean"
                 }
                }
               }
@@ -23037,7 +24267,7 @@
   "/v1/admin/tickets/{id}/messages": {
    "post": {
     "operationId": "aTicketReply",
-    "summary": "Reply or change status.",
+    "summary": "Reply or change status. `internal` notes are never shown to the customer or partner.",
     "tags": [
      "admin"
     ],
@@ -23061,6 +24291,9 @@
           "status",
           "orderId",
           "createdAt",
+          "escalated",
+          "priority",
+          "assigneeId",
           "messages"
          ],
          "properties": {
@@ -23104,6 +24337,25 @@
            "description": "ISO 8601 timestamp, UTC.",
            "type": "string"
           },
+          "escalated": {
+           "type": "boolean"
+          },
+          "priority": {
+           "type": "string",
+           "enum": [
+            "low",
+            "normal",
+            "high",
+            "urgent"
+           ]
+          },
+          "assigneeId": {
+           "description": "Opaque id (UUID).",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
           "messages": {
            "type": "array",
            "items": {
@@ -23112,7 +24364,8 @@
             "required": [
              "at",
              "from",
-             "body"
+             "body",
+             "internal"
             ],
             "properties": {
              "at": {
@@ -23128,6 +24381,9 @@
              },
              "body": {
               "type": "string"
+             },
+             "internal": {
+              "type": "boolean"
              }
             }
            }
@@ -23183,6 +24439,194 @@
            "resolved",
            "closed"
           ]
+         },
+         "internal": {
+          "type": "boolean"
+         }
+        },
+        "additionalProperties": false
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/admin/tickets/{id}": {
+   "patch": {
+    "operationId": "aTicketUpdate",
+    "summary": "Set priority, assignee or escalation.",
+    "tags": [
+     "admin"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "id",
+          "number",
+          "topic",
+          "status",
+          "orderId",
+          "createdAt",
+          "escalated",
+          "priority",
+          "assigneeId",
+          "messages"
+         ],
+         "properties": {
+          "id": {
+           "description": "Opaque id (UUID).",
+           "type": "string"
+          },
+          "number": {
+           "type": "string"
+          },
+          "topic": {
+           "type": "string",
+           "enum": [
+            "order",
+            "payment",
+            "wrong_tyre",
+            "damaged",
+            "fitting",
+            "warranty",
+            "other"
+           ]
+          },
+          "status": {
+           "type": "string",
+           "enum": [
+            "open",
+            "in_progress",
+            "waiting_customer",
+            "resolved",
+            "closed"
+           ]
+          },
+          "orderId": {
+           "description": "Opaque id (UUID).",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "createdAt": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": "string"
+          },
+          "escalated": {
+           "type": "boolean"
+          },
+          "priority": {
+           "type": "string",
+           "enum": [
+            "low",
+            "normal",
+            "high",
+            "urgent"
+           ]
+          },
+          "assigneeId": {
+           "description": "Opaque id (UUID).",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "messages": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "at",
+             "from",
+             "body",
+             "internal"
+            ],
+            "properties": {
+             "at": {
+              "description": "ISO 8601 timestamp, UTC.",
+              "type": "string"
+             },
+             "from": {
+              "type": "string",
+              "enum": [
+               "you",
+               "support"
+              ]
+             },
+             "body": {
+              "type": "string"
+             },
+             "internal": {
+              "type": "boolean"
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "owner",
+     "ops"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "priority": {
+          "type": "string",
+          "enum": [
+           "low",
+           "normal",
+           "high",
+           "urgent"
+          ]
+         },
+         "assigneeId": {
+          "description": "Opaque id (UUID).",
+          "type": "string"
+         },
+         "escalated": {
+          "type": "boolean"
          }
         },
         "additionalProperties": false
@@ -23226,7 +24670,8 @@
              "phone",
              "name",
              "role",
-             "active"
+             "active",
+             "refundLimitPaise"
             ],
             "properties": {
              "id": {
@@ -23250,11 +24695,19 @@
                "owner",
                "ops",
                "accounts",
-               "driver"
+               "driver",
+               "technician"
               ]
              },
              "active": {
               "type": "boolean"
+             },
+             "refundLimitPaise": {
+              "description": "Money in integer paise (₹1 = 100).",
+              "type": [
+               "integer",
+               "null"
+              ]
              }
             }
            }
@@ -23312,7 +24765,8 @@
             "phone",
             "name",
             "role",
-            "active"
+            "active",
+            "refundLimitPaise"
            ],
            "properties": {
             "id": {
@@ -23336,11 +24790,19 @@
               "owner",
               "ops",
               "accounts",
-              "driver"
+              "driver",
+              "technician"
              ]
             },
             "active": {
              "type": "boolean"
+            },
+            "refundLimitPaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": [
+              "integer",
+              "null"
+             ]
             }
            }
           },
@@ -23398,6 +24860,7 @@
            "ops",
            "accounts",
            "driver",
+           "technician",
            "owner"
           ]
          }
@@ -23417,7 +24880,7 @@
   "/v1/admin/staff/{id}": {
    "patch": {
     "operationId": "aStaffSet",
-    "summary": "Disable or enable; ends their sessions.",
+    "summary": "Enable or disable, change role, or set a personal refund limit (null for the usual one).",
     "tags": [
      "admin"
     ],
@@ -23479,11 +24942,25 @@
         "properties": {
          "active": {
           "type": "boolean"
+         },
+         "role": {
+          "type": "string",
+          "enum": [
+           "ops",
+           "accounts",
+           "driver",
+           "technician",
+           "owner"
+          ]
+         },
+         "refundLimitPaise": {
+          "description": "Money in integer paise (₹1 = 100).",
+          "type": [
+           "integer",
+           "null"
+          ]
          }
         },
-        "required": [
-         "active"
-        ],
         "additionalProperties": false
        }
       }
@@ -24173,7 +25650,7 @@
   "/v1/admin/jobs": {
    "get": {
     "operationId": "aJobs",
-    "summary": "Workshop job cards.",
+    "summary": "Workshop job cards. A technician sees their own.",
     "tags": [
      "admin"
     ],
@@ -24210,7 +25687,13 @@
              "lines",
              "odometerKm",
              "notes",
-             "refusedFitmentReason"
+             "refusedFitmentReason",
+             "bay",
+             "technicianId",
+             "technicianName",
+             "fitmentVerified",
+             "signedOffAt",
+             "walkIn"
             ],
             "properties": {
              "id": {
@@ -24310,6 +25793,57 @@
                "string",
                "null"
               ]
+             },
+             "bay": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "technicianId": {
+              "description": "Opaque id (UUID).",
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "technicianName": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "fitmentVerified": {
+              "type": "boolean"
+             },
+             "signedOffAt": {
+              "description": "ISO 8601 timestamp, UTC.",
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "walkIn": {
+              "additionalProperties": false,
+              "type": [
+               "object",
+               "null"
+              ],
+              "required": [
+               "name",
+               "phone"
+              ],
+              "properties": {
+               "name": {
+                "type": "string"
+               },
+               "phone": {
+                "type": "string"
+               },
+               "vehicle": {
+                "type": "string"
+               }
+              }
              }
             }
            }
@@ -24332,7 +25866,8 @@
     },
     "x-roles": [
      "owner",
-     "ops"
+     "ops",
+     "technician"
     ],
     "parameters": [
      {
@@ -24362,12 +25897,146 @@
       }
      }
     ]
+   },
+   "post": {
+    "operationId": "aJobBook",
+    "summary": "Book a workshop job for an order or a walk-in customer. Uses the same slot capacity as customers.",
+    "tags": [
+     "admin"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "id"
+         ],
+         "properties": {
+          "id": {
+           "description": "Opaque id (UUID).",
+           "type": "string"
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "owner",
+     "ops"
+    ],
+    "parameters": [
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "orderId": {
+          "description": "Opaque id (UUID).",
+          "type": "string"
+         },
+         "walkIn": {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+           "name",
+           "phone"
+          ],
+          "properties": {
+           "name": {
+            "minLength": 1,
+            "maxLength": 80,
+            "type": "string"
+           },
+           "phone": {
+            "pattern": "^\\+91[6-9]\\d{9}$",
+            "description": "Indian mobile as +91XXXXXXXXXX.",
+            "type": "string"
+           },
+           "vehicle": {
+            "minLength": 0,
+            "maxLength": 60,
+            "type": "string"
+           }
+          }
+         },
+         "partnerId": {
+          "description": "Opaque id (UUID).",
+          "type": "string"
+         },
+         "date": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Calendar day in India time, YYYY-MM-DD.",
+          "type": "string"
+         },
+         "slot": {
+          "minLength": 2,
+          "maxLength": 12,
+          "type": "string"
+         },
+         "bay": {
+          "minLength": 0,
+          "maxLength": 20,
+          "type": "string"
+         },
+         "technicianId": {
+          "description": "Opaque id (UUID).",
+          "type": "string"
+         },
+         "notes": {
+          "minLength": 0,
+          "maxLength": 1000,
+          "type": "string"
+         }
+        },
+        "required": [
+         "partnerId",
+         "date",
+         "slot"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    }
    }
   },
   "/v1/admin/jobs/{id}": {
    "patch": {
     "operationId": "aJobUpdate",
-    "summary": "Move a job forward, record readings or refused fitment.",
+    "summary": "Move a job forward, record readings, the fitment check, sign-off or refused fitment. Completing an order job needs fitmentVerified.",
     "tags": [
      "admin"
     ],
@@ -24395,7 +26064,13 @@
           "lines",
           "odometerKm",
           "notes",
-          "refusedFitmentReason"
+          "refusedFitmentReason",
+          "bay",
+          "technicianId",
+          "technicianName",
+          "fitmentVerified",
+          "signedOffAt",
+          "walkIn"
          ],
          "properties": {
           "id": {
@@ -24495,6 +26170,57 @@
             "string",
             "null"
            ]
+          },
+          "bay": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "technicianId": {
+           "description": "Opaque id (UUID).",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "technicianName": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "fitmentVerified": {
+           "type": "boolean"
+          },
+          "signedOffAt": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "walkIn": {
+           "additionalProperties": false,
+           "type": [
+            "object",
+            "null"
+           ],
+           "required": [
+            "name",
+            "phone"
+           ],
+           "properties": {
+            "name": {
+             "type": "string"
+            },
+            "phone": {
+             "type": "string"
+            },
+            "vehicle": {
+             "type": "string"
+            }
+           }
           }
          }
         }
@@ -24514,7 +26240,8 @@
     },
     "x-roles": [
      "owner",
-     "ops"
+     "ops",
+     "technician"
     ],
     "parameters": [
      {
@@ -24543,6 +26270,21 @@
            "completed",
            "cancelled"
           ]
+         },
+         "bay": {
+          "minLength": 0,
+          "maxLength": 20,
+          "type": "string"
+         },
+         "technicianId": {
+          "description": "Opaque id (UUID).",
+          "type": "string"
+         },
+         "fitmentVerified": {
+          "type": "boolean"
+         },
+         "signOff": {
+          "type": "boolean"
          },
          "odometerKm": {
           "minimum": 0,
@@ -24598,7 +26340,13 @@
           "lines",
           "odometerKm",
           "notes",
-          "refusedFitmentReason"
+          "refusedFitmentReason",
+          "bay",
+          "technicianId",
+          "technicianName",
+          "fitmentVerified",
+          "signedOffAt",
+          "walkIn"
          ],
          "properties": {
           "id": {
@@ -24698,6 +26446,57 @@
             "string",
             "null"
            ]
+          },
+          "bay": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "technicianId": {
+           "description": "Opaque id (UUID).",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "technicianName": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "fitmentVerified": {
+           "type": "boolean"
+          },
+          "signedOffAt": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "walkIn": {
+           "additionalProperties": false,
+           "type": [
+            "object",
+            "null"
+           ],
+           "required": [
+            "name",
+            "phone"
+           ],
+           "properties": {
+            "name": {
+             "type": "string"
+            },
+            "phone": {
+             "type": "string"
+            },
+            "vehicle": {
+             "type": "string"
+            }
+           }
           }
          }
         }
@@ -24749,6 +26548,4459 @@
          "serviceCode",
          "qty"
         ],
+        "additionalProperties": false
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/admin/drivers": {
+   "get": {
+    "operationId": "aDrivers",
+    "summary": "Drivers with licence, insurance, vehicle and availability.",
+    "tags": [
+     "admin"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "items"
+         ],
+         "properties": {
+          "items": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "userId",
+             "name",
+             "phone",
+             "active",
+             "licenceNumber",
+             "licenceExpires",
+             "insuranceRef",
+             "insuranceExpires",
+             "vehicleType",
+             "vehicleNumber",
+             "available"
+            ],
+            "properties": {
+             "userId": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
+             "name": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "phone": {
+              "type": "string"
+             },
+             "active": {
+              "type": "boolean"
+             },
+             "licenceNumber": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "licenceExpires": {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "description": "Calendar day in India time, YYYY-MM-DD.",
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "insuranceRef": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "insuranceExpires": {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "description": "Calendar day in India time, YYYY-MM-DD.",
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "vehicleType": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "vehicleNumber": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "available": {
+              "type": "boolean"
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "owner",
+     "ops"
+    ]
+   }
+  },
+  "/v1/admin/drivers/{id}": {
+   "put": {
+    "operationId": "aDriverSet",
+    "summary": "Record a driver's papers or availability. Sent fields replace old ones.",
+    "tags": [
+     "admin"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "userId",
+          "name",
+          "phone",
+          "active",
+          "licenceNumber",
+          "licenceExpires",
+          "insuranceRef",
+          "insuranceExpires",
+          "vehicleType",
+          "vehicleNumber",
+          "available"
+         ],
+         "properties": {
+          "userId": {
+           "description": "Opaque id (UUID).",
+           "type": "string"
+          },
+          "name": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "phone": {
+           "type": "string"
+          },
+          "active": {
+           "type": "boolean"
+          },
+          "licenceNumber": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "licenceExpires": {
+           "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+           "description": "Calendar day in India time, YYYY-MM-DD.",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "insuranceRef": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "insuranceExpires": {
+           "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+           "description": "Calendar day in India time, YYYY-MM-DD.",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "vehicleType": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "vehicleNumber": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "available": {
+           "type": "boolean"
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "owner",
+     "ops"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "licenceNumber": {
+          "minLength": 4,
+          "maxLength": 40,
+          "type": "string"
+         },
+         "licenceExpires": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Calendar day in India time, YYYY-MM-DD.",
+          "type": "string"
+         },
+         "insuranceRef": {
+          "minLength": 3,
+          "maxLength": 60,
+          "type": "string"
+         },
+         "insuranceExpires": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Calendar day in India time, YYYY-MM-DD.",
+          "type": "string"
+         },
+         "vehicleType": {
+          "minLength": 2,
+          "maxLength": 30,
+          "type": "string"
+         },
+         "vehicleNumber": {
+          "minLength": 4,
+          "maxLength": 20,
+          "type": "string"
+         },
+         "available": {
+          "type": "boolean"
+         }
+        },
+        "additionalProperties": false
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/admin/products/{id}": {
+   "patch": {
+    "operationId": "aProductUpdate",
+    "summary": "Edit, activate or deactivate a product. Deactivating needs a reason.",
+    "tags": [
+     "admin"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "id",
+          "sku",
+          "brandId",
+          "name",
+          "pattern",
+          "type",
+          "condition",
+          "segment",
+          "size",
+          "construction",
+          "loadIndex",
+          "speedRating",
+          "tubeType",
+          "use",
+          "warrantyMonths",
+          "warrantyTerms",
+          "origin",
+          "description",
+          "imageKey",
+          "mrpPaise",
+          "active"
+         ],
+         "properties": {
+          "id": {
+           "description": "Opaque id (UUID).",
+           "type": "string"
+          },
+          "sku": {
+           "type": "string"
+          },
+          "brandId": {
+           "type": "string"
+          },
+          "name": {
+           "type": "string"
+          },
+          "pattern": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "type": {
+           "type": "string",
+           "enum": [
+            "tyre",
+            "tube"
+           ]
+          },
+          "condition": {
+           "type": "string",
+           "enum": [
+            "new",
+            "retread",
+            "refurbished",
+            "used"
+           ]
+          },
+          "segment": {
+           "type": "string",
+           "enum": [
+            "two_wheeler",
+            "three_wheeler",
+            "passenger_car",
+            "scv",
+            "lcv",
+            "hcv",
+            "tractor",
+            "otr"
+           ]
+          },
+          "size": {
+           "type": "string"
+          },
+          "construction": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "loadIndex": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "speedRating": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "tubeType": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "use": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "warrantyMonths": {
+           "type": "integer"
+          },
+          "warrantyTerms": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "origin": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "description": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "imageKey": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "mrpPaise": {
+           "description": "Money in integer paise (₹1 = 100).",
+           "type": "integer"
+          },
+          "active": {
+           "type": "boolean"
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "owner",
+     "ops"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "brandId": {
+          "type": "string"
+         },
+         "name": {
+          "minLength": 1,
+          "maxLength": 100,
+          "type": "string"
+         },
+         "pattern": {
+          "minLength": 0,
+          "maxLength": 100,
+          "type": "string"
+         },
+         "segment": {
+          "type": "string",
+          "enum": [
+           "two_wheeler",
+           "three_wheeler",
+           "passenger_car",
+           "scv",
+           "lcv",
+           "hcv",
+           "tractor",
+           "otr"
+          ]
+         },
+         "size": {
+          "minLength": 2,
+          "maxLength": 30,
+          "type": "string"
+         },
+         "loadIndex": {
+          "minLength": 0,
+          "maxLength": 12,
+          "type": "string"
+         },
+         "speedRating": {
+          "minLength": 0,
+          "maxLength": 6,
+          "type": "string"
+         },
+         "use": {
+          "minLength": 0,
+          "maxLength": 40,
+          "type": "string"
+         },
+         "warrantyMonths": {
+          "minimum": 0,
+          "maximum": 120,
+          "type": "integer"
+         },
+         "warrantyTerms": {
+          "minLength": 0,
+          "maxLength": 1000,
+          "type": "string"
+         },
+         "origin": {
+          "minLength": 0,
+          "maxLength": 60,
+          "type": "string"
+         },
+         "description": {
+          "minLength": 0,
+          "maxLength": 1000,
+          "type": "string"
+         },
+         "imageKey": {
+          "minLength": 0,
+          "maxLength": 100,
+          "type": "string"
+         },
+         "mrpPaise": {
+          "type": "integer",
+          "minimum": 100
+         },
+         "active": {
+          "type": "boolean"
+         },
+         "reason": {
+          "minLength": 3,
+          "maxLength": 500,
+          "type": "string"
+         }
+        },
+        "additionalProperties": false
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/admin/products/imports": {
+   "get": {
+    "operationId": "aImports",
+    "summary": "Staged catalogue imports.",
+    "tags": [
+     "admin"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "items"
+         ],
+         "properties": {
+          "items": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "id",
+             "status",
+             "rows",
+             "errors",
+             "createdAt",
+             "decidedAt",
+             "sample"
+            ],
+            "properties": {
+             "id": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
+             "status": {
+              "type": "string",
+              "enum": [
+               "staged",
+               "applied",
+               "rejected",
+               "rolled_back"
+              ]
+             },
+             "rows": {
+              "type": "integer"
+             },
+             "errors": {
+              "type": "array",
+              "items": {
+               "additionalProperties": false,
+               "type": "object",
+               "required": [
+                "row",
+                "message"
+               ],
+               "properties": {
+                "row": {
+                 "type": "integer"
+                },
+                "message": {
+                 "type": "string"
+                }
+               }
+              }
+             },
+             "createdAt": {
+              "description": "ISO 8601 timestamp, UTC.",
+              "type": "string"
+             },
+             "decidedAt": {
+              "description": "ISO 8601 timestamp, UTC.",
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "sample": {
+              "type": "array",
+              "items": {
+               "additionalProperties": false,
+               "type": "object",
+               "required": [
+                "sku",
+                "name"
+               ],
+               "properties": {
+                "sku": {
+                 "type": "string"
+                },
+                "name": {
+                 "type": "string"
+                }
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "owner",
+     "ops",
+     "accounts"
+    ]
+   },
+   "post": {
+    "operationId": "aImportStage",
+    "summary": "Check a CSV and hold it for approval. Nothing changes yet.",
+    "tags": [
+     "admin"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "id",
+          "status",
+          "rows",
+          "errors",
+          "createdAt",
+          "decidedAt",
+          "sample"
+         ],
+         "properties": {
+          "id": {
+           "description": "Opaque id (UUID).",
+           "type": "string"
+          },
+          "status": {
+           "type": "string",
+           "enum": [
+            "staged",
+            "applied",
+            "rejected",
+            "rolled_back"
+           ]
+          },
+          "rows": {
+           "type": "integer"
+          },
+          "errors": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "row",
+             "message"
+            ],
+            "properties": {
+             "row": {
+              "type": "integer"
+             },
+             "message": {
+              "type": "string"
+             }
+            }
+           }
+          },
+          "createdAt": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": "string"
+          },
+          "decidedAt": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "sample": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "sku",
+             "name"
+            ],
+            "properties": {
+             "sku": {
+              "type": "string"
+             },
+             "name": {
+              "type": "string"
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "owner",
+     "ops"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "csv": {
+          "minLength": 10,
+          "maxLength": 2000000,
+          "type": "string"
+         }
+        },
+        "required": [
+         "csv"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/admin/products/imports/{id}/approve": {
+   "post": {
+    "operationId": "aImportApprove",
+    "summary": "Apply a staged import.",
+    "tags": [
+     "admin"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "id",
+          "status",
+          "rows",
+          "errors",
+          "createdAt",
+          "decidedAt",
+          "sample"
+         ],
+         "properties": {
+          "id": {
+           "description": "Opaque id (UUID).",
+           "type": "string"
+          },
+          "status": {
+           "type": "string",
+           "enum": [
+            "staged",
+            "applied",
+            "rejected",
+            "rolled_back"
+           ]
+          },
+          "rows": {
+           "type": "integer"
+          },
+          "errors": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "row",
+             "message"
+            ],
+            "properties": {
+             "row": {
+              "type": "integer"
+             },
+             "message": {
+              "type": "string"
+             }
+            }
+           }
+          },
+          "createdAt": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": "string"
+          },
+          "decidedAt": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "sample": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "sku",
+             "name"
+            ],
+            "properties": {
+             "sku": {
+              "type": "string"
+             },
+             "name": {
+              "type": "string"
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "owner"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid"
+      }
+     }
+    ]
+   }
+  },
+  "/v1/admin/products/imports/{id}/reject": {
+   "post": {
+    "operationId": "aImportReject",
+    "summary": "Discard a staged import.",
+    "tags": [
+     "admin"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "id",
+          "status",
+          "rows",
+          "errors",
+          "createdAt",
+          "decidedAt",
+          "sample"
+         ],
+         "properties": {
+          "id": {
+           "description": "Opaque id (UUID).",
+           "type": "string"
+          },
+          "status": {
+           "type": "string",
+           "enum": [
+            "staged",
+            "applied",
+            "rejected",
+            "rolled_back"
+           ]
+          },
+          "rows": {
+           "type": "integer"
+          },
+          "errors": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "row",
+             "message"
+            ],
+            "properties": {
+             "row": {
+              "type": "integer"
+             },
+             "message": {
+              "type": "string"
+             }
+            }
+           }
+          },
+          "createdAt": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": "string"
+          },
+          "decidedAt": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "sample": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "sku",
+             "name"
+            ],
+            "properties": {
+             "sku": {
+              "type": "string"
+             },
+             "name": {
+              "type": "string"
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "owner"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   }
+  },
+  "/v1/admin/products/imports/{id}/rollback": {
+   "post": {
+    "operationId": "aImportRollback",
+    "summary": "Undo an applied import. Products it created are switched off.",
+    "tags": [
+     "admin"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "id",
+          "status",
+          "rows",
+          "errors",
+          "createdAt",
+          "decidedAt",
+          "sample"
+         ],
+         "properties": {
+          "id": {
+           "description": "Opaque id (UUID).",
+           "type": "string"
+          },
+          "status": {
+           "type": "string",
+           "enum": [
+            "staged",
+            "applied",
+            "rejected",
+            "rolled_back"
+           ]
+          },
+          "rows": {
+           "type": "integer"
+          },
+          "errors": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "row",
+             "message"
+            ],
+            "properties": {
+             "row": {
+              "type": "integer"
+             },
+             "message": {
+              "type": "string"
+             }
+            }
+           }
+          },
+          "createdAt": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": "string"
+          },
+          "decidedAt": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "sample": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "sku",
+             "name"
+            ],
+            "properties": {
+             "sku": {
+              "type": "string"
+             },
+             "name": {
+              "type": "string"
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "owner"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid"
+      }
+     }
+    ]
+   }
+  },
+  "/v1/admin/offers/{id}/stock": {
+   "post": {
+    "operationId": "aOfferStock",
+    "summary": "Correct a partner's stock or quarantine damaged units.",
+    "tags": [
+     "admin"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "id",
+          "productId",
+          "sku",
+          "name",
+          "size",
+          "brandId",
+          "partnerId",
+          "partnerName",
+          "onHand",
+          "reserved",
+          "damaged",
+          "netPricePaise",
+          "proposedNetPricePaise",
+          "mrpPaise",
+          "pricePaise",
+          "overridePaise",
+          "sellAtMrp",
+          "marginPaise",
+          "status",
+          "blockedReason",
+          "stockUpdatedAt"
+         ],
+         "properties": {
+          "id": {
+           "description": "Opaque id (UUID).",
+           "type": "string"
+          },
+          "productId": {
+           "description": "Opaque id (UUID).",
+           "type": "string"
+          },
+          "sku": {
+           "type": "string"
+          },
+          "name": {
+           "type": "string"
+          },
+          "size": {
+           "type": "string"
+          },
+          "brandId": {
+           "type": "string"
+          },
+          "partnerId": {
+           "description": "Opaque id (UUID).",
+           "type": "string"
+          },
+          "partnerName": {
+           "type": "string"
+          },
+          "onHand": {
+           "type": "integer"
+          },
+          "reserved": {
+           "type": "integer"
+          },
+          "damaged": {
+           "type": "integer"
+          },
+          "netPricePaise": {
+           "description": "Money in integer paise (₹1 = 100).",
+           "type": "integer"
+          },
+          "proposedNetPricePaise": {
+           "description": "Money in integer paise (₹1 = 100).",
+           "type": [
+            "integer",
+            "null"
+           ]
+          },
+          "mrpPaise": {
+           "description": "Money in integer paise (₹1 = 100).",
+           "type": "integer"
+          },
+          "pricePaise": {
+           "description": "Money in integer paise (₹1 = 100).",
+           "type": [
+            "integer",
+            "null"
+           ]
+          },
+          "overridePaise": {
+           "description": "Money in integer paise (₹1 = 100).",
+           "type": [
+            "integer",
+            "null"
+           ]
+          },
+          "sellAtMrp": {
+           "type": "boolean"
+          },
+          "marginPaise": {
+           "description": "Money in integer paise (₹1 = 100).",
+           "type": [
+            "integer",
+            "null"
+           ]
+          },
+          "status": {
+           "type": "string",
+           "enum": [
+            "pending_approval",
+            "active",
+            "paused",
+            "rejected"
+           ]
+          },
+          "blockedReason": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "stockUpdatedAt": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": "string"
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "owner",
+     "ops"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "onHand": {
+          "minimum": 0,
+          "maximum": 100000,
+          "type": "integer"
+         },
+         "damaged": {
+          "minimum": 0,
+          "maximum": 100000,
+          "type": "integer"
+         },
+         "reason": {
+          "minLength": 3,
+          "maxLength": 500,
+          "type": "string"
+         }
+        },
+        "required": [
+         "reason"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/admin/offers/{id}/reconfirm": {
+   "post": {
+    "operationId": "aOfferReconfirm",
+    "summary": "Ask the partner to confirm a stock count.",
+    "tags": [
+     "admin"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "ok"
+         ],
+         "properties": {
+          "ok": {
+           "type": "boolean"
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "owner",
+     "ops"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "note": {
+          "minLength": 0,
+          "maxLength": 300,
+          "type": "string"
+         }
+        },
+        "additionalProperties": false
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/admin/orders/{id}/parts/{partId}/confirm-stock": {
+   "post": {
+    "operationId": "aConfirmStock",
+    "summary": "Record the partner's answer to a stock check, taken by phone.",
+    "tags": [
+     "admin"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "id",
+          "number",
+          "createdAt",
+          "status",
+          "paymentStatus",
+          "service",
+          "date",
+          "slot",
+          "customer",
+          "bill",
+          "netPaise",
+          "commissionPaise",
+          "attention",
+          "parts",
+          "events"
+         ],
+         "properties": {
+          "id": {
+           "description": "Opaque id (UUID).",
+           "type": "string"
+          },
+          "number": {
+           "type": "string"
+          },
+          "createdAt": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": "string"
+          },
+          "status": {
+           "type": "string",
+           "enum": [
+            "awaiting_confirmation",
+            "awaiting_payment",
+            "confirmed",
+            "in_progress",
+            "ready",
+            "out_for_delivery",
+            "fulfilled",
+            "completed",
+            "cancelled",
+            "expired"
+           ]
+          },
+          "paymentStatus": {
+           "type": "string",
+           "enum": [
+            "none",
+            "pending",
+            "paid",
+            "failed",
+            "refund_pending",
+            "part_refunded",
+            "refunded"
+           ]
+          },
+          "service": {
+           "type": "string",
+           "enum": [
+            "partner",
+            "pickup",
+            "delivery"
+           ]
+          },
+          "date": {
+           "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+           "description": "Calendar day in India time, YYYY-MM-DD.",
+           "type": "string"
+          },
+          "slot": {
+           "type": "string"
+          },
+          "customer": {
+           "additionalProperties": false,
+           "type": "object",
+           "required": [
+            "id",
+            "name",
+            "phone"
+           ],
+           "properties": {
+            "id": {
+             "description": "Opaque id (UUID).",
+             "type": "string"
+            },
+            "name": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "phone": {
+             "type": "string"
+            }
+           }
+          },
+          "bill": {
+           "additionalProperties": false,
+           "type": "object",
+           "required": [
+            "itemsPaise",
+            "mrpPaise",
+            "discountPaise",
+            "fittingPaise",
+            "fittingFree",
+            "extrasPaise",
+            "serviceFeePaise",
+            "totalPaise"
+           ],
+           "properties": {
+            "itemsPaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": "integer"
+            },
+            "mrpPaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": "integer"
+            },
+            "discountPaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": "integer"
+            },
+            "fittingPaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": "integer"
+            },
+            "fittingFree": {
+             "type": "boolean"
+            },
+            "extrasPaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": "integer"
+            },
+            "serviceFeePaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": "integer"
+            },
+            "totalPaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": "integer"
+            },
+            "couponPaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": "integer"
+            }
+           }
+          },
+          "netPaise": {
+           "description": "Money in integer paise (₹1 = 100).",
+           "type": "integer"
+          },
+          "commissionPaise": {
+           "description": "Money in integer paise (₹1 = 100).",
+           "type": "integer"
+          },
+          "attention": {
+           "type": "boolean"
+          },
+          "parts": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "id",
+             "status",
+             "partnerId",
+             "partnerName",
+             "netPaise",
+             "rejectReason",
+             "held",
+             "lines"
+            ],
+            "properties": {
+             "id": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
+             "status": {
+              "type": "string",
+              "enum": [
+               "awaiting_confirmation",
+               "reserved",
+               "placed",
+               "accepted",
+               "ready",
+               "in_transit",
+               "fulfilled",
+               "completed",
+               "rejected",
+               "cancelled"
+              ]
+             },
+             "partnerId": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
+             "partnerName": {
+              "type": "string"
+             },
+             "netPaise": {
+              "description": "Money in integer paise (₹1 = 100).",
+              "type": "integer"
+             },
+             "rejectReason": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "held": {
+              "type": "boolean"
+             },
+             "lines": {
+              "type": "array",
+              "items": {
+               "additionalProperties": false,
+               "type": "object",
+               "required": [
+                "id",
+                "productId",
+                "name",
+                "brandName",
+                "size",
+                "qty",
+                "unitPricePaise",
+                "mrpPaise",
+                "warrantyMonths"
+               ],
+               "properties": {
+                "id": {
+                 "description": "Opaque id (UUID).",
+                 "type": "string"
+                },
+                "productId": {
+                 "description": "Opaque id (UUID).",
+                 "type": "string"
+                },
+                "name": {
+                 "type": "string"
+                },
+                "brandName": {
+                 "type": "string"
+                },
+                "size": {
+                 "type": "string"
+                },
+                "qty": {
+                 "type": "integer"
+                },
+                "unitPricePaise": {
+                 "description": "Money in integer paise (₹1 = 100).",
+                 "type": "integer"
+                },
+                "mrpPaise": {
+                 "description": "Money in integer paise (₹1 = 100).",
+                 "type": "integer"
+                },
+                "warrantyMonths": {
+                 "type": "integer"
+                }
+               }
+              }
+             }
+            }
+           }
+          },
+          "events": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "at",
+             "code",
+             "message",
+             "actor"
+            ],
+            "properties": {
+             "at": {
+              "description": "ISO 8601 timestamp, UTC.",
+              "type": "string"
+             },
+             "code": {
+              "type": "string"
+             },
+             "message": {
+              "type": "string"
+             },
+             "actor": {
+              "type": [
+               "string",
+               "null"
+              ]
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "owner",
+     "ops"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "partId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "available": {
+          "type": "boolean"
+         },
+         "reason": {
+          "minLength": 3,
+          "maxLength": 500,
+          "type": "string"
+         }
+        },
+        "required": [
+         "available"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/admin/orders/{id}/modify/preview": {
+   "post": {
+    "operationId": "aModifyPreview",
+    "summary": "Change an order for a customer: see the new total.",
+    "tags": [
+     "admin"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "modificationId",
+          "oldTotalPaise",
+          "newTotalPaise",
+          "differencePaise",
+          "sizeChanged",
+          "message",
+          "expiresAt"
+         ],
+         "properties": {
+          "modificationId": {
+           "description": "Opaque id (UUID).",
+           "type": "string"
+          },
+          "oldTotalPaise": {
+           "description": "Money in integer paise (₹1 = 100).",
+           "type": "integer"
+          },
+          "newTotalPaise": {
+           "description": "Money in integer paise (₹1 = 100).",
+           "type": "integer"
+          },
+          "differencePaise": {
+           "description": "Money in integer paise (₹1 = 100).",
+           "type": "integer"
+          },
+          "sizeChanged": {
+           "type": "boolean"
+          },
+          "message": {
+           "type": "string"
+          },
+          "expiresAt": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": "string"
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "owner",
+     "ops"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "items": {
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+           "additionalProperties": false,
+           "type": "object",
+           "required": [
+            "productId",
+            "qty"
+           ],
+           "properties": {
+            "productId": {
+             "description": "Opaque id (UUID).",
+             "type": "string"
+            },
+            "qty": {
+             "minimum": 1,
+             "maximum": 50,
+             "type": "integer"
+            }
+           }
+          }
+         },
+         "service": {
+          "type": "string",
+          "enum": [
+           "partner",
+           "pickup",
+           "delivery"
+          ]
+         },
+         "date": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Calendar day in India time, YYYY-MM-DD.",
+          "type": "string"
+         },
+         "slot": {
+          "minLength": 2,
+          "maxLength": 12,
+          "type": "string"
+         },
+         "addressId": {
+          "description": "Opaque id (UUID).",
+          "type": "string"
+         },
+         "extras": {
+          "maxItems": 10,
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         }
+        },
+        "additionalProperties": false
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/admin/orders/{id}/modify/{modificationId}/confirm": {
+   "post": {
+    "operationId": "aModifyConfirm",
+    "summary": "Apply the previewed change. Extra money is paid by the customer in their app.",
+    "tags": [
+     "admin"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "applied",
+          "duePaise",
+          "order"
+         ],
+         "properties": {
+          "applied": {
+           "type": "boolean"
+          },
+          "duePaise": {
+           "description": "Money in integer paise (₹1 = 100).",
+           "type": "integer"
+          },
+          "order": {
+           "additionalProperties": false,
+           "type": "object",
+           "required": [
+            "id",
+            "number",
+            "createdAt",
+            "status",
+            "paymentStatus",
+            "service",
+            "date",
+            "slot",
+            "customer",
+            "bill",
+            "netPaise",
+            "commissionPaise",
+            "attention",
+            "parts",
+            "events"
+           ],
+           "properties": {
+            "id": {
+             "description": "Opaque id (UUID).",
+             "type": "string"
+            },
+            "number": {
+             "type": "string"
+            },
+            "createdAt": {
+             "description": "ISO 8601 timestamp, UTC.",
+             "type": "string"
+            },
+            "status": {
+             "type": "string",
+             "enum": [
+              "awaiting_confirmation",
+              "awaiting_payment",
+              "confirmed",
+              "in_progress",
+              "ready",
+              "out_for_delivery",
+              "fulfilled",
+              "completed",
+              "cancelled",
+              "expired"
+             ]
+            },
+            "paymentStatus": {
+             "type": "string",
+             "enum": [
+              "none",
+              "pending",
+              "paid",
+              "failed",
+              "refund_pending",
+              "part_refunded",
+              "refunded"
+             ]
+            },
+            "service": {
+             "type": "string",
+             "enum": [
+              "partner",
+              "pickup",
+              "delivery"
+             ]
+            },
+            "date": {
+             "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+             "description": "Calendar day in India time, YYYY-MM-DD.",
+             "type": "string"
+            },
+            "slot": {
+             "type": "string"
+            },
+            "customer": {
+             "additionalProperties": false,
+             "type": "object",
+             "required": [
+              "id",
+              "name",
+              "phone"
+             ],
+             "properties": {
+              "id": {
+               "description": "Opaque id (UUID).",
+               "type": "string"
+              },
+              "name": {
+               "type": [
+                "string",
+                "null"
+               ]
+              },
+              "phone": {
+               "type": "string"
+              }
+             }
+            },
+            "bill": {
+             "additionalProperties": false,
+             "type": "object",
+             "required": [
+              "itemsPaise",
+              "mrpPaise",
+              "discountPaise",
+              "fittingPaise",
+              "fittingFree",
+              "extrasPaise",
+              "serviceFeePaise",
+              "totalPaise"
+             ],
+             "properties": {
+              "itemsPaise": {
+               "description": "Money in integer paise (₹1 = 100).",
+               "type": "integer"
+              },
+              "mrpPaise": {
+               "description": "Money in integer paise (₹1 = 100).",
+               "type": "integer"
+              },
+              "discountPaise": {
+               "description": "Money in integer paise (₹1 = 100).",
+               "type": "integer"
+              },
+              "fittingPaise": {
+               "description": "Money in integer paise (₹1 = 100).",
+               "type": "integer"
+              },
+              "fittingFree": {
+               "type": "boolean"
+              },
+              "extrasPaise": {
+               "description": "Money in integer paise (₹1 = 100).",
+               "type": "integer"
+              },
+              "serviceFeePaise": {
+               "description": "Money in integer paise (₹1 = 100).",
+               "type": "integer"
+              },
+              "totalPaise": {
+               "description": "Money in integer paise (₹1 = 100).",
+               "type": "integer"
+              },
+              "couponPaise": {
+               "description": "Money in integer paise (₹1 = 100).",
+               "type": "integer"
+              }
+             }
+            },
+            "netPaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": "integer"
+            },
+            "commissionPaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": "integer"
+            },
+            "attention": {
+             "type": "boolean"
+            },
+            "parts": {
+             "type": "array",
+             "items": {
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+               "id",
+               "status",
+               "partnerId",
+               "partnerName",
+               "netPaise",
+               "rejectReason",
+               "held",
+               "lines"
+              ],
+              "properties": {
+               "id": {
+                "description": "Opaque id (UUID).",
+                "type": "string"
+               },
+               "status": {
+                "type": "string",
+                "enum": [
+                 "awaiting_confirmation",
+                 "reserved",
+                 "placed",
+                 "accepted",
+                 "ready",
+                 "in_transit",
+                 "fulfilled",
+                 "completed",
+                 "rejected",
+                 "cancelled"
+                ]
+               },
+               "partnerId": {
+                "description": "Opaque id (UUID).",
+                "type": "string"
+               },
+               "partnerName": {
+                "type": "string"
+               },
+               "netPaise": {
+                "description": "Money in integer paise (₹1 = 100).",
+                "type": "integer"
+               },
+               "rejectReason": {
+                "type": [
+                 "string",
+                 "null"
+                ]
+               },
+               "held": {
+                "type": "boolean"
+               },
+               "lines": {
+                "type": "array",
+                "items": {
+                 "additionalProperties": false,
+                 "type": "object",
+                 "required": [
+                  "id",
+                  "productId",
+                  "name",
+                  "brandName",
+                  "size",
+                  "qty",
+                  "unitPricePaise",
+                  "mrpPaise",
+                  "warrantyMonths"
+                 ],
+                 "properties": {
+                  "id": {
+                   "description": "Opaque id (UUID).",
+                   "type": "string"
+                  },
+                  "productId": {
+                   "description": "Opaque id (UUID).",
+                   "type": "string"
+                  },
+                  "name": {
+                   "type": "string"
+                  },
+                  "brandName": {
+                   "type": "string"
+                  },
+                  "size": {
+                   "type": "string"
+                  },
+                  "qty": {
+                   "type": "integer"
+                  },
+                  "unitPricePaise": {
+                   "description": "Money in integer paise (₹1 = 100).",
+                   "type": "integer"
+                  },
+                  "mrpPaise": {
+                   "description": "Money in integer paise (₹1 = 100).",
+                   "type": "integer"
+                  },
+                  "warrantyMonths": {
+                   "type": "integer"
+                  }
+                 }
+                }
+               }
+              }
+             }
+            },
+            "events": {
+             "type": "array",
+             "items": {
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+               "at",
+               "code",
+               "message",
+               "actor"
+              ],
+              "properties": {
+               "at": {
+                "description": "ISO 8601 timestamp, UTC.",
+                "type": "string"
+               },
+               "code": {
+                "type": "string"
+               },
+               "message": {
+                "type": "string"
+               },
+               "actor": {
+                "type": [
+                 "string",
+                 "null"
+                ]
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "owner",
+     "ops"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "modificationId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "reason": {
+          "minLength": 3,
+          "maxLength": 500,
+          "type": "string"
+         }
+        },
+        "required": [
+         "reason"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/admin/orders/{id}/location": {
+   "put": {
+    "operationId": "aOrderLocation",
+    "summary": "Save the location a customer shared.",
+    "tags": [
+     "admin"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "id",
+          "number",
+          "createdAt",
+          "status",
+          "paymentStatus",
+          "service",
+          "date",
+          "slot",
+          "customer",
+          "bill",
+          "netPaise",
+          "commissionPaise",
+          "attention",
+          "parts",
+          "events"
+         ],
+         "properties": {
+          "id": {
+           "description": "Opaque id (UUID).",
+           "type": "string"
+          },
+          "number": {
+           "type": "string"
+          },
+          "createdAt": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": "string"
+          },
+          "status": {
+           "type": "string",
+           "enum": [
+            "awaiting_confirmation",
+            "awaiting_payment",
+            "confirmed",
+            "in_progress",
+            "ready",
+            "out_for_delivery",
+            "fulfilled",
+            "completed",
+            "cancelled",
+            "expired"
+           ]
+          },
+          "paymentStatus": {
+           "type": "string",
+           "enum": [
+            "none",
+            "pending",
+            "paid",
+            "failed",
+            "refund_pending",
+            "part_refunded",
+            "refunded"
+           ]
+          },
+          "service": {
+           "type": "string",
+           "enum": [
+            "partner",
+            "pickup",
+            "delivery"
+           ]
+          },
+          "date": {
+           "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+           "description": "Calendar day in India time, YYYY-MM-DD.",
+           "type": "string"
+          },
+          "slot": {
+           "type": "string"
+          },
+          "customer": {
+           "additionalProperties": false,
+           "type": "object",
+           "required": [
+            "id",
+            "name",
+            "phone"
+           ],
+           "properties": {
+            "id": {
+             "description": "Opaque id (UUID).",
+             "type": "string"
+            },
+            "name": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "phone": {
+             "type": "string"
+            }
+           }
+          },
+          "bill": {
+           "additionalProperties": false,
+           "type": "object",
+           "required": [
+            "itemsPaise",
+            "mrpPaise",
+            "discountPaise",
+            "fittingPaise",
+            "fittingFree",
+            "extrasPaise",
+            "serviceFeePaise",
+            "totalPaise"
+           ],
+           "properties": {
+            "itemsPaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": "integer"
+            },
+            "mrpPaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": "integer"
+            },
+            "discountPaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": "integer"
+            },
+            "fittingPaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": "integer"
+            },
+            "fittingFree": {
+             "type": "boolean"
+            },
+            "extrasPaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": "integer"
+            },
+            "serviceFeePaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": "integer"
+            },
+            "totalPaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": "integer"
+            },
+            "couponPaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": "integer"
+            }
+           }
+          },
+          "netPaise": {
+           "description": "Money in integer paise (₹1 = 100).",
+           "type": "integer"
+          },
+          "commissionPaise": {
+           "description": "Money in integer paise (₹1 = 100).",
+           "type": "integer"
+          },
+          "attention": {
+           "type": "boolean"
+          },
+          "parts": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "id",
+             "status",
+             "partnerId",
+             "partnerName",
+             "netPaise",
+             "rejectReason",
+             "held",
+             "lines"
+            ],
+            "properties": {
+             "id": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
+             "status": {
+              "type": "string",
+              "enum": [
+               "awaiting_confirmation",
+               "reserved",
+               "placed",
+               "accepted",
+               "ready",
+               "in_transit",
+               "fulfilled",
+               "completed",
+               "rejected",
+               "cancelled"
+              ]
+             },
+             "partnerId": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
+             "partnerName": {
+              "type": "string"
+             },
+             "netPaise": {
+              "description": "Money in integer paise (₹1 = 100).",
+              "type": "integer"
+             },
+             "rejectReason": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "held": {
+              "type": "boolean"
+             },
+             "lines": {
+              "type": "array",
+              "items": {
+               "additionalProperties": false,
+               "type": "object",
+               "required": [
+                "id",
+                "productId",
+                "name",
+                "brandName",
+                "size",
+                "qty",
+                "unitPricePaise",
+                "mrpPaise",
+                "warrantyMonths"
+               ],
+               "properties": {
+                "id": {
+                 "description": "Opaque id (UUID).",
+                 "type": "string"
+                },
+                "productId": {
+                 "description": "Opaque id (UUID).",
+                 "type": "string"
+                },
+                "name": {
+                 "type": "string"
+                },
+                "brandName": {
+                 "type": "string"
+                },
+                "size": {
+                 "type": "string"
+                },
+                "qty": {
+                 "type": "integer"
+                },
+                "unitPricePaise": {
+                 "description": "Money in integer paise (₹1 = 100).",
+                 "type": "integer"
+                },
+                "mrpPaise": {
+                 "description": "Money in integer paise (₹1 = 100).",
+                 "type": "integer"
+                },
+                "warrantyMonths": {
+                 "type": "integer"
+                }
+               }
+              }
+             }
+            }
+           }
+          },
+          "events": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "at",
+             "code",
+             "message",
+             "actor"
+            ],
+            "properties": {
+             "at": {
+              "description": "ISO 8601 timestamp, UTC.",
+              "type": "string"
+             },
+             "code": {
+              "type": "string"
+             },
+             "message": {
+              "type": "string"
+             },
+             "actor": {
+              "type": [
+               "string",
+               "null"
+              ]
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "owner",
+     "ops"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "lat": {
+          "minimum": -90,
+          "maximum": 90,
+          "type": "number"
+         },
+         "lng": {
+          "minimum": -180,
+          "maximum": 180,
+          "type": "number"
+         },
+         "note": {
+          "minLength": 0,
+          "maxLength": 200,
+          "type": "string"
+         }
+        },
+        "required": [
+         "lat",
+         "lng"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/admin/orders/{id}/notes": {
+   "post": {
+    "operationId": "aOrderNote",
+    "summary": "Internal note on an order. The customer never sees it.",
+    "tags": [
+     "admin"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "id",
+          "number",
+          "createdAt",
+          "status",
+          "paymentStatus",
+          "service",
+          "date",
+          "slot",
+          "customer",
+          "bill",
+          "netPaise",
+          "commissionPaise",
+          "attention",
+          "parts",
+          "events"
+         ],
+         "properties": {
+          "id": {
+           "description": "Opaque id (UUID).",
+           "type": "string"
+          },
+          "number": {
+           "type": "string"
+          },
+          "createdAt": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": "string"
+          },
+          "status": {
+           "type": "string",
+           "enum": [
+            "awaiting_confirmation",
+            "awaiting_payment",
+            "confirmed",
+            "in_progress",
+            "ready",
+            "out_for_delivery",
+            "fulfilled",
+            "completed",
+            "cancelled",
+            "expired"
+           ]
+          },
+          "paymentStatus": {
+           "type": "string",
+           "enum": [
+            "none",
+            "pending",
+            "paid",
+            "failed",
+            "refund_pending",
+            "part_refunded",
+            "refunded"
+           ]
+          },
+          "service": {
+           "type": "string",
+           "enum": [
+            "partner",
+            "pickup",
+            "delivery"
+           ]
+          },
+          "date": {
+           "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+           "description": "Calendar day in India time, YYYY-MM-DD.",
+           "type": "string"
+          },
+          "slot": {
+           "type": "string"
+          },
+          "customer": {
+           "additionalProperties": false,
+           "type": "object",
+           "required": [
+            "id",
+            "name",
+            "phone"
+           ],
+           "properties": {
+            "id": {
+             "description": "Opaque id (UUID).",
+             "type": "string"
+            },
+            "name": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "phone": {
+             "type": "string"
+            }
+           }
+          },
+          "bill": {
+           "additionalProperties": false,
+           "type": "object",
+           "required": [
+            "itemsPaise",
+            "mrpPaise",
+            "discountPaise",
+            "fittingPaise",
+            "fittingFree",
+            "extrasPaise",
+            "serviceFeePaise",
+            "totalPaise"
+           ],
+           "properties": {
+            "itemsPaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": "integer"
+            },
+            "mrpPaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": "integer"
+            },
+            "discountPaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": "integer"
+            },
+            "fittingPaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": "integer"
+            },
+            "fittingFree": {
+             "type": "boolean"
+            },
+            "extrasPaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": "integer"
+            },
+            "serviceFeePaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": "integer"
+            },
+            "totalPaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": "integer"
+            },
+            "couponPaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": "integer"
+            }
+           }
+          },
+          "netPaise": {
+           "description": "Money in integer paise (₹1 = 100).",
+           "type": "integer"
+          },
+          "commissionPaise": {
+           "description": "Money in integer paise (₹1 = 100).",
+           "type": "integer"
+          },
+          "attention": {
+           "type": "boolean"
+          },
+          "parts": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "id",
+             "status",
+             "partnerId",
+             "partnerName",
+             "netPaise",
+             "rejectReason",
+             "held",
+             "lines"
+            ],
+            "properties": {
+             "id": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
+             "status": {
+              "type": "string",
+              "enum": [
+               "awaiting_confirmation",
+               "reserved",
+               "placed",
+               "accepted",
+               "ready",
+               "in_transit",
+               "fulfilled",
+               "completed",
+               "rejected",
+               "cancelled"
+              ]
+             },
+             "partnerId": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
+             "partnerName": {
+              "type": "string"
+             },
+             "netPaise": {
+              "description": "Money in integer paise (₹1 = 100).",
+              "type": "integer"
+             },
+             "rejectReason": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "held": {
+              "type": "boolean"
+             },
+             "lines": {
+              "type": "array",
+              "items": {
+               "additionalProperties": false,
+               "type": "object",
+               "required": [
+                "id",
+                "productId",
+                "name",
+                "brandName",
+                "size",
+                "qty",
+                "unitPricePaise",
+                "mrpPaise",
+                "warrantyMonths"
+               ],
+               "properties": {
+                "id": {
+                 "description": "Opaque id (UUID).",
+                 "type": "string"
+                },
+                "productId": {
+                 "description": "Opaque id (UUID).",
+                 "type": "string"
+                },
+                "name": {
+                 "type": "string"
+                },
+                "brandName": {
+                 "type": "string"
+                },
+                "size": {
+                 "type": "string"
+                },
+                "qty": {
+                 "type": "integer"
+                },
+                "unitPricePaise": {
+                 "description": "Money in integer paise (₹1 = 100).",
+                 "type": "integer"
+                },
+                "mrpPaise": {
+                 "description": "Money in integer paise (₹1 = 100).",
+                 "type": "integer"
+                },
+                "warrantyMonths": {
+                 "type": "integer"
+                }
+               }
+              }
+             }
+            }
+           }
+          },
+          "events": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "at",
+             "code",
+             "message",
+             "actor"
+            ],
+            "properties": {
+             "at": {
+              "description": "ISO 8601 timestamp, UTC.",
+              "type": "string"
+             },
+             "code": {
+              "type": "string"
+             },
+             "message": {
+              "type": "string"
+             },
+             "actor": {
+              "type": [
+               "string",
+               "null"
+              ]
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "owner",
+     "ops"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "note": {
+          "minLength": 1,
+          "maxLength": 1000,
+          "type": "string"
+         }
+        },
+        "required": [
+         "note"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/admin/orders/{id}/parts/{partId}/release": {
+   "post": {
+    "operationId": "aPartRelease",
+    "summary": "Send a held part to its partner.",
+    "tags": [
+     "admin"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "id",
+          "number",
+          "createdAt",
+          "status",
+          "paymentStatus",
+          "service",
+          "date",
+          "slot",
+          "customer",
+          "bill",
+          "netPaise",
+          "commissionPaise",
+          "attention",
+          "parts",
+          "events"
+         ],
+         "properties": {
+          "id": {
+           "description": "Opaque id (UUID).",
+           "type": "string"
+          },
+          "number": {
+           "type": "string"
+          },
+          "createdAt": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": "string"
+          },
+          "status": {
+           "type": "string",
+           "enum": [
+            "awaiting_confirmation",
+            "awaiting_payment",
+            "confirmed",
+            "in_progress",
+            "ready",
+            "out_for_delivery",
+            "fulfilled",
+            "completed",
+            "cancelled",
+            "expired"
+           ]
+          },
+          "paymentStatus": {
+           "type": "string",
+           "enum": [
+            "none",
+            "pending",
+            "paid",
+            "failed",
+            "refund_pending",
+            "part_refunded",
+            "refunded"
+           ]
+          },
+          "service": {
+           "type": "string",
+           "enum": [
+            "partner",
+            "pickup",
+            "delivery"
+           ]
+          },
+          "date": {
+           "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+           "description": "Calendar day in India time, YYYY-MM-DD.",
+           "type": "string"
+          },
+          "slot": {
+           "type": "string"
+          },
+          "customer": {
+           "additionalProperties": false,
+           "type": "object",
+           "required": [
+            "id",
+            "name",
+            "phone"
+           ],
+           "properties": {
+            "id": {
+             "description": "Opaque id (UUID).",
+             "type": "string"
+            },
+            "name": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "phone": {
+             "type": "string"
+            }
+           }
+          },
+          "bill": {
+           "additionalProperties": false,
+           "type": "object",
+           "required": [
+            "itemsPaise",
+            "mrpPaise",
+            "discountPaise",
+            "fittingPaise",
+            "fittingFree",
+            "extrasPaise",
+            "serviceFeePaise",
+            "totalPaise"
+           ],
+           "properties": {
+            "itemsPaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": "integer"
+            },
+            "mrpPaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": "integer"
+            },
+            "discountPaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": "integer"
+            },
+            "fittingPaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": "integer"
+            },
+            "fittingFree": {
+             "type": "boolean"
+            },
+            "extrasPaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": "integer"
+            },
+            "serviceFeePaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": "integer"
+            },
+            "totalPaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": "integer"
+            },
+            "couponPaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": "integer"
+            }
+           }
+          },
+          "netPaise": {
+           "description": "Money in integer paise (₹1 = 100).",
+           "type": "integer"
+          },
+          "commissionPaise": {
+           "description": "Money in integer paise (₹1 = 100).",
+           "type": "integer"
+          },
+          "attention": {
+           "type": "boolean"
+          },
+          "parts": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "id",
+             "status",
+             "partnerId",
+             "partnerName",
+             "netPaise",
+             "rejectReason",
+             "held",
+             "lines"
+            ],
+            "properties": {
+             "id": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
+             "status": {
+              "type": "string",
+              "enum": [
+               "awaiting_confirmation",
+               "reserved",
+               "placed",
+               "accepted",
+               "ready",
+               "in_transit",
+               "fulfilled",
+               "completed",
+               "rejected",
+               "cancelled"
+              ]
+             },
+             "partnerId": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
+             "partnerName": {
+              "type": "string"
+             },
+             "netPaise": {
+              "description": "Money in integer paise (₹1 = 100).",
+              "type": "integer"
+             },
+             "rejectReason": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "held": {
+              "type": "boolean"
+             },
+             "lines": {
+              "type": "array",
+              "items": {
+               "additionalProperties": false,
+               "type": "object",
+               "required": [
+                "id",
+                "productId",
+                "name",
+                "brandName",
+                "size",
+                "qty",
+                "unitPricePaise",
+                "mrpPaise",
+                "warrantyMonths"
+               ],
+               "properties": {
+                "id": {
+                 "description": "Opaque id (UUID).",
+                 "type": "string"
+                },
+                "productId": {
+                 "description": "Opaque id (UUID).",
+                 "type": "string"
+                },
+                "name": {
+                 "type": "string"
+                },
+                "brandName": {
+                 "type": "string"
+                },
+                "size": {
+                 "type": "string"
+                },
+                "qty": {
+                 "type": "integer"
+                },
+                "unitPricePaise": {
+                 "description": "Money in integer paise (₹1 = 100).",
+                 "type": "integer"
+                },
+                "mrpPaise": {
+                 "description": "Money in integer paise (₹1 = 100).",
+                 "type": "integer"
+                },
+                "warrantyMonths": {
+                 "type": "integer"
+                }
+               }
+              }
+             }
+            }
+           }
+          },
+          "events": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "at",
+             "code",
+             "message",
+             "actor"
+            ],
+            "properties": {
+             "at": {
+              "description": "ISO 8601 timestamp, UTC.",
+              "type": "string"
+             },
+             "code": {
+              "type": "string"
+             },
+             "message": {
+              "type": "string"
+             },
+             "actor": {
+              "type": [
+               "string",
+               "null"
+              ]
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "owner",
+     "ops"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "partId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid"
+      }
+     }
+    ]
+   }
+  },
+  "/v1/admin/assignments/{id}/pause": {
+   "post": {
+    "operationId": "aAssignmentPause",
+    "summary": "Pause or resume automatic routing of a brand in a city.",
+    "tags": [
+     "admin"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "id",
+          "brandId",
+          "city",
+          "partnerId",
+          "partnerName",
+          "locked",
+          "paused",
+          "from",
+          "to"
+         ],
+         "properties": {
+          "id": {
+           "description": "Opaque id (UUID).",
+           "type": "string"
+          },
+          "brandId": {
+           "type": "string"
+          },
+          "city": {
+           "type": "string"
+          },
+          "partnerId": {
+           "description": "Opaque id (UUID).",
+           "type": "string"
+          },
+          "partnerName": {
+           "type": "string"
+          },
+          "locked": {
+           "type": "boolean"
+          },
+          "paused": {
+           "type": "boolean"
+          },
+          "from": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": "string"
+          },
+          "to": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": [
+            "string",
+            "null"
+           ]
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "owner",
+     "ops"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "paused": {
+          "type": "boolean"
+         },
+         "reason": {
+          "minLength": 3,
+          "maxLength": 500,
+          "type": "string"
+         }
+        },
+        "required": [
+         "paused"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/admin/price-rules/{id}/decide": {
+   "post": {
+    "operationId": "aRuleDecide",
+    "summary": "Approve or reject a proposed rule.",
+    "tags": [
+     "admin"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "repriced"
+         ],
+         "properties": {
+          "repriced": {
+           "type": "integer"
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "owner"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "approve": {
+          "type": "boolean"
+         },
+         "reason": {
+          "minLength": 3,
+          "maxLength": 500,
+          "type": "string"
+         }
+        },
+        "required": [
+         "approve"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/admin/refunds/{id}/retry": {
+   "post": {
+    "operationId": "aRefundRetry",
+    "summary": "Send an unfinished refund to the provider again.",
+    "tags": [
+     "admin"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "ok"
+         ],
+         "properties": {
+          "ok": {
+           "type": "boolean"
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "owner",
+     "accounts"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid"
+      }
+     }
+    ]
+   }
+  },
+  "/v1/admin/finance/adjustments": {
+   "post": {
+    "operationId": "aAdjustment",
+    "summary": "Correct the books with a balanced entry.",
+    "tags": [
+     "admin"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "ok"
+         ],
+         "properties": {
+          "ok": {
+           "type": "boolean"
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "owner"
+    ],
+    "parameters": [
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "orderId": {
+          "description": "Opaque id (UUID).",
+          "type": "string"
+         },
+         "debitAccount": {
+          "type": "string",
+          "enum": [
+           "supplier_payable",
+           "platform_commission",
+           "delivery_income",
+           "service_income",
+           "marketing_expense",
+           "refund_expense",
+           "gateway_clearing",
+           "customer_balance"
+          ]
+         },
+         "creditAccount": {
+          "type": "string",
+          "enum": [
+           "supplier_payable",
+           "platform_commission",
+           "delivery_income",
+           "service_income",
+           "marketing_expense",
+           "refund_expense",
+           "gateway_clearing",
+           "customer_balance"
+          ]
+         },
+         "partnerId": {
+          "description": "Opaque id (UUID).",
+          "type": "string"
+         },
+         "amountPaise": {
+          "type": "integer",
+          "minimum": 1
+         },
+         "reason": {
+          "minLength": 3,
+          "maxLength": 500,
+          "type": "string"
+         }
+        },
+        "required": [
+         "orderId",
+         "debitAccount",
+         "creditAccount",
+         "amountPaise",
+         "reason"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/admin/coupons": {
+   "get": {
+    "operationId": "aCoupons",
+    "summary": "Discount codes.",
+    "tags": [
+     "admin"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "items"
+         ],
+         "properties": {
+          "items": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "code",
+             "kind",
+             "value",
+             "maxDiscountPaise",
+             "minItemsPaise",
+             "brandId",
+             "startsAt",
+             "endsAt",
+             "maxRedemptions",
+             "perCustomer",
+             "used",
+             "campaign",
+             "active"
+            ],
+            "properties": {
+             "code": {
+              "type": "string"
+             },
+             "kind": {
+              "type": "string",
+              "enum": [
+               "percent",
+               "fixed"
+              ]
+             },
+             "value": {
+              "type": "integer"
+             },
+             "maxDiscountPaise": {
+              "description": "Money in integer paise (₹1 = 100).",
+              "type": [
+               "integer",
+               "null"
+              ]
+             },
+             "minItemsPaise": {
+              "description": "Money in integer paise (₹1 = 100).",
+              "type": "integer"
+             },
+             "brandId": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "startsAt": {
+              "description": "ISO 8601 timestamp, UTC.",
+              "type": "string"
+             },
+             "endsAt": {
+              "description": "ISO 8601 timestamp, UTC.",
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "maxRedemptions": {
+              "type": [
+               "integer",
+               "null"
+              ]
+             },
+             "perCustomer": {
+              "type": "integer"
+             },
+             "used": {
+              "type": "integer"
+             },
+             "campaign": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "active": {
+              "type": "boolean"
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "owner",
+     "ops",
+     "accounts"
+    ]
+   },
+   "post": {
+    "operationId": "aCouponAdd",
+    "summary": "Create a code. percent is in basis points; fixed is paise. Paid for by the platform, on tyres only.",
+    "tags": [
+     "admin"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "code",
+          "kind",
+          "value",
+          "maxDiscountPaise",
+          "minItemsPaise",
+          "brandId",
+          "startsAt",
+          "endsAt",
+          "maxRedemptions",
+          "perCustomer",
+          "used",
+          "campaign",
+          "active"
+         ],
+         "properties": {
+          "code": {
+           "type": "string"
+          },
+          "kind": {
+           "type": "string",
+           "enum": [
+            "percent",
+            "fixed"
+           ]
+          },
+          "value": {
+           "type": "integer"
+          },
+          "maxDiscountPaise": {
+           "description": "Money in integer paise (₹1 = 100).",
+           "type": [
+            "integer",
+            "null"
+           ]
+          },
+          "minItemsPaise": {
+           "description": "Money in integer paise (₹1 = 100).",
+           "type": "integer"
+          },
+          "brandId": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "startsAt": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": "string"
+          },
+          "endsAt": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "maxRedemptions": {
+           "type": [
+            "integer",
+            "null"
+           ]
+          },
+          "perCustomer": {
+           "type": "integer"
+          },
+          "used": {
+           "type": "integer"
+          },
+          "campaign": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "active": {
+           "type": "boolean"
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "owner"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "code": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9]{3,30}$"
+         },
+         "kind": {
+          "type": "string",
+          "enum": [
+           "percent",
+           "fixed"
+          ]
+         },
+         "value": {
+          "minimum": 1,
+          "maximum": 100000000,
+          "type": "integer"
+         },
+         "maxDiscountPaise": {
+          "description": "Money in integer paise (₹1 = 100).",
+          "type": "integer"
+         },
+         "minItemsPaise": {
+          "description": "Money in integer paise (₹1 = 100).",
+          "type": "integer"
+         },
+         "brandId": {
+          "type": "string"
+         },
+         "startsAt": {
+          "description": "ISO 8601 timestamp, UTC.",
+          "type": "string"
+         },
+         "endsAt": {
+          "description": "ISO 8601 timestamp, UTC.",
+          "type": "string"
+         },
+         "maxRedemptions": {
+          "minimum": 1,
+          "maximum": 10000000,
+          "type": "integer"
+         },
+         "perCustomer": {
+          "minimum": 1,
+          "maximum": 100,
+          "type": "integer"
+         },
+         "campaign": {
+          "minLength": 0,
+          "maxLength": 80,
+          "type": "string"
+         }
+        },
+        "required": [
+         "code",
+         "kind",
+         "value"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/admin/coupons/{code}": {
+   "delete": {
+    "operationId": "aCouponOff",
+    "summary": "Stop a code. Orders already placed keep their discount.",
+    "tags": [
+     "admin"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "ok"
+         ],
+         "properties": {
+          "ok": {
+           "type": "boolean"
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "owner"
+    ],
+    "parameters": [
+     {
+      "name": "code",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   }
+  },
+  "/v1/admin/exceptions/{id}": {
+   "patch": {
+    "operationId": "aExceptionUpdate",
+    "summary": "Assign, grade or set a due time.",
+    "tags": [
+     "admin"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "ok"
+         ],
+         "properties": {
+          "ok": {
+           "type": "boolean"
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "owner",
+     "ops"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "assigneeId": {
+          "description": "Opaque id (UUID).",
+          "type": "string"
+         },
+         "severity": {
+          "type": "string",
+          "enum": [
+           "low",
+           "medium",
+           "high"
+          ]
+         },
+         "dueAt": {
+          "description": "ISO 8601 timestamp, UTC.",
+          "type": "string"
+         }
+        },
         "additionalProperties": false
        }
       }

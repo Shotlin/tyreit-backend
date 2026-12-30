@@ -9,6 +9,7 @@ import { plusMinutes } from '../lib/time.ts';
 import { provider, sign, type ProviderEvent } from '../providers/payment.ts';
 import { applyModification } from './changes.ts';
 import { planFulfilment, readyByFor } from './fulfilment.ts';
+import { retakeCoupon } from './coupons.ts';
 import { lockOrder, recompute, setPart } from './lifecycle.ts';
 import { allocate, post, requestRefund } from './money.ts';
 import { dueFor } from './orderview.ts';
@@ -61,6 +62,7 @@ async function retake(q: Db, order: any): Promise<boolean> {
       return false;
     }
   }
+  await retakeCoupon(q, order.id);
   if (order.free_fitting) await q.query("UPDATE promo_redemptions SET state = 'held' WHERE order_id = $1 AND NOT EXISTS (SELECT 1 FROM promo_redemptions r WHERE r.user_id = $2 AND r.state <> 'released')", [order.id, order.user_id]);
   await q.query("UPDATE order_parts SET status = 'reserved' WHERE order_id = $1", [order.id]);
   await q.query("UPDATE orders SET status = 'awaiting_payment' WHERE id = $1", [order.id]);
@@ -75,8 +77,12 @@ async function confirmOrder(q: Db, order: any) {
   const readyBy = await readyByFor(q, order.date, order.slot, paidAt);
   for (const p of parts) {
     await setPart(q, p, 'placed', SYSTEM);
-    await q.query('UPDATE order_parts SET accept_by = $2, ready_by = $3 WHERE id = $1', [p.id, plusMinutes(paidAt, p.sla_minutes), readyBy]);
-    await partnerEvent(q, p.partner_id, 'new_order', `New paid order ${order.number}. Accept it.`, { partId: p.id, orderNumber: order.number });
+    // A brand on pause: the order is taken, but a person decides whether this partner gets it.
+    const held = !!(await one(q, `SELECT 1 FROM order_lines l JOIN brand_assignments a ON a.brand_id = l.brand_id AND a.partner_id = l.partner_id AND a.city = $2
+      AND a.to_at IS NULL AND a.paused WHERE l.part_id = $1`, [p.id, order.city]));
+    await q.query('UPDATE order_parts SET accept_by = $2, ready_by = $3, held = $4 WHERE id = $1', [p.id, plusMinutes(paidAt, p.sla_minutes), readyBy, held]);
+    if (held) await raise(q, 'no_partner', 'Routing is paused for this brand. Release the part to the partner, or move it.', order.id, p.id);
+    else await partnerEvent(q, p.partner_id, 'new_order', `New paid order ${order.number}. Accept it.`, { partId: p.id, orderNumber: order.number });
   }
   await q.query('UPDATE orders SET promised_at = $2 WHERE id = $1', [order.id, readyBy]);
   await q.query("UPDATE promo_redemptions SET state = 'used' WHERE order_id = $1 AND state = 'held'", [order.id]);

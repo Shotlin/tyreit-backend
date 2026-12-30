@@ -100,6 +100,14 @@ export async function upload(token: string, purpose = 'proof') {
   return r.json().fileId as string;
 }
 
+/** The seller's invoice, which must be on record before tyres leave. */
+export async function invoice(token: string, partId: string) {
+  const part = await ok('GET', `/v1/partner/orders/${partId}`, { token });
+  if (part.invoiceUploaded) return;
+  const fileId = await upload(token, 'invoice');
+  await ok('POST', `/v1/partner/orders/${partId}/invoice`, { token, body: { fileId, invoiceNumber: `INV-${partId.slice(-10)}`, amountPaise: part.invoiceAmountPaise } });
+}
+
 /** Money per account for one order; positive means the account is owed (credit). */
 export async function ledger(orderId: string): Promise<Record<string, number>> {
   const list = await rows(db, 'SELECT account, sum(credit_paise - debit_paise)::bigint AS n FROM ledger_entries WHERE order_id = $1 GROUP BY account', [orderId]);

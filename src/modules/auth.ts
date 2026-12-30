@@ -61,7 +61,7 @@ export const authHandlers: Handlers = {
     const value = digits(6);
     const requestId = await newChallenge(phone, audience, 'login', null, value);
     // Partner and staff codes are only sent to invited phones; the answer looks the same either way.
-    const invited = audience === 'customer' || (await one(db, "SELECT 1 FROM users WHERE phone = $1 AND audience = $2 AND active AND deleted_at IS NULL AND (audience <> 'staff' OR role = 'driver')", [phone, audience]));
+    const invited = audience === 'customer' || (await one(db, "SELECT 1 FROM users WHERE phone = $1 AND audience = $2 AND active AND deleted_at IS NULL AND (audience <> 'staff' OR role IN ('driver','technician'))", [phone, audience]));
     if (invited) await sendCode(phone, value);
     return { requestId, expiresInSec: OTP_SECONDS, ...(devProviders.sms && invited ? { devCode: value } : {}) };
   },
@@ -82,7 +82,7 @@ export const authHandlers: Handlers = {
         ]);
       }
       if (!user.active) throw new AppError('ACCOUNT_DISABLED');
-      if (audience === 'staff' && user.role !== 'driver') throw new AppError('FORBIDDEN', 'Staff sign in with a password and authenticator.');
+      if (audience === 'staff' && !['driver', 'technician'].includes(user.role)) throw new AppError('FORBIDDEN', 'Staff sign in with a password and authenticator.');
       return startSession(q, user, device);
     });
   },
@@ -90,7 +90,7 @@ export const authHandlers: Handlers = {
   async staffLogin(c) {
     const { phone, password } = c.body;
     if (!config.rateLimitOff && (await hit(`pw:${phone}`, 900)).count > 10) throw new AppError('RATE_LIMITED', undefined, { retryAfterSeconds: 900 });
-    const user = await one(db, "SELECT * FROM users WHERE phone = $1 AND audience = 'staff' AND role <> 'driver' AND deleted_at IS NULL", [phone]);
+    const user = await one(db, "SELECT * FROM users WHERE phone = $1 AND audience = 'staff' AND role NOT IN ('driver','technician') AND deleted_at IS NULL", [phone]);
     if (!(await checkPassword(password, user?.password_hash ?? null)) || !user?.active) throw new AppError('INVALID_CREDENTIALS');
     const challengeId = await newChallenge(phone, 'staff', 'mfa', user.id, 'totp');
     return { challengeId, expiresInSec: OTP_SECONDS, ...(devProviders.sms ? { devCode: totp(user.totp_secret) } : {}) };

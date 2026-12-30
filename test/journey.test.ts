@@ -1,7 +1,7 @@
 // The customer buys, the partner supplies, the money is booked.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addAddress, app, call, customer, db, drain, driver, fails, ledger, offerOf, ok, one, orderOf, partner, pay, place, rows, staff, stock, tomorrow, upload } from './helpers.ts';
+import { invoice, addAddress, app, call, customer, db, drain, driver, fails, ledger, offerOf, ok, one, orderOf, partner, pay, place, rows, staff, stock, tomorrow, upload } from './helpers.ts';
 import { sign } from '../src/providers/payment.ts';
 
 test('browse: MRF comes first, prices carry MRP, a vehicle gives fit, pages do not repeat', async () => {
@@ -109,8 +109,10 @@ test('two brands go to two partners; the second set is carried to the fitting po
     await ok('POST', `/v1/partner/orders/${id}/ready`, { token });
   }
   await fails('INVALID_STATE', 'POST', `/v1/driver/tasks/${task.id}/status`, { token: runner.token, body: { status: 'collected' } });
+  await invoice(apollo, other.id);
   await ok('POST', `/v1/partner/orders/${other.id}/dispatch`, { token: apollo, body: { otp: code } });
   for (const status of ['collected', 'in_transit', 'completed']) await ok('POST', `/v1/driver/tasks/${task.id}/status`, { token: runner.token, body: { status } });
+  await invoice(ceat, main.id);
   await ok('POST', `/v1/partner/orders/${main.id}/handover`, { token: ceat, body: { otp: paid.handoverOtp } });
   assert.equal((await orderOf(c.token, order.id)).status, 'fulfilled');
 });
@@ -133,6 +135,7 @@ test('doorstep delivery: per-tyre fee, runner collects and delivers with the cus
   const code = /code: (\d{4})/.exec((await ok('GET', '/v1/driver/tasks', { token: runner.token })).items.find((t: any) => t.id === task.id).notes)![1];
   await ok('POST', `/v1/partner/orders/${part.id}/accept`, { token: dealer });
   await ok('POST', `/v1/partner/orders/${part.id}/ready`, { token: dealer });
+  await invoice(dealer, part.id);
   await fails('OTP_INVALID', 'POST', `/v1/partner/orders/${part.id}/dispatch`, { token: dealer, body: {} });
   await ok('POST', `/v1/partner/orders/${part.id}/dispatch`, { token: dealer, body: { otp: code } });
   for (const status of ['collected', 'in_transit']) await ok('POST', `/v1/driver/tasks/${task.id}/status`, { token: runner.token, body: { status } });
@@ -176,7 +179,8 @@ test('vehicle pickup and drop: ₹129 within range, photos and codes at each han
   assert.equal(asked.bill.totalPaise, paid.bill.totalPaise);
   await ok('POST', `/v1/orders/${order.id}/approvals/${asked.pendingApprovals[0].id}`, { token: c.token, body: { approve: true } });
   assert.equal((await orderOf(c.token, order.id)).bill.totalPaise, paid.bill.totalPaise + asked.pendingApprovals[0].pricePaise);
-  await ok('PATCH', `/v1/admin/jobs/${job.id}`, { token: ops, body: { status: 'completed' } });
+  await fails('INVALID_STATE', 'PATCH', `/v1/admin/jobs/${job.id}`, { token: ops, body: { status: 'completed' } });
+  await ok('PATCH', `/v1/admin/jobs/${job.id}`, { token: ops, body: { status: 'completed', fitmentVerified: true, signOff: true } });
   assert.equal((await step('vehicle_return', 'collected', proof)).status, 200);
   assert.equal((await step('vehicle_return', 'in_transit')).status, 200);
   assert.equal((await step('vehicle_return', 'completed', { ...proof, otp: paid.handoverOtp })).status, 200);

@@ -1,0 +1,7 @@
+node_modules
+var
+test
+.git
+.env
+*.log
+contract

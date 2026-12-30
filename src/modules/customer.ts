@@ -47,13 +47,13 @@ export const customerHandlers: Handlers = {
     const u = await one(db, 'SELECT * FROM users WHERE id = $1', [me(c).id]);
     const s = await settings();
     const used = await one(db, "SELECT 1 FROM promo_redemptions WHERE user_id = $1 AND promo = 'first_fitting' AND state <> 'released'", [u.id]);
-    return { user: publicUser(u), email: u.email, consent: { push: u.consent_push, whatsapp: u.consent_whatsapp, sms: u.consent_sms, marketing: u.consent_marketing }, firstFittingFree: s.first_fitting_free && !used };
+    return { user: publicUser(u), email: u.email, gstin: u.gstin, consent: { push: u.consent_push, whatsapp: u.consent_whatsapp, sms: u.consent_sms, marketing: u.consent_marketing }, firstFittingFree: s.first_fitting_free && !used };
   },
   async profileUpdate(c) {
     const b = c.body;
     await db.query(`UPDATE users SET name = coalesce($2, name), email = coalesce($3, email), lang = coalesce($4, lang), consent_push = coalesce($5, consent_push),
-      consent_whatsapp = coalesce($6, consent_whatsapp), consent_sms = coalesce($7, consent_sms), consent_marketing = coalesce($8, consent_marketing) WHERE id = $1`,
-      [me(c).id, b.name ?? null, b.email ?? null, b.lang ?? null, b.push ?? null, b.whatsapp ?? null, b.sms ?? null, b.marketing ?? null]);
+      consent_whatsapp = coalesce($6, consent_whatsapp), consent_sms = coalesce($7, consent_sms), consent_marketing = coalesce($8, consent_marketing), gstin = coalesce($9, gstin) WHERE id = $1`,
+      [me(c).id, b.name ?? null, b.email ?? null, b.lang ?? null, b.push ?? null, b.whatsapp ?? null, b.sms ?? null, b.marketing ?? null, b.gstin ?? null]);
     return { ok: true };
   },
   async accountDelete(c) {
@@ -65,7 +65,7 @@ export const customerHandlers: Handlers = {
       for (const t of ['cart_items', 'wishlist', 'stock_alerts', 'reminders', 'tyre_checks']) await q.query(`DELETE FROM ${t} WHERE user_id = $1`, [userId]);
       await q.query("UPDATE addresses SET name = 'Removed', phone = '', line = 'Removed', landmark = NULL, lat = NULL, lng = NULL, deleted_at = now() WHERE user_id = $1", [userId]);
       await q.query("UPDATE customer_vehicles SET plate = NULL, deleted_at = now() WHERE user_id = $1", [userId]);
-      await q.query("UPDATE users SET phone = 'deleted:' || id, name = NULL, email = NULL, referral_code = NULL, active = false, deleted_at = now(), consent_push = false, consent_whatsapp = false, consent_sms = false, consent_marketing = false WHERE id = $1", [userId]);
+      await q.query("UPDATE users SET phone = 'deleted:' || id, name = NULL, email = NULL, gstin = NULL, referral_code = NULL, active = false, deleted_at = now(), consent_push = false, consent_whatsapp = false, consent_sms = false, consent_marketing = false WHERE id = $1", [userId]);
       await revokeSessions(q, 'user_id', userId);
       await audit(q, { id: userId, role: 'customer' }, 'customer.erased', 'user', userId);
     });

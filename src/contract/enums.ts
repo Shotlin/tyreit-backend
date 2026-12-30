@@ -11,7 +11,7 @@ export const SUBORDER_STATUSES = [
   'awaiting_confirmation', 'reserved', 'placed', 'accepted', 'ready', 'in_transit', 'fulfilled', 'completed', 'rejected', 'cancelled',
 ] as const;
 export const PAYMENT_STATUSES = ['none', 'pending', 'paid', 'failed', 'refund_pending', 'part_refunded', 'refunded'] as const;
-export const ROLES = ['customer', 'dealer', 'owner', 'ops', 'accounts', 'driver'] as const;
+export const ROLES = ['customer', 'dealer', 'owner', 'ops', 'accounts', 'driver', 'technician'] as const;
 export const AUDIENCES = ['customer', 'partner', 'staff'] as const;
 export const OFFER_STATUSES = ['pending_approval', 'active', 'paused', 'rejected'] as const;
 export const PARTNER_STATUSES = ['draft', 'pending_review', 'active', 'suspended'] as const;
@@ -26,6 +26,11 @@ export const EXCEPTION_KINDS = [
   'payment_pending', 'payment_mismatch', 'late_payment', 'stale_stock', 'partner_rejected', 'missed_sla',
   'cancellation_refund', 'wrong_tyre', 'missed_appointment', 'failed_delivery', 'no_partner',
 ] as const;
+export const COUPON_KINDS = ['percent', 'fixed'] as const;
+export const SEVERITIES = ['low', 'medium', 'high'] as const;
+export const PRIORITIES = ['low', 'normal', 'high', 'urgent'] as const;
+export const RETURN_CONDITIONS = ['good', 'damaged', 'unusable'] as const;
+export const LEDGER_ACCOUNTS = ['supplier_payable', 'platform_commission', 'delivery_income', 'service_income', 'marketing_expense', 'refund_expense', 'gateway_clearing', 'customer_balance'] as const;
 export const LANGS = ['en', 'hi'] as const;
 
 export type Segment = (typeof SEGMENTS)[number];

@@ -6,6 +6,7 @@ import { one, rows, type Db } from '../lib/db.ts';
 import { km } from '../lib/geo.ts';
 import { settings, type Settings } from '../lib/settings.ts';
 import { billFor, type Bill, type ExtraCharge } from './money.ts';
+import { applyCoupon, type Coupon } from './coupons.ts';
 import { checkSlot, partnersNear, placeFrom, publicPartner, type Place } from './serviceability.ts';
 
 export interface SpecLine {
@@ -16,14 +17,16 @@ export interface SpecLine {
 export interface Spec {
   service: ServiceType; date: string; slot: string; city: string; place: Place | null; address: any; vehicleId: string | null;
   workshopPartnerId: string | null; extras: ExtraCharge[]; lines: SpecLine[]; fees: Record<string, number>; pickupFeePaise: number;
-  freeFitting: boolean; bill: Bill; needsConfirmation: boolean;
+  freeFitting: boolean; bill: Bill; needsConfirmation: boolean; coupon: Coupon | null;
 }
 export interface SpecInput {
+  couponCode?: string;
   items: { productId: string; qty: number }[]; service: ServiceType; date: string; slot: string; extras?: string[]; vehicleId?: string | null;
   addressId?: string; localityId?: string; lat?: number; lng?: number;
 }
 /** For a change to an existing order: items already bought keep their price, and their stock is already held. */
-export interface Existing { lines: any[]; freeFitting: boolean; orderId: string; keepSlot: boolean }
+export interface Existing {
+  coupon: Coupon | null; lines: any[]; freeFitting: boolean; orderId: string; keepSlot: boolean }
 
 export function deliveryPerTyre(s: Settings, distanceKm: number): number | null {
   const slab = s.delivery_slabs.find((x) => distanceKm <= x.uptoKm);
@@ -119,9 +122,11 @@ export async function buildSpec(q: Db, userId: string, input: SpecInput, existin
   }
   const fitted = lines.map((l) => ({ ...l, unitFittingPaise: input.service === 'delivery' ? 0 : l.unitFittingPaise || (l.type === 'tyre' ? s.fitting_per_tyre_paise[l.segment as 'passenger_car'] : 0) }));
   const fee = input.service === 'delivery' ? Object.values(fees).reduce((n, v) => n + v, 0) : pickupFeePaise;
+  // A change keeps the discount already agreed; only a new quote can take a code.
+  const coupon = existing ? existing.coupon : input.couponCode ? await applyCoupon(q, userId, input.couponCode, fitted) : null;
   return {
     service: input.service, date: input.date, slot: input.slot, city: config.city, place, address, vehicleId: input.vehicleId ?? null, workshopPartnerId, extras,
-    lines: fitted, fees, pickupFeePaise, freeFitting, bill: billFor(fitted, extras, fee, freeFitting), needsConfirmation: fitted.some((l) => l.needsConfirmation),
+    lines: fitted, fees, pickupFeePaise, freeFitting, coupon, bill: billFor(fitted, extras, fee, freeFitting, coupon), needsConfirmation: fitted.some((l) => l.needsConfirmation),
   };
 }
 
@@ -143,7 +148,7 @@ export async function quoteView(q: Db, userId: string, id: string, spec: Spec, e
   const ids = spec.workshopPartnerId ? [spec.workshopPartnerId] : [...new Set(spec.lines.map((l) => l.partnerId))];
   const partners = await rows(q, 'SELECT p.*, l.name AS locality_name FROM partners p JOIN localities l ON l.id = p.locality_id WHERE p.id = ANY($1)', [ids]);
   return {
-    id, service: spec.service, date: spec.date, slot: spec.slot, extras: spec.extras.map((x) => x.code), bill: spec.bill, needsStockConfirmation: spec.needsConfirmation,
+    id, service: spec.service, date: spec.date, slot: spec.slot, extras: spec.extras.map((x) => x.code), couponCode: spec.coupon?.code ?? null, bill: spec.bill, needsStockConfirmation: spec.needsConfirmation,
     lines: spec.lines.map((l) => ({ productId: l.productId, name: `${l.brandName} ${l.name}`, size: l.size, qty: l.qty, mrpPaise: l.mrpPaise, unitPricePaise: l.unitPricePaise, totalPaise: l.unitPricePaise * l.qty, availability: l.needsConfirmation ? 'needs_confirmation' : 'in_stock' })),
     warnings: await specWarnings(q, userId, spec), partners: partners.map((p) => publicPartner(p, s)), expiresAt: expiresAt.toISOString(),
   };

@@ -10,7 +10,7 @@ An **order** belongs to a customer. It is split into **parts** (one per service 
 | `reserved` | Stock is held, not paid. | `placed`, `cancelled` |
 | `placed` | Paid. Waiting for the partner to accept. | `accepted`, `rejected`, `cancelled` |
 | `accepted` | Partner is preparing. | `ready`, `rejected`, `cancelled` |
-| `ready` | Tyres ready. | `in_transit`, `fulfilled`, `cancelled` |
+| `ready` | Tyres ready. The tyre invoice must be attached before they leave. | `in_transit`, `fulfilled`, `cancelled` |
 | `in_transit` | With a runner or driver. | `fulfilled`, `ready` (delivery failed) |
 | `fulfilled` | Handed over, delivered or fitted. Stock leaves the books here. | `completed` |
 | `completed` | Closed. | |
@@ -61,3 +61,18 @@ A payment that arrives after the hold expired re-takes the stock if it can; if i
 - Task: `open` → `assigned` → `collected` → `in_transit` → `received` → `completed`; any of these → `failed` (raises `failed_delivery`).
 - Vehicle pickup needs `customerAuthorised: true`, an odometer reading, fuel level and photos at `collected`.
 - Job: `scheduled` → `checked_in` → `in_progress` → `completed`; `awaiting_approval` while the customer decides on extra work.
+- A job for an order completes only with the fitment check recorded (`fitmentVerified`); sign-off comes after. A walk-in job has no order and no extra-work approval.
+- A vehicle pickup or return can only be given to a driver with a licence and insurance on record; an unavailable driver or expired licence gets no task.
+
+## Held parts
+
+When routing of a brand is paused, a paid part gets `held: true` in the staff view. The partner cannot see or act on it and its response timer does not run until it is released or moved to another partner.
+
+## Approvals
+
+- Price rule: `proposed` → `approved` or `rejected` (owner). An approved rule applies from `effectiveFrom`.
+- Catalogue import: `staged` → `applied` → `rolled_back`, or `staged` → `rejected`.
+
+## Discount codes
+
+Paid for by the platform, on tyres only. The partner invoices and is paid the full price. `bill.couponPaise` is already taken off `totalPaise`. A change to the order shrinks the discount with the items and never grows it; a return refunds what was paid for that line; a cancelled or expired order gives the use back.

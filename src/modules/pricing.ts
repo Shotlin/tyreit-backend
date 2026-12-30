@@ -71,7 +71,10 @@ export async function repriceBatch(q: Db, f: PriceFilter, after: string | null):
   return ids.length === REPRICE.batch ? ids[ids.length - 1]! : null;
 }
 
-export const activeRules = (q: Db) => rows<Rule>(q, 'SELECT * FROM price_rules WHERE active ORDER BY created_at DESC, id DESC');
+export const ruleFilter = (r: { scope: string; brand_id: string | null; product_id: string | null }): PriceFilter =>
+  r.scope === 'sku' ? { productIds: [r.product_id!] } : r.brand_id ? { brandId: r.brand_id } : {};
+
+export const activeRules = (q: Db) => rows<Rule>(q, "SELECT * FROM price_rules WHERE active AND status = 'approved' AND effective_from <= now() ORDER BY created_at DESC, id DESC");
 
 /** Recompute prices of the matching offers (all when no filter), then their listings. */
 export async function reprice(q: Db, filter: { productIds?: string[]; offerIds?: string[]; brandId?: string } = {}): Promise<number> {

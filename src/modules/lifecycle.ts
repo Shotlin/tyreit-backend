@@ -5,6 +5,7 @@ import { one, rows, type Db } from '../lib/db.ts';
 import { uuid } from '../lib/ids.ts';
 import { enqueue, notify, orderEvent, partnerEvent, type Actor, SYSTEM } from '../lib/records.ts';
 import { touchStock } from './pricing.ts';
+import { releaseCoupon } from './coupons.ts';
 import { allocate, createSettlement, refreshBill, refundExcess } from './money.ts';
 import { freeSlot } from './serviceability.ts';
 
@@ -103,6 +104,7 @@ export async function cancelParts(q: Db, order: any, reason: string, actor: Acto
   if (!remaining.length) {
     if (order.service !== 'delivery' && order.workshop_partner_id) await freeSlot(q, order.workshop_partner_id, order.date, order.slot);
     await q.query("UPDATE promo_redemptions SET state = 'released' WHERE order_id = $1 AND state <> 'released'", [order.id]);
+    await releaseCoupon(q, order.id);
     await q.query("UPDATE tasks SET status = 'failed', notes = 'Order cancelled' WHERE order_id = $1 AND status NOT IN ('completed','failed')", [order.id]);
     await q.query("UPDATE jobs SET status = 'cancelled' WHERE order_id = $1 AND status <> 'completed'", [order.id]);
     await q.query("UPDATE payments SET status = 'expired' WHERE order_id = $1 AND status = 'created'", [order.id]);

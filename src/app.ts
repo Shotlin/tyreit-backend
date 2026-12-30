@@ -11,6 +11,7 @@ import { sha256, uuid } from './lib/ids.ts';
 import { gauge, observe, render } from './lib/metrics.ts';
 import { adminHandlers } from './modules/admin.ts';
 import { authHandlers } from './modules/auth.ts';
+import { backofficeHandlers } from './modules/backoffice.ts';
 import { catalogueHandlers } from './modules/catalogue.ts';
 import { customerHandlers } from './modules/customer.ts';
 import { fileHandlers } from './modules/files.ts';
@@ -23,7 +24,7 @@ import { supportHandlers } from './modules/support.ts';
 
 export const handlers: Handlers = {
   ...authHandlers, ...catalogueHandlers, ...customerHandlers, ...orderHandlers, ...paymentHandlers, ...fileHandlers,
-  ...partnerHandlers, ...adminHandlers, ...financeHandlers, ...opsHandlers, ...supportHandlers,
+  ...partnerHandlers, ...adminHandlers, ...backofficeHandlers, ...financeHandlers, ...opsHandlers, ...supportHandlers,
 };
 
 declare module 'fastify' {

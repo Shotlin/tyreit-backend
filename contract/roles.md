@@ -11,13 +11,15 @@ The exact roles allowed on each endpoint are in `openapi.json` under `x-roles`. 
 | `ops` | dashboard (`staff`) | same |
 | `accounts` | dashboard (`staff`) | same |
 | `driver` | dashboard, phone layout (`staff`) | phone + OTP |
+| `technician` | dashboard, phone layout (`staff`) | phone + OTP; sees and updates own workshop jobs only |
 
 A token works only for the app it was issued to.
 
 | Capability | owner | ops | accounts | dealer | driver |
 |---|---|---|---|---|---|
 | All partners' stock and net prices | yes | read | read | own | no |
-| Retail pricing (rules, override) | yes | no | no | no (only "sell at MRP" on own stock) | no |
+| Retail pricing (rules, override) | yes | propose rules | no | no (only "sell at MRP" on own stock) | no |
+| Discount codes, ledger adjustments, import approval | yes | no | no | no | no |
 | Partner onboarding and brand assignment | yes | yes (not locked brands, not approval) | no | no | no |
 | Order override, reassign, cancel | yes | yes | no | no | no |
 | Accept, ready, dispatch | no | no | no | own | own task only |

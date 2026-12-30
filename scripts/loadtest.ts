@@ -67,14 +67,21 @@ async function prepare() {
   await c.query(`CREATE TEMP TABLE sold AS SELECT row_number() OVER () - 1 AS r, o.id AS offer_id, o.partner_id, o.product_id, o.net_paise, o.price_paise, p.sku, p.name, p.brand_id, b.name AS brand_name, p.size_label, p.segment, p.type, p.mrp_paise
     FROM offers o JOIN products p ON p.id = o.product_id JOIN brands b ON b.id = p.brand_id WHERE o.price_paise IS NOT NULL`);
   await c.query('CREATE INDEX ON sold (r)');
+  // Temporary tables are never analysed on their own, and without statistics these joins take minutes.
+  await c.query('ANALYZE people');
+  await c.query('ANALYZE sold');
   const soldCount = (await c.query('SELECT count(*)::int AS n FROM sold')).rows[0].n;
   await c.query(`CREATE TEMP TABLE past AS SELECT u7(t) AS id, u7(t) AS part_id, t, g AS n, 1 + floor(random() * ${CUSTOMERS})::int AS who, floor(random() * ${soldCount})::int AS what
     FROM (SELECT g, now() - (random() * interval '365 days') - interval '3 days' AS t FROM generate_series(1, ${ORDERS}) g) x`);
+  await c.query('CREATE INDEX ON people (id)');
+  await c.query('ANALYZE past');
   await c.query(`INSERT INTO orders (id, number, user_id, city, status, payment_status, service, date, slot, bill, total_paise, paid_paise, handover_otp, completed_at, created_at)
     SELECT x.id, 'LD' || x.n, p.id, 'Jhansi', 'completed', 'paid', 'delivery', x.t::date, '12:00-15:00',
       jsonb_build_object('itemsPaise', s.price_paise, 'mrpPaise', s.mrp_paise, 'discountPaise', s.mrp_paise - s.price_paise, 'fittingPaise', 0, 'fittingFree', false, 'extrasPaise', 0, 'serviceFeePaise', 0, 'totalPaise', s.price_paise),
       s.price_paise, s.price_paise, '1234', x.t, x.t FROM past x JOIN people p ON p.n = x.who JOIN sold s ON s.r = x.what`);
+  await c.query('ANALYZE orders');
   await c.query(`INSERT INTO order_parts (id, order_id, partner_id, status, net_paise, items_paise, fulfilled_at, created_at) SELECT x.part_id, x.id, s.partner_id, 'completed', s.net_paise, s.price_paise, x.t, x.t FROM past x JOIN sold s ON s.r = x.what`);
+  await c.query('ANALYZE order_parts');
   await c.query(`INSERT INTO order_lines (id, order_id, part_id, partner_id, product_id, offer_id, sku, name, brand_id, brand_name, size, segment, type, qty, unit_price_paise, mrp_paise, unit_net_paise)
     SELECT u7(x.t), x.id, x.part_id, s.partner_id, s.product_id, s.offer_id, s.sku, s.name, s.brand_id, s.brand_name, s.size_label, s.segment, s.type, 1, s.price_paise, s.mrp_paise, s.net_paise FROM past x JOIN sold s ON s.r = x.what`);
   await c.query(`INSERT INTO order_events (id, order_id, code, message, created_at) SELECT u7(x.t), x.id, e.code, e.message, x.t FROM past x, (VALUES ('paid', 'Payment received.'), ('fulfilled', 'Handed over.')) e(code, message)`);
@@ -170,7 +177,8 @@ async function main() {
     await new Promise((r) => setTimeout(r, 3000));
     const checks = (await db.query(`SELECT
       (SELECT count(*) FROM offers WHERE reserved > on_hand) AS oversold,
-      (SELECT count(*) FROM offers o WHERE o.reserved <> coalesce((SELECT sum(l.qty) FROM order_lines l JOIN order_parts p ON p.id = l.part_id WHERE l.offer_id = o.id AND p.status NOT IN ('cancelled','fulfilled','completed')), 0)) AS wrong_reservations,
+      (SELECT count(*) FROM offers o LEFT JOIN (SELECT l.offer_id, sum(l.qty) AS qty FROM order_parts p JOIN order_lines l ON l.part_id = p.id
+        WHERE p.status NOT IN ('cancelled','fulfilled','completed') GROUP BY l.offer_id) held ON held.offer_id = o.id WHERE o.reserved <> coalesce(held.qty, 0)) AS wrong_reservations,
       (SELECT count(*) FROM (SELECT journal_id FROM ledger_entries GROUP BY journal_id HAVING sum(debit_paise) <> sum(credit_paise)) x) AS unbalanced_journals,
       (SELECT count(*) FROM (SELECT order_id FROM ledger_entries WHERE account = 'customer_balance' GROUP BY order_id HAVING sum(debit_paise) <> sum(credit_paise)) x) AS unallocated_orders,
       (SELECT count(*) FROM outbox WHERE done_at IS NULL) AS outbox_waiting,

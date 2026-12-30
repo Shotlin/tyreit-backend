@@ -1,4 +1,4 @@
-# Tyre It contract v1
+# Tyre It contract v1 (1.1)
 
 Owned by the backend chat. Read it; ask for changes in your notes file in `coordination/`.
 
@@ -34,10 +34,28 @@ Seed data creates these. Login codes come back in the response as `devCode` (dev
 | Partner: MRF / CEAT / Apollo / JK / Bridgestone | `+919000000101` … `+919000000105` | `audience: "partner"` |
 | Partner: retread and commercial | `+919000000106` | `audience: "partner"` |
 | Owner / ops / accounts | `+919000000001` / `002` / `003` | `staff/login`, then `staff/mfa` |
-| Driver | `+919000000004` | `otp/request` with `audience: "staff"` |
+| Driver / technician | `+919000000004` / `005` | `otp/request` with `audience: "staff"` |
 
 Pretend payment: after `POST /v1/orders/{id}/payment`, call `POST /v1/dev/payments/{providerOrderId}/complete` with `{ "outcome": "success" }`.
 
 ## Running the server
 
 From `Tyre It Backend/`: `npm install`, `npm run deps:up`, `npm run migrate`, `npm run seed`, `npm start`.
+
+## What 1.1 added
+
+New endpoints (all in `openapi.json`):
+
+- Partner app: `GET /v1/partner/change-requests`, `POST /v1/partner/change-requests/{id}/received`.
+- Dashboard: drivers and their papers, workshop booking, product edit and on/off, staged catalogue imports, stock correction and recount request, stock answer / order change / location / private note on a customer's behalf, release of held parts, routing pause, price rule approval, refund retry, ledger adjustment, discount codes, exception and ticket triage.
+- New fields: `orderId`, line `type` and buyer `gstin` on partner orders; `type` on partner stock; `type` and `condition` on the partner catalogue; `couponCode` on quotes, `bill.couponPaise`; `gstin` on the customer profile; `grievanceContact` in config.
+
+**Rules that are now enforced** (calls that worked in 1.0 can be refused):
+
+| Action | Now needs |
+|---|---|
+| Partner `dispatch` or `handover` | the tyre invoice attached first (`INVALID_STATE`) |
+| Completing a workshop job for an order | `fitmentVerified: true` |
+| Giving a driver a customer's vehicle | licence and insurance on record and in date |
+| Activating a new partner | all five `checks` ticked (`APPROVAL_REQUIRED`) |
+| Saving a CSV import directly (`dryRun: false`) | owner; others stage it with `POST /v1/admin/products/imports` |

@@ -11,6 +11,7 @@ import { cartLines } from './customer.ts';
 import { applyModification, currentLines, holdExtra, insertLine, modificationMinutes, type ModPayload } from './changes.ts';
 import { cancelParts, lockOrder } from './lifecycle.ts';
 import { refreshBill } from './money.ts';
+import { claimCoupon } from './coupons.ts';
 import { canModify, orderView } from './orderview.ts';
 import { buildSpec, quoteView, type Spec } from './quoting.ts';
 import { bookSlot, checkSlot, freeSlot, publicPartner, routePartner } from './serviceability.ts';
@@ -61,11 +62,12 @@ async function orderCreate(c: Ctx) {
     const number = code('TI', 8);
     const pending = spec.needsConfirmation;
     const holdUntil = plusMinutes(new Date(), pending ? s.confirmation_minutes : s.hold_minutes);
-    await q.query(`INSERT INTO orders (id, number, user_id, city, status, service, date, slot, hold_expires_at, address, lat, lng, vehicle_id, extras, helper, location_note, bill, total_paise, handover_otp, workshop_partner_id, free_fitting, pickup_fee_paise)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22)`,
+    await q.query(`INSERT INTO orders (id, number, user_id, city, status, service, date, slot, hold_expires_at, address, lat, lng, vehicle_id, extras, helper, location_note, bill, total_paise, handover_otp, workshop_partner_id, free_fitting, pickup_fee_paise, coupon)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23)`,
       [id, number, userId, spec.city, pending ? 'awaiting_confirmation' : 'awaiting_payment', spec.service, spec.date, spec.slot, holdUntil, spec.address ? JSON.stringify(spec.address) : null,
         spec.place?.lat ?? null, spec.place?.lng ?? null, spec.vehicleId, JSON.stringify(spec.extras), helper ? JSON.stringify(helper) : null, locationNote ?? null,
-        JSON.stringify(spec.bill), spec.bill.totalPaise, digits(4), spec.workshopPartnerId, spec.freeFitting, spec.pickupFeePaise]);
+        JSON.stringify(spec.bill), spec.bill.totalPaise, digits(4), spec.workshopPartnerId, spec.freeFitting, spec.pickupFeePaise, spec.coupon ? JSON.stringify(spec.coupon) : null]);
+    if (spec.coupon) await claimCoupon(q, userId, id, spec.coupon);
     if (spec.freeFitting) {
       const claimed = await q.query("INSERT INTO promo_redemptions (id, user_id, promo, order_id, state) VALUES ($1,$2,'first_fitting',$3,'held') ON CONFLICT (user_id, promo) WHERE state <> 'released' DO NOTHING", [uuid(), userId, id]);
       if (!claimed.rowCount) throw new AppError('QUOTE_EXPIRED', 'The free fitting offer is already in use. Ask for a new quote.');
@@ -89,8 +91,7 @@ async function orderCreate(c: Ctx) {
 
 const summary = (o: any) => ({ id: o.id, number: o.number, createdAt: o.created_at.toISOString(), status: o.status, paymentStatus: o.payment_status, service: o.service, date: o.date, slot: o.slot, totalPaise: o.total_paise, itemCount: o.items, title: o.title });
 
-async function modifyPreview(c: Ctx) {
-  const userId = me(c).id;
+export async function modifyPreview(c: Ctx, userId = me(c).id) {
   const id = uuidParam(c);
   const b = c.body;
   const o = found(await one(db, 'SELECT * FROM orders WHERE id = $1 AND user_id = $2', [id, userId]));
@@ -104,7 +105,7 @@ async function modifyPreview(c: Ctx) {
     items: b.items ?? lines.map((l) => ({ productId: l.product_id, qty: l.qty })),
     service: b.service ?? o.service, date: b.date ?? o.date, slot: b.slot ?? o.slot,
     addressId: b.addressId ?? o.address?.id, extras: b.extras ?? o.extras.map((x: any) => x.code), vehicleId: o.vehicle_id,
-  }, { lines, freeFitting: o.free_fitting, orderId: id, keepSlot });
+  }, { lines, freeFitting: o.free_fitting, coupon: o.coupon, orderId: id, keepSlot });
   const modificationId = uuid();
   const expiresAt = plusMinutes(new Date(), (await settings()).quote_minutes);
   const difference = spec.bill.totalPaise - o.total_paise;
@@ -116,8 +117,7 @@ async function modifyPreview(c: Ctx) {
   return { modificationId, oldTotalPaise: o.total_paise, newTotalPaise: spec.bill.totalPaise, differencePaise: difference, sizeChanged, message, expiresAt: expiresAt.toISOString() };
 }
 
-async function modifyConfirm(c: Ctx) {
-  const userId = me(c).id;
+export async function modifyConfirm(c: Ctx, userId = me(c).id) {
   const id = uuidParam(c);
   const modId = uuidParam(c, 'modificationId');
   const out = await tx(async (q) => {
@@ -185,7 +185,12 @@ export const orderHandlers: Handlers = {
       if (!['fulfilled', 'completed'].includes(line.part_status)) throw new AppError('INVALID_STATE', 'Returns and exchanges start after handover. Until then, modify or cancel the order.');
       if (await one(q, "SELECT 1 FROM change_requests WHERE line_id = $1 AND status IN ('requested','approved')", [line.id])) throw new AppError('CONFLICT', 'There is already a request for this item.');
       let difference = 0;
-      if (b.type === 'return') difference = -line.unit_price_paise * line.qty;
+      if (b.type === 'return') {
+        // With a discount code, the customer gets back what they paid for this line, not its full price.
+        const share = order.bill.couponPaise && order.coupon && (!order.coupon.brandId || order.coupon.brandId === line.brand_id)
+          ? Math.floor((order.coupon.discountPaise * line.unit_price_paise * line.qty) / order.coupon.itemsPaise) : 0;
+        difference = share - line.unit_price_paise * line.qty;
+      }
       if (b.type === 'size_exchange') {
         const next = found(await one(q, 'SELECT l.price_paise FROM listings l WHERE l.product_id = $1 AND l.city = $2', [b.newProductId ?? null, order.city]));
         difference = (next.price_paise - line.unit_price_paise) * line.qty;

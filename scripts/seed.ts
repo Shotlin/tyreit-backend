@@ -18,6 +18,7 @@ export const DEMO = {
     accounts: { phone: '+919000000003', password: 'tyreit-demo-accounts-pass', totpSecret: 'MFRGGZDFMZTWQ2LKMFRGGZDFMZTWQ2LK' },
   },
   driver: { phone: '+919000000004' },
+  technician: { phone: '+919000000005' },
   partners: { mrf: '+919000000101', ceat: '+919000000102', apollo: '+919000000103', jk: '+919000000104', bridgestone: '+919000000105', commercial: '+919000000106' },
 };
 
@@ -132,7 +133,10 @@ export async function seed() {
     for (const [role, s] of Object.entries(DEMO.staff)) {
       await q.query("INSERT INTO users (id, phone, audience, role, name, password_hash, totp_secret) VALUES ($1,$2,'staff',$3,$4,$5,$6)", [uuid(), s.phone, role, `Demo ${role}`, ownerHash.get(role), s.totpSecret]);
     }
-    await q.query("INSERT INTO users (id, phone, audience, role, name) VALUES ($1,$2,'staff','driver','Demo driver')", [uuid(), DEMO.driver.phone]);
+    const driverId = uuid();
+    await q.query("INSERT INTO users (id, phone, audience, role, name) VALUES ($1,$2,'staff','driver','Demo driver')", [driverId, DEMO.driver.phone]);
+    await q.query("INSERT INTO driver_profiles (user_id, licence_number, licence_expires, insurance_ref, insurance_expires, vehicle_type, vehicle_number) VALUES ($1,'DEMO-DL-0001','2030-12-31','DEMO-POLICY-1','2030-12-31','van','UP93 DEMO 1')", [driverId]);
+    await q.query("INSERT INTO users (id, phone, audience, role, name) VALUES ($1,$2,'staff','technician','Demo technician')", [uuid(), DEMO.technician.phone]);
 
     for (const [id, name, tagline, rank, supplier] of BRANDS) {
       await q.query('INSERT INTO brands (id, name, tagline, sort_rank) VALUES ($1,$2,$3,$4)', [id, name, tagline, rank]);
