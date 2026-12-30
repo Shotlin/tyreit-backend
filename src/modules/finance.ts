@@ -82,7 +82,7 @@ async function decideChange(q: Db, id: string, status: 'approved' | 'rejected' |
     }
   }
   const row = await one(q, 'UPDATE change_requests SET status = $2, note = coalesce($3, note), decided_by = $4, decided_at = now() WHERE id = $1 RETURNING *', [id, status, note, userId]);
-  await partnerEvent(q, c.partner_id, 'change_request', `The ${c.type.replace('_', ' ')} on order ${c.number} is ${status}.`, { partId: c.part_id, orderNumber: c.number });
+  await partnerEvent(q, c.partner_id, 'change_request', `The ${c.type.replace('_', ' ')} on order ${c.number} is ${status}.`, { partId: c.part_id, orderNumber: c.number, needsAck: status === 'approved' });
   await orderEvent(q, c.order_id, `change_${status}`, `Your ${c.type.replace('_', ' ')} request is ${status}.`);
   await notify(q, c.customer_id, `change_${status}`, `Your request on order ${c.number} is ${status}.`);
   return row;
