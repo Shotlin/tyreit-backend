@@ -106,7 +106,7 @@ export async function buildApp(): Promise<FastifyInstance> {
     ajv: { customOptions: { removeAdditional: true, coerceTypes: 'array', useDefaults: true, strict: false } },
   });
 
-  await app.register(cors, { origin: config.corsOrigins, maxAge: 86400, exposedHeaders: ['retry-after'] });
+  await app.register(cors, { origin: config.corsOrigins, methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'], maxAge: 86400, exposedHeaders: ['retry-after'] });
 
   app.removeAllContentTypeParsers();
   app.addContentTypeParser('application/json', { parseAs: 'buffer' }, (req, body: Buffer, done) => {

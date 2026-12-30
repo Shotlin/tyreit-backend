@@ -154,3 +154,12 @@ test('a customer can ask for help, and can delete their account', async () => {
   assert.ok(left.deleted_at && left.phone !== c.phone && left.name === null);
   assert.equal((await one(db, 'SELECT count(*)::int AS n FROM addresses WHERE user_id = $1 AND deleted_at IS NULL', [c.id]))!.n, 0);
 });
+
+test('a browser is allowed to send every method the API uses, from the apps only', async () => {
+  const preflight = (origin: string, method: string) => app.inject({ method: 'OPTIONS', url: '/v1/me', headers: { origin, 'access-control-request-method': method } });
+  for (const method of ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']) {
+    const r = await preflight('http://localhost:5200', method);
+    assert.ok(String(r.headers['access-control-allow-methods']).split(/,\s*/).includes(method), method);
+  }
+  assert.equal((await preflight('http://elsewhere.example', 'DELETE')).headers['access-control-allow-origin'], undefined);
+});
