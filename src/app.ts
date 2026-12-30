@@ -91,6 +91,10 @@ async function idempotent(c: Ctx, run: (c: Ctx) => Promise<unknown>): Promise<un
   }
 }
 
+/** Connection trouble, not a fault in the request: the same call is expected to work shortly. */
+const lostDatabase = (err: { code?: string; message?: string }) =>
+  ['57P01', '57P03', '53300', 'ECONNREFUSED', 'ECONNRESET'].includes(err.code ?? '') || /connection terminated|timeout exceeded when trying to connect/i.test(err.message ?? '');
+
 export async function buildApp(): Promise<FastifyInstance> {
   const app = Fastify({
     logger: {
@@ -136,7 +140,10 @@ export async function buildApp(): Promise<FastifyInstance> {
     else if (raw.code === '23503') e = new AppError('VALIDATION', 'A referenced record does not exist.');
     else if (raw.code === '22P02' || raw.code === '22007' || raw.code === '22008') e = new AppError('VALIDATION', 'A value is not in the expected format.');
     else if (raw.statusCode >= 400 && raw.statusCode < 500) e = new AppError('VALIDATION', raw.message);
-    else {
+    else if (lostDatabase(raw)) {
+      req.log.error({ err }, 'database unavailable');
+      e = new AppError('UNAVAILABLE', undefined, { retryAfterSeconds: 2 });
+    } else {
       req.log.error({ err }, 'request failed');
       e = new AppError('INTERNAL');
     }

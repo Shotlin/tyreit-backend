@@ -71,7 +71,8 @@ export async function holdIfPaused(q: Db, orderId: string, partId: string, city:
 
 export async function setPart(q: Db, part: any, to: SubOrderStatus, actor: Actor, message?: string) {
   if (!TRANSITIONS[part.status as SubOrderStatus].includes(to)) throw new AppError('INVALID_STATE', `A part that is ${part.status} cannot become ${to}.`);
-  await q.query('UPDATE order_parts SET status = $2, fulfilled_at = CASE WHEN $2 = $3 THEN now() ELSE fulfilled_at END WHERE id = $1', [part.id, to, 'fulfilled']);
+  await q.query(`UPDATE order_parts SET status = $2, fulfilled_at = CASE WHEN $2 = 'fulfilled' THEN now() ELSE fulfilled_at END,
+    accepted_at = CASE WHEN $2 = 'accepted' THEN now() ELSE accepted_at END, ready_at = CASE WHEN $2 = 'ready' THEN coalesce(ready_at, now()) ELSE ready_at END WHERE id = $1`, [part.id, to]);
   part.status = to;
   if (message) await orderEvent(q, part.order_id, to, message, actor, { partId: part.id });
 }

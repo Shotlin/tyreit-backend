@@ -76,3 +76,7 @@ When routing of a brand is paused, a paid part gets `held: true` in the staff vi
 ## Discount codes
 
 Paid for by the platform, on tyres only. The partner invoices and is paid the full price. `bill.couponPaise` is already taken off `totalPaise`. A change to the order shrinks the discount with the items and never grows it; a return refunds what was paid for that line; a cancelled or expired order gives the use back.
+
+## Workshop extras
+
+Extra work is `pending` until the customer approves or declines it. Approved work joins the bill and becomes `duePaise`; the customer pays it online. Payment status stays `paid` while extras are due, so read `duePaise`. Cancelling the job takes the work off the bill and refunds it if it was paid. Cash taken at the counter is not recorded anywhere yet.

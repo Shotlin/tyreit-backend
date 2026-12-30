@@ -9,18 +9,21 @@ import { settings } from '../lib/settings.ts';
 import { istDay } from '../lib/time.ts';
 import { fileLink, ownFiles } from './files.ts';
 import { fulfilPart, lockOrder, recompute, setPart } from './lifecycle.ts';
-import { refreshBill } from './money.ts';
+import { refreshBill, allocate, refundExcess } from './money.ts';
 
 // ---------------------------------------------------------------- driver tasks
 async function taskViews(q: Db, list: any[], forDriver: boolean) {
   if (!list.length) return [];
   const proofs = await rows(q, 'SELECT * FROM task_proofs WHERE task_id = ANY($1) ORDER BY id', [list.map((t) => t.id)]);
+  const lines = await rows(q, 'SELECT order_id, part_id, brand_name, name, size, type, qty FROM order_lines WHERE order_id = ANY($1) ORDER BY id', [list.map((t) => t.order_id)]);
   const codes = new Map((await rows(q, 'SELECT id, collect_code FROM order_parts WHERE id = ANY($1)', [list.map((t) => t.part_id).filter(Boolean)])).map((p) => [p.id, p.collect_code]));
   return list.map((t) => {
     // The runner's code is shown only to the person who has to say it, and only until they have the goods.
     const code = forDriver && t.status === 'assigned' && codes.get(t.part_id) ? `Give the service partner this code: ${codes.get(t.part_id)}.` : null;
     return {
       id: t.id, type: t.type, status: t.status, orderId: t.order_id, orderNumber: t.number, driverId: t.driver_id, scheduledFor: t.scheduled_for, from: t.from_text, to: t.to_text,
+      // What to check at the handover: this part's tyres, or the whole order when a vehicle is moved.
+      items: lines.filter((l) => (t.part_id ? l.part_id === t.part_id : l.order_id === t.order_id)).map((l) => ({ name: `${l.brand_name} ${l.name}`, size: l.size, type: l.type, qty: l.qty })),
       contact: t.contact, lat: t.lat, lng: t.lng, notes: [t.notes, code].filter(Boolean).join(' ') || null,
       proofs: proofs.filter((p) => p.task_id === t.id).map((p) => ({ at: p.created_at.toISOString(), status: p.status, odometerKm: p.odometer_km, fuel: p.fuel, notes: p.notes, photoUrls: p.file_ids.map(fileLink) })),
     };
@@ -80,10 +83,15 @@ async function driverStep(q: Db, task: any, order: any, b: any, who: ReturnType<
 async function jobViews(q: Db, list: any[]) {
   const techs = new Map((await rows(q, 'SELECT id, name FROM users WHERE id = ANY($1)', [list.map((j) => j.technician_id).filter(Boolean)])).map((u) => [u.id, u.name]));
   const lines = await rows(q, 'SELECT * FROM job_lines WHERE job_id = ANY($1) ORDER BY id', [list.map((j) => j.id)]);
+  // Name and vehicle only: the workshop needs to know the car, not how to reach its owner.
+  const whose = new Map((await rows(q, `SELECT j.id, u.name, concat_ws(' · ', v.label, v.front_size, v.plate) AS vehicle FROM jobs j
+    LEFT JOIN orders o ON o.id = j.order_id LEFT JOIN visits x ON x.id = j.visit_id
+    LEFT JOIN users u ON u.id = coalesce(o.user_id, x.user_id) LEFT JOIN customer_vehicles v ON v.id = coalesce(o.vehicle_id, x.vehicle_id) WHERE j.id = ANY($1)`, [list.map((j) => j.id)])).map((r) => [r.id, r]));
   return list.map((j) => ({
     id: j.id, orderId: j.order_id, visitId: j.visit_id, partnerId: j.partner_id, date: j.date, slot: j.slot, status: j.status,
     lines: lines.filter((l) => l.job_id === j.id).map((l) => ({ id: l.id, name: l.name, qty: l.qty, pricePaise: l.price_paise, approval: l.approval })),
     odometerKm: j.odometer_km, notes: j.notes, refusedFitmentReason: j.refused_reason,
+    customerName: whose.get(j.id)?.name ?? j.walk_in?.name ?? null, vehicle: whose.get(j.id)?.vehicle || j.walk_in?.vehicle || null,
     bay: j.bay, technicianId: j.technician_id, technicianName: techs.get(j.technician_id) ?? null, fitmentVerified: j.fitment_verified,
     signedOffAt: j.signed_off_at ? j.signed_off_at.toISOString() : null, walkIn: j.walk_in,
   }));
@@ -195,6 +203,11 @@ export const opsHandlers: Handlers = {
       if (b.refusedFitmentReason && job.order_id) {
         await raise(q, 'wrong_tyre', `Fitment refused: ${b.refusedFitmentReason}`, job.order_id);
         await orderEvent(q, job.order_id, 'fitment_refused', `We did not fit the tyres: ${b.refusedFitmentReason}`, actor(c));
+      }
+      if (job.order_id && b.status === 'cancelled') {
+        await refreshBill(q, job.order_id);
+        await allocate(q, job.order_id, 'job cancelled');
+        await refundExcess(q, job.order_id, 'The extra work was cancelled.', actor(c));
       }
       if (job.order_id) await recompute(q, job.order_id);
       await audit(q, actor(c), 'job.updated', 'job', id, b);

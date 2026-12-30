@@ -2,6 +2,7 @@
 import { one, rows, type Db } from '../lib/db.ts';
 import { found } from '../lib/http.ts';
 import { settings } from '../lib/settings.ts';
+import { extrasOwed } from './money.ts';
 import { publicPartner } from './serviceability.ts';
 
 const iso = (d: Date | null) => (d ? d.toISOString() : null);
@@ -14,7 +15,7 @@ export const canCancel = (status: string, parts: { status: string }[]) =>
   !['cancelled', 'expired', 'completed', 'fulfilled'].includes(status) && !parts.some((p) => ['in_transit', 'fulfilled', 'completed'].includes(p.status));
 
 /** Money the customer still has to pay right now. */
-export async function dueFor(q: Db, order: any): Promise<{ amount: number; purpose: 'order' | 'modification' | 'exchange'; ref: string | null }> {
+export async function dueFor(q: Db, order: any): Promise<{ amount: number; purpose: 'order' | 'modification' | 'exchange' | 'extras'; ref: string | null }> {
   const paidNet = order.paid_paise - order.refunded_paise;
   if (order.status === 'awaiting_payment') return { amount: Math.max(order.total_paise - paidNet, 0), purpose: 'order', ref: null };
   const mod = await one(q, "SELECT * FROM modifications WHERE order_id = $1 AND status = 'awaiting_payment' AND expires_at > now()", [order.id]);
@@ -22,6 +23,10 @@ export async function dueFor(q: Db, order: any): Promise<{ amount: number; purpo
   const change = await one(q, `SELECT c.* FROM change_requests c WHERE c.order_id = $1 AND c.status = 'approved' AND c.difference_paise > 0
     AND NOT EXISTS (SELECT 1 FROM payments p WHERE p.change_request_id = c.id AND p.status = 'paid') ORDER BY c.id LIMIT 1`, [order.id]);
   if (change) return { amount: change.difference_paise, purpose: 'exchange', ref: change.id };
+  if (order.paid_paise > 0 && !['cancelled', 'expired'].includes(order.status)) {
+    const extras = await extrasOwed(q, order.id);
+    if (extras > 0) return { amount: extras, purpose: 'extras', ref: null };
+  }
   return { amount: 0, purpose: 'order', ref: null };
 }
 
@@ -34,7 +39,7 @@ export async function orderView(q: Db, orderId: string, userId: string) {
   const lines = await rows(q, 'SELECT * FROM order_lines WHERE order_id = $1 ORDER BY id', [orderId]);
   // Events are never older than their order, which lets the database skip the months before it.
   const events = await rows(q, 'SELECT * FROM order_events WHERE order_id = $1 AND created_at >= $2 AND customer_visible ORDER BY id', [orderId, o.created_at]);
-  const approvals = await rows(q, "SELECT l.id, l.name, l.price_paise, l.qty FROM job_lines l JOIN jobs j ON j.id = l.job_id WHERE j.order_id = $1 AND l.approval = 'pending'", [orderId]);
+  const approvals = await rows(q, "SELECT l.id, l.name, l.price_paise, l.qty FROM job_lines l JOIN jobs j ON j.id = l.job_id WHERE j.order_id = $1 AND l.approval = 'pending' AND j.status <> 'cancelled'", [orderId]);
   const paid = o.paid_paise > 0;
   const due = await dueFor(q, o);
   return {
@@ -48,7 +53,7 @@ export async function orderView(q: Db, orderId: string, userId: string) {
       lines: lines.filter((l) => l.part_id === p.id).map(lineView),
     })),
     events: events.map(eventView),
-    canCancel: canCancel(o.status, parts), canModify: canModify(o.status, parts), canPay: due.amount > 0,
+    canCancel: canCancel(o.status, parts), canModify: canModify(o.status, parts), canPay: due.amount > 0, duePaise: due.amount,
     pendingApprovals: approvals.map((a) => ({ id: a.id, name: a.name, pricePaise: a.price_paise * a.qty })),
   };
 }

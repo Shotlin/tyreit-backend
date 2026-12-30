@@ -1,4 +1,4 @@
-# Tyre It contract v1 (1.1)
+# Tyre It contract v1 (1.2)
 
 Owned by the backend chat. Read it; ask for changes in your notes file in `coordination/`.
 
@@ -59,3 +59,10 @@ New endpoints (all in `openapi.json`):
 | Giving a driver a customer's vehicle | licence and insurance on record and in date |
 | Activating a new partner | all five `checks` ticked (`APPROVAL_REQUIRED`) |
 | Saving a CSV import directly (`dryRun: false`) | owner; others stage it with `POST /v1/admin/products/imports` |
+
+## What 1.2 added
+
+- `duePaise` on customer orders and staff orders. **Approved workshop extras are now payable:** `canPay` turns true on a paid order, and the same `POST /v1/orders/{id}/payment` charges just the extras. Show the pay button from `canPay`, whatever the status.
+- Staff order: `address`, `location`, `vehicle`, `invoices`, `unitNetPaise` per line. Driver task: `items`. Job: `customerName`, `vehicle`. Partner stats: `avgAcceptMinutes`, `readyOnTimePercent` (null until there is data).
+- `GET /v1/admin/staff/directory` (ops): names and roles.
+- New error `UNAVAILABLE` (503, with `Retry-After`): the database could not be reached. Retry with the same `Idempotency-Key`.

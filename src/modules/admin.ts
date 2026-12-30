@@ -14,7 +14,7 @@ import { fileLink, ownFiles } from './files.ts';
 import { planFulfilment } from './fulfilment.ts';
 import { cancelParts, lockOrder, recompute, releaseStock } from './lifecycle.ts';
 import { allocate, refreshBill } from './money.ts';
-import { lineView } from './orderview.ts';
+import { lineView, dueFor } from './orderview.ts';
 import { activeRules, priceFor, reprice, repriceMany, touchStock, type Rule, ruleFilter } from './pricing.ts';
 
 const iso = (d: Date | null) => (d ? d.toISOString() : null);
@@ -29,8 +29,11 @@ async function partnerViews(q: Db, ids: string[]) {
   const list = await rows(q, 'SELECT p.*, l.name AS locality_name FROM partners p JOIN localities l ON l.id = p.locality_id WHERE p.id = ANY($1) ORDER BY p.id', [ids]);
   const users = await rows(q, "SELECT id, partner_id, phone, name, active FROM users WHERE partner_id = ANY($1) AND deleted_at IS NULL ORDER BY id", [ids]);
   const docs = await rows(q, 'SELECT * FROM partner_documents WHERE partner_id = ANY($1) ORDER BY id', [ids]);
-  const stats = await rows(q, `SELECT partner_id, count(*) FILTER (WHERE status IN ('accepted','ready','in_transit','fulfilled','completed'))::int AS accepted,
-    count(*) FILTER (WHERE status IN ('fulfilled','completed'))::int AS fulfilled FROM order_parts WHERE partner_id = ANY($1) GROUP BY partner_id`, [ids]);
+  const stats = await rows(q, `SELECT p.partner_id, count(*) FILTER (WHERE p.status IN ('accepted','ready','in_transit','fulfilled','completed'))::int AS accepted,
+    count(*) FILTER (WHERE p.status IN ('fulfilled','completed'))::int AS fulfilled,
+    round(avg(extract(epoch FROM p.accepted_at - (p.accept_by - make_interval(mins => s.sla_minutes))) / 60))::int AS accept_minutes,
+    round(100.0 * count(*) FILTER (WHERE p.ready_at <= p.ready_by) / nullif(count(*) FILTER (WHERE p.ready_at IS NOT NULL AND p.ready_by IS NOT NULL), 0))::int AS on_time
+    FROM order_parts p JOIN partners s ON s.id = p.partner_id WHERE p.partner_id = ANY($1) GROUP BY p.partner_id`, [ids]);
   return list.map((p) => {
     const s = stats.find((x) => x.partner_id === p.id);
     return {
@@ -39,7 +42,7 @@ async function partnerViews(q: Db, ids: string[]) {
       createdAt: p.created_at.toISOString(), checks: Object.fromEntries(PARTNER_CHECKS.map((k) => [k, p.checks[k] === true])), settlementDays: p.settlement_days, commissionTerms: p.commission_terms,
       users: users.filter((u) => u.partner_id === p.id).map((u) => ({ id: u.id, phone: u.phone, name: u.name, active: u.active })),
       documents: docs.filter((d) => d.partner_id === p.id).map((d) => ({ fileId: d.file_id, kind: d.kind, url: fileLink(d.file_id) })),
-      stats: { accepted: s?.accepted ?? 0, rejected: p.rejected_count, fulfilled: s?.fulfilled ?? 0 },
+      stats: { accepted: s?.accepted ?? 0, rejected: p.rejected_count, fulfilled: s?.fulfilled ?? 0, avgAcceptMinutes: s?.accept_minutes ?? null, readyOnTimePercent: s?.on_time ?? null },
     };
   });
 }
@@ -189,6 +192,10 @@ async function orderViews(q: Db, ids: string[]) {
   const orders = await rows(q, 'SELECT o.*, u.name AS user_name, u.phone AS user_phone FROM orders o JOIN users u ON u.id = o.user_id WHERE o.id = ANY($1) ORDER BY o.id DESC', [ids]);
   const parts = await rows(q, 'SELECT p.*, s.legal_name FROM order_parts p JOIN partners s ON s.id = p.partner_id WHERE p.order_id = ANY($1) ORDER BY p.id', [ids]);
   const lines = await rows(q, 'SELECT * FROM order_lines WHERE order_id = ANY($1) ORDER BY id', [ids]);
+  const cars = new Map((await rows(q, 'SELECT id, label, segment, front_size, year, plate FROM customer_vehicles WHERE id = ANY($1)', [orders.map((o) => o.vehicle_id).filter(Boolean)])).map((v) => [v.id, v]));
+  const invoices = await rows(q, 'SELECT * FROM invoices WHERE order_id = ANY($1) ORDER BY id', [ids]);
+  const due = new Map<string, number>();
+  for (const o of orders) due.set(o.id, (await dueFor(q, o)).amount);
   const events = await rows(q, 'SELECT * FROM order_events WHERE order_id = ANY($1) ORDER BY id', [ids]);
   return orders.map((o) => {
     const mine = parts.filter((p) => p.order_id === o.id);
@@ -197,7 +204,11 @@ async function orderViews(q: Db, ids: string[]) {
       id: o.id, number: o.number, createdAt: o.created_at.toISOString(), status: o.status, paymentStatus: o.payment_status, service: o.service, date: o.date, slot: o.slot,
       customer: { id: o.user_id, name: o.user_name, phone: o.user_phone }, bill: o.bill,
       netPaise: live.reduce((n, p) => n + p.net_paise, 0), commissionPaise: live.reduce((n, p) => n + p.items_paise - p.net_paise, 0), attention: o.attention,
-      parts: mine.map((p) => ({ id: p.id, status: p.status, partnerId: p.partner_id, partnerName: p.legal_name, netPaise: p.net_paise, rejectReason: p.reject_reason, held: p.held, lines: lines.filter((l) => l.part_id === p.id).map(lineView) })),
+      parts: mine.map((p) => ({ id: p.id, status: p.status, partnerId: p.partner_id, partnerName: p.legal_name, netPaise: p.net_paise, rejectReason: p.reject_reason, held: p.held, lines: lines.filter((l) => l.part_id === p.id).map((l) => ({ ...lineView(l), unitNetPaise: l.unit_net_paise })) })),
+      address: o.address, location: o.lat === null || o.lng === null ? null : { lat: o.lat, lng: o.lng, note: o.location_note },
+      vehicle: cars.has(o.vehicle_id) ? { label: cars.get(o.vehicle_id).label, segment: cars.get(o.vehicle_id).segment, size: cars.get(o.vehicle_id).front_size, year: cars.get(o.vehicle_id).year, plate: cars.get(o.vehicle_id).plate } : null,
+      invoices: invoices.filter((x) => x.order_id === o.id).map((x) => ({ id: x.id, kind: x.kind, label: x.kind === 'tyre_invoice' ? 'Tyre invoice' : 'Service invoice', amountPaise: x.amount_paise, number: x.number, url: x.file_id ? fileLink(x.file_id) : null })),
+      duePaise: due.get(o.id) ?? 0,
       events: events.filter((e) => e.order_id === o.id).map((e) => ({ at: e.created_at.toISOString(), code: e.code, message: e.message, actor: e.actor_role })),
     };
   });
@@ -246,7 +257,7 @@ async function reassign(c: Ctx, q: Db, orderId: string, partId: string) {
   }
   await touchStock(q, offerIds);
   const status = paid ? 'placed' : 'reserved';
-  await q.query('UPDATE order_parts SET partner_id = $2, status = $3, reject_reason = NULL, collect_code = NULL, ready_by = $4, accept_by = $5, held = false WHERE id = $1',
+  await q.query('UPDATE order_parts SET partner_id = $2, status = $3, reject_reason = NULL, collect_code = NULL, ready_by = $4, accept_by = $5, held = false, accepted_at = NULL, ready_at = NULL WHERE id = $1',
     [partId, next.id, status, part.ready_by, paid ? plusMinutes(new Date(), next.sla_minutes) : null]);
   if (moveWorkshop) {
     await q.query('UPDATE orders SET workshop_partner_id = $2 WHERE id = $1', [orderId, next.id]);
@@ -628,6 +639,9 @@ export const adminHandlers: Handlers = {
     return { items: p.items.map((u) => ({ id: u.id, name: u.name, phone: u.phone, createdAt: u.created_at.toISOString(), orders: u.orders, spentPaise: Number(u.spent), consentWhatsapp: u.consent_whatsapp })), nextCursor: p.nextCursor };
   },
 
+  async aStaffDirectory() {
+    return { items: (await rows(db, "SELECT id, name, role, active FROM users WHERE audience = 'staff' AND deleted_at IS NULL ORDER BY name LIMIT 500")).map((u) => ({ id: u.id, name: u.name, role: u.role, active: u.active })) };
+  },
   async aStaff() {
     return { items: (await rows(db, "SELECT * FROM users WHERE audience = 'staff' AND deleted_at IS NULL ORDER BY id LIMIT 500")).map(staffView) };
   },

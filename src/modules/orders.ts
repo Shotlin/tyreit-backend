@@ -221,10 +221,10 @@ export const orderHandlers: Handlers = {
     await tx(async (q) => {
       const order = await lockOrder(q, id);
       if (order.user_id !== userId) throw new AppError('NOT_FOUND');
-      const line = found(await one(q, "UPDATE job_lines l SET approval = $3 FROM jobs j WHERE l.id = $1 AND l.job_id = j.id AND j.order_id = $2 AND l.approval = 'pending' RETURNING l.*, j.id AS job_id", [lineId, id, c.body.approve ? 'approved' : 'declined']));
+      const line = found(await one(q, "UPDATE job_lines l SET approval = $3 FROM jobs j WHERE l.id = $1 AND l.job_id = j.id AND j.order_id = $2 AND j.status <> 'cancelled' AND l.approval = 'pending' RETURNING l.*, j.id AS job_id", [lineId, id, c.body.approve ? 'approved' : 'declined']));
       await q.query("UPDATE jobs SET status = 'in_progress' WHERE id = $1 AND status = 'awaiting_approval' AND NOT EXISTS (SELECT 1 FROM job_lines WHERE job_id = $1 AND approval = 'pending')", [line.job_id]);
       await orderEvent(q, id, 'work_' + (c.body.approve ? 'approved' : 'declined'), `${line.name} ${c.body.approve ? 'approved' : 'declined'} by you.`, actor(c));
-      // Approved work joins the bill; it is collected at the service partner.
+      // Approved work joins the bill and becomes payable (dueFor).
       await refreshBill(q, id);
       await audit(q, actor(c), 'job.approval', 'order', id, { line: line.code, approved: c.body.approve });
     });

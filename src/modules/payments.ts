@@ -11,7 +11,7 @@ import { applyModification } from './changes.ts';
 import { planFulfilment, readyByFor } from './fulfilment.ts';
 import { retakeCoupon } from './coupons.ts';
 import { lockOrder, recompute, setPart, holdIfPaused } from './lifecycle.ts';
-import { allocate, post, requestRefund } from './money.ts';
+import { allocate, post, requestRefund, refundExcess } from './money.ts';
 import { dueFor } from './orderview.ts';
 import { touchStock } from './pricing.ts';
 import { bookSlot, freeSlot, nextSlot, slotList, slotStart } from './serviceability.ts';
@@ -123,6 +123,11 @@ export async function applyPaymentEvent(e: ProviderEvent): Promise<void> {
       if (mod.status !== 'awaiting_payment') return giveBack('The change had already expired.');
       return applyModification(q, order, mod.id, mod.payload);
     }
+    if (payment.extras) {
+      await allocate(q, order.id, 'workshop extras');
+      await refundExcess(q, order.id, 'The extra work was cancelled.'); // only if it no longer stands
+      return orderEvent(q, order.id, 'extras_paid', 'Payment for the extra work is received.');
+    }
     if (payment.change_request_id) {
       // The price difference of a size exchange: money in, shared between the partner and the platform.
       const c = (await one(q, 'SELECT c.*, l.partner_id, l.unit_net_paise, l.unit_price_paise, l.qty FROM change_requests c JOIN order_lines l ON l.id = c.line_id WHERE c.id = $1', [payment.change_request_id]))!;
@@ -166,14 +171,15 @@ export const paymentHandlers: Handlers = {
     });
     const modificationId = due.purpose === 'modification' ? due.ref : null;
     const changeId = due.purpose === 'exchange' ? due.ref : null;
+    const extras = due.purpose === 'extras';
     const view = (p: any) => ({ paymentId: p.id, provider: p.provider, providerOrderId: p.provider_order_id, amountPaise: p.amount_paise, currency: 'INR', publicKey: provider().publicKey, expiresAt: due.expiresAt?.toISOString() ?? null });
-    const open = await one(db, "SELECT * FROM payments WHERE order_id = $1 AND status = 'created' AND amount_paise = $2 AND modification_id IS NOT DISTINCT FROM $3 AND change_request_id IS NOT DISTINCT FROM $4", [orderId, due.amount, modificationId, changeId]);
+    const open = await one(db, "SELECT * FROM payments WHERE order_id = $1 AND status = 'created' AND amount_paise = $2 AND modification_id IS NOT DISTINCT FROM $3 AND change_request_id IS NOT DISTINCT FROM $4 AND extras = $5", [orderId, due.amount, modificationId, changeId, extras]);
     if (open) return view(open);
     const id = uuid();
     // The provider is called outside any database transaction, so a slow network never holds locks.
     const created = await provider().createOrder({ amountPaise: due.amount, receipt: id }).catch(() => { throw new AppError('PAYMENT_PROVIDER'); });
-    const row = await one(db, 'INSERT INTO payments (id, order_id, user_id, modification_id, change_request_id, provider, provider_order_id, method, amount_paise) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *',
-      [id, orderId, userId, modificationId, changeId, provider().name, created.providerOrderId, c.body.method, due.amount]);
+    const row = await one(db, 'INSERT INTO payments (id, order_id, user_id, modification_id, change_request_id, provider, provider_order_id, method, amount_paise, extras) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *',
+      [id, orderId, userId, modificationId, changeId, provider().name, created.providerOrderId, c.body.method, due.amount, extras]);
     await db.query("UPDATE orders SET payment_status = 'pending' WHERE id = $1 AND payment_status IN ('none','failed')", [orderId]);
     return view(row);
   },

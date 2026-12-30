@@ -1,6 +1,6 @@
 // Every endpoint of contract v1. The server validates against these, filters responses with them,
 // and contract/openapi.json is generated from them, so the document cannot drift from the code.
-import { AUDIENCES, CHANGE_STATUSES, CHANGE_TYPES, CONDITIONS, EXCEPTION_KINDS, JOB_STATUSES, LANGS, OFFER_STATUSES, ORDER_STATUSES, PARTNER_STATUSES, PRODUCT_TYPES, SEGMENTS, SERVICE_TYPES, SUBORDER_STATUSES, TASK_STATUSES, TASK_TYPES, TICKET_STATUSES, TICKET_TOPICS, COUPON_KINDS, LEDGER_ACCOUNTS, PRIORITIES, RETURN_CONDITIONS, SEVERITIES, type Role } from './enums.ts';
+import { AUDIENCES, CHANGE_STATUSES, CHANGE_TYPES, CONDITIONS, EXCEPTION_KINDS, JOB_STATUSES, LANGS, OFFER_STATUSES, ORDER_STATUSES, PARTNER_STATUSES, PRODUCT_TYPES, SEGMENTS, SERVICE_TYPES, SUBORDER_STATUSES, TASK_STATUSES, TASK_TYPES, TICKET_STATUSES, TICKET_TOPICS, COUPON_KINDS, LEDGER_ACCOUNTS, PRIORITIES, RETURN_CONDITIONS, SEVERITIES, ROLES, type Role } from './enums.ts';
 import * as M from './models.ts';
 import { Bool, Day, Id, Int, items, json, Lat, Lng, list, nullable, Num, obj, ok, oneOf, opt, page, pageQuery, Paise, Phone, range, S, text, Time, type TSchema } from './schema.ts';
 
@@ -211,6 +211,7 @@ export const routes = {
   aTicketReply: post('/v1/admin/tickets/:id/messages', OPS, 'Reply or change status. `internal` notes are never shown to the customer or partner.', { message: opt(text(2000, 1)), status: opt(oneOf(TICKET_STATUSES)), internal: opt(Bool) }, M.AdminTicket),
   aTicketUpdate: patch('/v1/admin/tickets/:id', OPS, 'Set priority, assignee or escalation.', { priority: opt(oneOf(PRIORITIES)), assigneeId: opt(Id), escalated: opt(Bool) }, M.AdminTicket),
   aStaff: get('/v1/admin/staff', OWNER, 'Staff and drivers.', items(M.Staff)),
+  aStaffDirectory: get('/v1/admin/staff/directory', OPS, 'Names and roles only, to assign drivers, technicians, exceptions and tickets.', items(obj({ id: Id, name: nullable(S), role: oneOf(ROLES), active: Bool }))),
   aStaffAdd: post('/v1/admin/staff', OWNER, 'Invite staff. The password and authenticator secret are returned once.', { phone: Phone, name: text(80, 1), role: oneOf(['ops', 'accounts', 'driver', 'technician', 'owner']) }, obj({ staff: M.Staff, password: nullable(S), totpSecret: nullable(S) })),
   aStaffSet: patch('/v1/admin/staff/:id', OWNER, 'Enable or disable, change role, or set a personal refund limit (null for the usual one).', { active: opt(Bool), role: opt(oneOf(['ops', 'accounts', 'driver', 'technician', 'owner'])), refundLimitPaise: opt(nullable(Paise)) }, ok),
   aAudit: get('/v1/admin/audit', OWNER, 'Who changed what.', page(M.AuditEvent), { ...pageQuery, entity: opt(S), entityId: opt(S) }),

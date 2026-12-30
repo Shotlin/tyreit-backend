@@ -2,7 +2,7 @@
  "openapi": "3.1.0",
  "info": {
   "title": "Tyre It API",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Contract v1. Money is integer paise. Days are India calendar days. See contract/README.md."
  },
  "servers": [
@@ -63,6 +63,7 @@
          "CONDITION_DISABLED",
          "SIGNATURE_INVALID",
          "PAYMENT_PROVIDER",
+         "UNAVAILABLE",
          "INTERNAL"
         ]
        },
@@ -6323,6 +6324,7 @@
           "canCancel",
           "canModify",
           "canPay",
+          "duePaise",
           "pendingApprovals"
          ],
          "properties": {
@@ -6745,6 +6747,10 @@
           },
           "canPay": {
            "type": "boolean"
+          },
+          "duePaise": {
+           "description": "Money in integer paise (₹1 = 100).",
+           "type": "integer"
           },
           "pendingApprovals": {
            "type": "array",
@@ -7052,6 +7058,7 @@
           "canCancel",
           "canModify",
           "canPay",
+          "duePaise",
           "pendingApprovals"
          ],
          "properties": {
@@ -7474,6 +7481,10 @@
           },
           "canPay": {
            "type": "boolean"
+          },
+          "duePaise": {
+           "description": "Money in integer paise (₹1 = 100).",
+           "type": "integer"
           },
           "pendingApprovals": {
            "type": "array",
@@ -7759,6 +7770,7 @@
           "canCancel",
           "canModify",
           "canPay",
+          "duePaise",
           "pendingApprovals"
          ],
          "properties": {
@@ -8181,6 +8193,10 @@
           },
           "canPay": {
            "type": "boolean"
+          },
+          "duePaise": {
+           "description": "Money in integer paise (₹1 = 100).",
+           "type": "integer"
           },
           "pendingApprovals": {
            "type": "array",
@@ -8482,6 +8498,7 @@
             "canCancel",
             "canModify",
             "canPay",
+            "duePaise",
             "pendingApprovals"
            ],
            "properties": {
@@ -8904,6 +8921,10 @@
             },
             "canPay": {
              "type": "boolean"
+            },
+            "duePaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": "integer"
             },
             "pendingApprovals": {
              "type": "array",
@@ -16354,7 +16375,9 @@
               "required": [
                "accepted",
                "rejected",
-               "fulfilled"
+               "fulfilled",
+               "avgAcceptMinutes",
+               "readyOnTimePercent"
               ],
               "properties": {
                "accepted": {
@@ -16365,6 +16388,18 @@
                },
                "fulfilled": {
                 "type": "integer"
+               },
+               "avgAcceptMinutes": {
+                "type": [
+                 "integer",
+                 "null"
+                ]
+               },
+               "readyOnTimePercent": {
+                "type": [
+                 "integer",
+                 "null"
+                ]
                }
               }
              }
@@ -16633,7 +16668,9 @@
            "required": [
             "accepted",
             "rejected",
-            "fulfilled"
+            "fulfilled",
+            "avgAcceptMinutes",
+            "readyOnTimePercent"
            ],
            "properties": {
             "accepted": {
@@ -16644,6 +16681,18 @@
             },
             "fulfilled": {
              "type": "integer"
+            },
+            "avgAcceptMinutes": {
+             "type": [
+              "integer",
+              "null"
+             ]
+            },
+            "readyOnTimePercent": {
+             "type": [
+              "integer",
+              "null"
+             ]
             }
            }
           }
@@ -17008,7 +17057,9 @@
            "required": [
             "accepted",
             "rejected",
-            "fulfilled"
+            "fulfilled",
+            "avgAcceptMinutes",
+            "readyOnTimePercent"
            ],
            "properties": {
             "accepted": {
@@ -17019,6 +17070,18 @@
             },
             "fulfilled": {
              "type": "integer"
+            },
+            "avgAcceptMinutes": {
+             "type": [
+              "integer",
+              "null"
+             ]
+            },
+            "readyOnTimePercent": {
+             "type": [
+              "integer",
+              "null"
+             ]
             }
            }
           }
@@ -17278,7 +17341,9 @@
            "required": [
             "accepted",
             "rejected",
-            "fulfilled"
+            "fulfilled",
+            "avgAcceptMinutes",
+            "readyOnTimePercent"
            ],
            "properties": {
             "accepted": {
@@ -17289,6 +17354,18 @@
             },
             "fulfilled": {
              "type": "integer"
+            },
+            "avgAcceptMinutes": {
+             "type": [
+              "integer",
+              "null"
+             ]
+            },
+            "readyOnTimePercent": {
+             "type": [
+              "integer",
+              "null"
+             ]
             }
            }
           }
@@ -17657,7 +17734,9 @@
            "required": [
             "accepted",
             "rejected",
-            "fulfilled"
+            "fulfilled",
+            "avgAcceptMinutes",
+            "readyOnTimePercent"
            ],
            "properties": {
             "accepted": {
@@ -17668,6 +17747,18 @@
             },
             "fulfilled": {
              "type": "integer"
+            },
+            "avgAcceptMinutes": {
+             "type": [
+              "integer",
+              "null"
+             ]
+            },
+            "readyOnTimePercent": {
+             "type": [
+              "integer",
+              "null"
+             ]
             }
            }
           }
@@ -17954,7 +18045,9 @@
            "required": [
             "accepted",
             "rejected",
-            "fulfilled"
+            "fulfilled",
+            "avgAcceptMinutes",
+            "readyOnTimePercent"
            ],
            "properties": {
             "accepted": {
@@ -17965,6 +18058,18 @@
             },
             "fulfilled": {
              "type": "integer"
+            },
+            "avgAcceptMinutes": {
+             "type": [
+              "integer",
+              "null"
+             ]
+            },
+            "readyOnTimePercent": {
+             "type": [
+              "integer",
+              "null"
+             ]
             }
            }
           }
@@ -18254,7 +18359,9 @@
            "required": [
             "accepted",
             "rejected",
-            "fulfilled"
+            "fulfilled",
+            "avgAcceptMinutes",
+            "readyOnTimePercent"
            ],
            "properties": {
             "accepted": {
@@ -18265,6 +18372,18 @@
             },
             "fulfilled": {
              "type": "integer"
+            },
+            "avgAcceptMinutes": {
+             "type": [
+              "integer",
+              "null"
+             ]
+            },
+            "readyOnTimePercent": {
+             "type": [
+              "integer",
+              "null"
+             ]
             }
            }
           }
@@ -20775,6 +20894,11 @@
              "commissionPaise",
              "attention",
              "parts",
+             "address",
+             "location",
+             "vehicle",
+             "invoices",
+             "duePaise",
              "events"
             ],
             "properties": {
@@ -20987,7 +21111,8 @@
                    "qty",
                    "unitPricePaise",
                    "mrpPaise",
-                   "warrantyMonths"
+                   "warrantyMonths",
+                   "unitNetPaise"
                   ],
                   "properties": {
                    "id": {
@@ -21020,12 +21145,214 @@
                    },
                    "warrantyMonths": {
                     "type": "integer"
+                   },
+                   "unitNetPaise": {
+                    "description": "Money in integer paise (₹1 = 100).",
+                    "type": "integer"
                    }
                   }
                  }
                 }
                }
               }
+             },
+             "address": {
+              "additionalProperties": false,
+              "type": [
+               "object",
+               "null"
+              ],
+              "required": [
+               "id",
+               "label",
+               "name",
+               "phone",
+               "line",
+               "landmark",
+               "localityId",
+               "pin",
+               "lat",
+               "lng"
+              ],
+              "properties": {
+               "id": {
+                "description": "Opaque id (UUID).",
+                "type": "string"
+               },
+               "label": {
+                "type": "string"
+               },
+               "name": {
+                "type": "string"
+               },
+               "phone": {
+                "pattern": "^\\+91[6-9]\\d{9}$",
+                "description": "Indian mobile as +91XXXXXXXXXX.",
+                "type": "string"
+               },
+               "line": {
+                "type": "string"
+               },
+               "landmark": {
+                "type": [
+                 "string",
+                 "null"
+                ]
+               },
+               "localityId": {
+                "type": [
+                 "string",
+                 "null"
+                ]
+               },
+               "pin": {
+                "type": "string"
+               },
+               "lat": {
+                "minimum": -90,
+                "maximum": 90,
+                "type": [
+                 "number",
+                 "null"
+                ]
+               },
+               "lng": {
+                "minimum": -180,
+                "maximum": 180,
+                "type": [
+                 "number",
+                 "null"
+                ]
+               }
+              }
+             },
+             "location": {
+              "additionalProperties": false,
+              "type": [
+               "object",
+               "null"
+              ],
+              "required": [
+               "lat",
+               "lng",
+               "note"
+              ],
+              "properties": {
+               "lat": {
+                "minimum": -90,
+                "maximum": 90,
+                "type": "number"
+               },
+               "lng": {
+                "minimum": -180,
+                "maximum": 180,
+                "type": "number"
+               },
+               "note": {
+                "type": [
+                 "string",
+                 "null"
+                ]
+               }
+              }
+             },
+             "vehicle": {
+              "additionalProperties": false,
+              "type": [
+               "object",
+               "null"
+              ],
+              "required": [
+               "label",
+               "segment",
+               "size",
+               "year",
+               "plate"
+              ],
+              "properties": {
+               "label": {
+                "type": "string"
+               },
+               "segment": {
+                "type": "string",
+                "enum": [
+                 "two_wheeler",
+                 "three_wheeler",
+                 "passenger_car",
+                 "scv",
+                 "lcv",
+                 "hcv",
+                 "tractor",
+                 "otr"
+                ]
+               },
+               "size": {
+                "type": [
+                 "string",
+                 "null"
+                ]
+               },
+               "year": {
+                "type": "integer"
+               },
+               "plate": {
+                "type": [
+                 "string",
+                 "null"
+                ]
+               }
+              }
+             },
+             "invoices": {
+              "type": "array",
+              "items": {
+               "additionalProperties": false,
+               "type": "object",
+               "required": [
+                "id",
+                "kind",
+                "label",
+                "amountPaise",
+                "number",
+                "url"
+               ],
+               "properties": {
+                "id": {
+                 "description": "Opaque id (UUID).",
+                 "type": "string"
+                },
+                "kind": {
+                 "type": "string",
+                 "enum": [
+                  "tyre_invoice",
+                  "service_invoice"
+                 ]
+                },
+                "label": {
+                 "type": "string"
+                },
+                "amountPaise": {
+                 "description": "Money in integer paise (₹1 = 100).",
+                 "type": "integer"
+                },
+                "number": {
+                 "type": [
+                  "string",
+                  "null"
+                 ]
+                },
+                "url": {
+                 "type": [
+                  "string",
+                  "null"
+                 ]
+                }
+               }
+              }
+             },
+             "duePaise": {
+              "description": "Money in integer paise (₹1 = 100).",
+              "type": "integer"
              },
              "events": {
               "type": "array",
@@ -21185,6 +21512,11 @@
           "commissionPaise",
           "attention",
           "parts",
+          "address",
+          "location",
+          "vehicle",
+          "invoices",
+          "duePaise",
           "events"
          ],
          "properties": {
@@ -21397,7 +21729,8 @@
                 "qty",
                 "unitPricePaise",
                 "mrpPaise",
-                "warrantyMonths"
+                "warrantyMonths",
+                "unitNetPaise"
                ],
                "properties": {
                 "id": {
@@ -21430,12 +21763,214 @@
                 },
                 "warrantyMonths": {
                  "type": "integer"
+                },
+                "unitNetPaise": {
+                 "description": "Money in integer paise (₹1 = 100).",
+                 "type": "integer"
                 }
                }
               }
              }
             }
            }
+          },
+          "address": {
+           "additionalProperties": false,
+           "type": [
+            "object",
+            "null"
+           ],
+           "required": [
+            "id",
+            "label",
+            "name",
+            "phone",
+            "line",
+            "landmark",
+            "localityId",
+            "pin",
+            "lat",
+            "lng"
+           ],
+           "properties": {
+            "id": {
+             "description": "Opaque id (UUID).",
+             "type": "string"
+            },
+            "label": {
+             "type": "string"
+            },
+            "name": {
+             "type": "string"
+            },
+            "phone": {
+             "pattern": "^\\+91[6-9]\\d{9}$",
+             "description": "Indian mobile as +91XXXXXXXXXX.",
+             "type": "string"
+            },
+            "line": {
+             "type": "string"
+            },
+            "landmark": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "localityId": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "pin": {
+             "type": "string"
+            },
+            "lat": {
+             "minimum": -90,
+             "maximum": 90,
+             "type": [
+              "number",
+              "null"
+             ]
+            },
+            "lng": {
+             "minimum": -180,
+             "maximum": 180,
+             "type": [
+              "number",
+              "null"
+             ]
+            }
+           }
+          },
+          "location": {
+           "additionalProperties": false,
+           "type": [
+            "object",
+            "null"
+           ],
+           "required": [
+            "lat",
+            "lng",
+            "note"
+           ],
+           "properties": {
+            "lat": {
+             "minimum": -90,
+             "maximum": 90,
+             "type": "number"
+            },
+            "lng": {
+             "minimum": -180,
+             "maximum": 180,
+             "type": "number"
+            },
+            "note": {
+             "type": [
+              "string",
+              "null"
+             ]
+            }
+           }
+          },
+          "vehicle": {
+           "additionalProperties": false,
+           "type": [
+            "object",
+            "null"
+           ],
+           "required": [
+            "label",
+            "segment",
+            "size",
+            "year",
+            "plate"
+           ],
+           "properties": {
+            "label": {
+             "type": "string"
+            },
+            "segment": {
+             "type": "string",
+             "enum": [
+              "two_wheeler",
+              "three_wheeler",
+              "passenger_car",
+              "scv",
+              "lcv",
+              "hcv",
+              "tractor",
+              "otr"
+             ]
+            },
+            "size": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "year": {
+             "type": "integer"
+            },
+            "plate": {
+             "type": [
+              "string",
+              "null"
+             ]
+            }
+           }
+          },
+          "invoices": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "id",
+             "kind",
+             "label",
+             "amountPaise",
+             "number",
+             "url"
+            ],
+            "properties": {
+             "id": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
+             "kind": {
+              "type": "string",
+              "enum": [
+               "tyre_invoice",
+               "service_invoice"
+              ]
+             },
+             "label": {
+              "type": "string"
+             },
+             "amountPaise": {
+              "description": "Money in integer paise (₹1 = 100).",
+              "type": "integer"
+             },
+             "number": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "url": {
+              "type": [
+               "string",
+               "null"
+              ]
+             }
+            }
+           }
+          },
+          "duePaise": {
+           "description": "Money in integer paise (₹1 = 100).",
+           "type": "integer"
           },
           "events": {
            "type": "array",
@@ -21536,6 +22071,11 @@
           "commissionPaise",
           "attention",
           "parts",
+          "address",
+          "location",
+          "vehicle",
+          "invoices",
+          "duePaise",
           "events"
          ],
          "properties": {
@@ -21748,7 +22288,8 @@
                 "qty",
                 "unitPricePaise",
                 "mrpPaise",
-                "warrantyMonths"
+                "warrantyMonths",
+                "unitNetPaise"
                ],
                "properties": {
                 "id": {
@@ -21781,12 +22322,214 @@
                 },
                 "warrantyMonths": {
                  "type": "integer"
+                },
+                "unitNetPaise": {
+                 "description": "Money in integer paise (₹1 = 100).",
+                 "type": "integer"
                 }
                }
               }
              }
             }
            }
+          },
+          "address": {
+           "additionalProperties": false,
+           "type": [
+            "object",
+            "null"
+           ],
+           "required": [
+            "id",
+            "label",
+            "name",
+            "phone",
+            "line",
+            "landmark",
+            "localityId",
+            "pin",
+            "lat",
+            "lng"
+           ],
+           "properties": {
+            "id": {
+             "description": "Opaque id (UUID).",
+             "type": "string"
+            },
+            "label": {
+             "type": "string"
+            },
+            "name": {
+             "type": "string"
+            },
+            "phone": {
+             "pattern": "^\\+91[6-9]\\d{9}$",
+             "description": "Indian mobile as +91XXXXXXXXXX.",
+             "type": "string"
+            },
+            "line": {
+             "type": "string"
+            },
+            "landmark": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "localityId": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "pin": {
+             "type": "string"
+            },
+            "lat": {
+             "minimum": -90,
+             "maximum": 90,
+             "type": [
+              "number",
+              "null"
+             ]
+            },
+            "lng": {
+             "minimum": -180,
+             "maximum": 180,
+             "type": [
+              "number",
+              "null"
+             ]
+            }
+           }
+          },
+          "location": {
+           "additionalProperties": false,
+           "type": [
+            "object",
+            "null"
+           ],
+           "required": [
+            "lat",
+            "lng",
+            "note"
+           ],
+           "properties": {
+            "lat": {
+             "minimum": -90,
+             "maximum": 90,
+             "type": "number"
+            },
+            "lng": {
+             "minimum": -180,
+             "maximum": 180,
+             "type": "number"
+            },
+            "note": {
+             "type": [
+              "string",
+              "null"
+             ]
+            }
+           }
+          },
+          "vehicle": {
+           "additionalProperties": false,
+           "type": [
+            "object",
+            "null"
+           ],
+           "required": [
+            "label",
+            "segment",
+            "size",
+            "year",
+            "plate"
+           ],
+           "properties": {
+            "label": {
+             "type": "string"
+            },
+            "segment": {
+             "type": "string",
+             "enum": [
+              "two_wheeler",
+              "three_wheeler",
+              "passenger_car",
+              "scv",
+              "lcv",
+              "hcv",
+              "tractor",
+              "otr"
+             ]
+            },
+            "size": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "year": {
+             "type": "integer"
+            },
+            "plate": {
+             "type": [
+              "string",
+              "null"
+             ]
+            }
+           }
+          },
+          "invoices": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "id",
+             "kind",
+             "label",
+             "amountPaise",
+             "number",
+             "url"
+            ],
+            "properties": {
+             "id": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
+             "kind": {
+              "type": "string",
+              "enum": [
+               "tyre_invoice",
+               "service_invoice"
+              ]
+             },
+             "label": {
+              "type": "string"
+             },
+             "amountPaise": {
+              "description": "Money in integer paise (₹1 = 100).",
+              "type": "integer"
+             },
+             "number": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "url": {
+              "type": [
+               "string",
+               "null"
+              ]
+             }
+            }
+           }
+          },
+          "duePaise": {
+           "description": "Money in integer paise (₹1 = 100).",
+           "type": "integer"
           },
           "events": {
            "type": "array",
@@ -21939,6 +22682,11 @@
           "commissionPaise",
           "attention",
           "parts",
+          "address",
+          "location",
+          "vehicle",
+          "invoices",
+          "duePaise",
           "events"
          ],
          "properties": {
@@ -22151,7 +22899,8 @@
                 "qty",
                 "unitPricePaise",
                 "mrpPaise",
-                "warrantyMonths"
+                "warrantyMonths",
+                "unitNetPaise"
                ],
                "properties": {
                 "id": {
@@ -22184,12 +22933,214 @@
                 },
                 "warrantyMonths": {
                  "type": "integer"
+                },
+                "unitNetPaise": {
+                 "description": "Money in integer paise (₹1 = 100).",
+                 "type": "integer"
                 }
                }
               }
              }
             }
            }
+          },
+          "address": {
+           "additionalProperties": false,
+           "type": [
+            "object",
+            "null"
+           ],
+           "required": [
+            "id",
+            "label",
+            "name",
+            "phone",
+            "line",
+            "landmark",
+            "localityId",
+            "pin",
+            "lat",
+            "lng"
+           ],
+           "properties": {
+            "id": {
+             "description": "Opaque id (UUID).",
+             "type": "string"
+            },
+            "label": {
+             "type": "string"
+            },
+            "name": {
+             "type": "string"
+            },
+            "phone": {
+             "pattern": "^\\+91[6-9]\\d{9}$",
+             "description": "Indian mobile as +91XXXXXXXXXX.",
+             "type": "string"
+            },
+            "line": {
+             "type": "string"
+            },
+            "landmark": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "localityId": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "pin": {
+             "type": "string"
+            },
+            "lat": {
+             "minimum": -90,
+             "maximum": 90,
+             "type": [
+              "number",
+              "null"
+             ]
+            },
+            "lng": {
+             "minimum": -180,
+             "maximum": 180,
+             "type": [
+              "number",
+              "null"
+             ]
+            }
+           }
+          },
+          "location": {
+           "additionalProperties": false,
+           "type": [
+            "object",
+            "null"
+           ],
+           "required": [
+            "lat",
+            "lng",
+            "note"
+           ],
+           "properties": {
+            "lat": {
+             "minimum": -90,
+             "maximum": 90,
+             "type": "number"
+            },
+            "lng": {
+             "minimum": -180,
+             "maximum": 180,
+             "type": "number"
+            },
+            "note": {
+             "type": [
+              "string",
+              "null"
+             ]
+            }
+           }
+          },
+          "vehicle": {
+           "additionalProperties": false,
+           "type": [
+            "object",
+            "null"
+           ],
+           "required": [
+            "label",
+            "segment",
+            "size",
+            "year",
+            "plate"
+           ],
+           "properties": {
+            "label": {
+             "type": "string"
+            },
+            "segment": {
+             "type": "string",
+             "enum": [
+              "two_wheeler",
+              "three_wheeler",
+              "passenger_car",
+              "scv",
+              "lcv",
+              "hcv",
+              "tractor",
+              "otr"
+             ]
+            },
+            "size": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "year": {
+             "type": "integer"
+            },
+            "plate": {
+             "type": [
+              "string",
+              "null"
+             ]
+            }
+           }
+          },
+          "invoices": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "id",
+             "kind",
+             "label",
+             "amountPaise",
+             "number",
+             "url"
+            ],
+            "properties": {
+             "id": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
+             "kind": {
+              "type": "string",
+              "enum": [
+               "tyre_invoice",
+               "service_invoice"
+              ]
+             },
+             "label": {
+              "type": "string"
+             },
+             "amountPaise": {
+              "description": "Money in integer paise (₹1 = 100).",
+              "type": "integer"
+             },
+             "number": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "url": {
+              "type": [
+               "string",
+               "null"
+              ]
+             }
+            }
+           }
+          },
+          "duePaise": {
+           "description": "Money in integer paise (₹1 = 100).",
+           "type": "integer"
           },
           "events": {
            "type": "array",
@@ -22323,6 +23274,11 @@
           "commissionPaise",
           "attention",
           "parts",
+          "address",
+          "location",
+          "vehicle",
+          "invoices",
+          "duePaise",
           "events"
          ],
          "properties": {
@@ -22535,7 +23491,8 @@
                 "qty",
                 "unitPricePaise",
                 "mrpPaise",
-                "warrantyMonths"
+                "warrantyMonths",
+                "unitNetPaise"
                ],
                "properties": {
                 "id": {
@@ -22568,12 +23525,214 @@
                 },
                 "warrantyMonths": {
                  "type": "integer"
+                },
+                "unitNetPaise": {
+                 "description": "Money in integer paise (₹1 = 100).",
+                 "type": "integer"
                 }
                }
               }
              }
             }
            }
+          },
+          "address": {
+           "additionalProperties": false,
+           "type": [
+            "object",
+            "null"
+           ],
+           "required": [
+            "id",
+            "label",
+            "name",
+            "phone",
+            "line",
+            "landmark",
+            "localityId",
+            "pin",
+            "lat",
+            "lng"
+           ],
+           "properties": {
+            "id": {
+             "description": "Opaque id (UUID).",
+             "type": "string"
+            },
+            "label": {
+             "type": "string"
+            },
+            "name": {
+             "type": "string"
+            },
+            "phone": {
+             "pattern": "^\\+91[6-9]\\d{9}$",
+             "description": "Indian mobile as +91XXXXXXXXXX.",
+             "type": "string"
+            },
+            "line": {
+             "type": "string"
+            },
+            "landmark": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "localityId": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "pin": {
+             "type": "string"
+            },
+            "lat": {
+             "minimum": -90,
+             "maximum": 90,
+             "type": [
+              "number",
+              "null"
+             ]
+            },
+            "lng": {
+             "minimum": -180,
+             "maximum": 180,
+             "type": [
+              "number",
+              "null"
+             ]
+            }
+           }
+          },
+          "location": {
+           "additionalProperties": false,
+           "type": [
+            "object",
+            "null"
+           ],
+           "required": [
+            "lat",
+            "lng",
+            "note"
+           ],
+           "properties": {
+            "lat": {
+             "minimum": -90,
+             "maximum": 90,
+             "type": "number"
+            },
+            "lng": {
+             "minimum": -180,
+             "maximum": 180,
+             "type": "number"
+            },
+            "note": {
+             "type": [
+              "string",
+              "null"
+             ]
+            }
+           }
+          },
+          "vehicle": {
+           "additionalProperties": false,
+           "type": [
+            "object",
+            "null"
+           ],
+           "required": [
+            "label",
+            "segment",
+            "size",
+            "year",
+            "plate"
+           ],
+           "properties": {
+            "label": {
+             "type": "string"
+            },
+            "segment": {
+             "type": "string",
+             "enum": [
+              "two_wheeler",
+              "three_wheeler",
+              "passenger_car",
+              "scv",
+              "lcv",
+              "hcv",
+              "tractor",
+              "otr"
+             ]
+            },
+            "size": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "year": {
+             "type": "integer"
+            },
+            "plate": {
+             "type": [
+              "string",
+              "null"
+             ]
+            }
+           }
+          },
+          "invoices": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "id",
+             "kind",
+             "label",
+             "amountPaise",
+             "number",
+             "url"
+            ],
+            "properties": {
+             "id": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
+             "kind": {
+              "type": "string",
+              "enum": [
+               "tyre_invoice",
+               "service_invoice"
+              ]
+             },
+             "label": {
+              "type": "string"
+             },
+             "amountPaise": {
+              "description": "Money in integer paise (₹1 = 100).",
+              "type": "integer"
+             },
+             "number": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "url": {
+              "type": [
+               "string",
+               "null"
+              ]
+             }
+            }
+           }
+          },
+          "duePaise": {
+           "description": "Money in integer paise (₹1 = 100).",
+           "type": "integer"
           },
           "events": {
            "type": "array",
@@ -24877,6 +26036,92 @@
     }
    }
   },
+  "/v1/admin/staff/directory": {
+   "get": {
+    "operationId": "aStaffDirectory",
+    "summary": "Names and roles only, to assign drivers, technicians, exceptions and tickets.",
+    "tags": [
+     "admin"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "items"
+         ],
+         "properties": {
+          "items": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "id",
+             "name",
+             "role",
+             "active"
+            ],
+            "properties": {
+             "id": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
+             "name": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "role": {
+              "type": "string",
+              "enum": [
+               "customer",
+               "dealer",
+               "owner",
+               "ops",
+               "accounts",
+               "driver",
+               "technician"
+              ]
+             },
+             "active": {
+              "type": "boolean"
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "owner",
+     "ops"
+    ]
+   }
+  },
   "/v1/admin/staff/{id}": {
    "patch": {
     "operationId": "aStaffSet",
@@ -25225,6 +26470,7 @@
              "scheduledFor",
              "from",
              "to",
+             "items",
              "contact",
              "lat",
              "lng",
@@ -25279,6 +26525,37 @@
              },
              "to": {
               "type": "string"
+             },
+             "items": {
+              "type": "array",
+              "items": {
+               "additionalProperties": false,
+               "type": "object",
+               "required": [
+                "name",
+                "size",
+                "type",
+                "qty"
+               ],
+               "properties": {
+                "name": {
+                 "type": "string"
+                },
+                "size": {
+                 "type": "string"
+                },
+                "type": {
+                 "type": "string",
+                 "enum": [
+                  "tyre",
+                  "tube"
+                 ]
+                },
+                "qty": {
+                 "type": "integer"
+                }
+               }
+              }
              },
              "contact": {
               "additionalProperties": false,
@@ -25454,6 +26731,7 @@
           "scheduledFor",
           "from",
           "to",
+          "items",
           "contact",
           "lat",
           "lng",
@@ -25508,6 +26786,37 @@
           },
           "to": {
            "type": "string"
+          },
+          "items": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "name",
+             "size",
+             "type",
+             "qty"
+            ],
+            "properties": {
+             "name": {
+              "type": "string"
+             },
+             "size": {
+              "type": "string"
+             },
+             "type": {
+              "type": "string",
+              "enum": [
+               "tyre",
+               "tube"
+              ]
+             },
+             "qty": {
+              "type": "integer"
+             }
+            }
+           }
           },
           "contact": {
            "additionalProperties": false,
@@ -25688,6 +26997,8 @@
              "odometerKm",
              "notes",
              "refusedFitmentReason",
+             "customerName",
+             "vehicle",
              "bay",
              "technicianId",
              "technicianName",
@@ -25789,6 +27100,18 @@
               ]
              },
              "refusedFitmentReason": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "customerName": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "vehicle": {
               "type": [
                "string",
                "null"
@@ -26065,6 +27388,8 @@
           "odometerKm",
           "notes",
           "refusedFitmentReason",
+          "customerName",
+          "vehicle",
           "bay",
           "technicianId",
           "technicianName",
@@ -26166,6 +27491,18 @@
            ]
           },
           "refusedFitmentReason": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "customerName": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "vehicle": {
            "type": [
             "string",
             "null"
@@ -26341,6 +27678,8 @@
           "odometerKm",
           "notes",
           "refusedFitmentReason",
+          "customerName",
+          "vehicle",
           "bay",
           "technicianId",
           "technicianName",
@@ -26442,6 +27781,18 @@
            ]
           },
           "refusedFitmentReason": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "customerName": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "vehicle": {
            "type": [
             "string",
             "null"
@@ -28115,6 +29466,11 @@
           "commissionPaise",
           "attention",
           "parts",
+          "address",
+          "location",
+          "vehicle",
+          "invoices",
+          "duePaise",
           "events"
          ],
          "properties": {
@@ -28327,7 +29683,8 @@
                 "qty",
                 "unitPricePaise",
                 "mrpPaise",
-                "warrantyMonths"
+                "warrantyMonths",
+                "unitNetPaise"
                ],
                "properties": {
                 "id": {
@@ -28360,12 +29717,214 @@
                 },
                 "warrantyMonths": {
                  "type": "integer"
+                },
+                "unitNetPaise": {
+                 "description": "Money in integer paise (₹1 = 100).",
+                 "type": "integer"
                 }
                }
               }
              }
             }
            }
+          },
+          "address": {
+           "additionalProperties": false,
+           "type": [
+            "object",
+            "null"
+           ],
+           "required": [
+            "id",
+            "label",
+            "name",
+            "phone",
+            "line",
+            "landmark",
+            "localityId",
+            "pin",
+            "lat",
+            "lng"
+           ],
+           "properties": {
+            "id": {
+             "description": "Opaque id (UUID).",
+             "type": "string"
+            },
+            "label": {
+             "type": "string"
+            },
+            "name": {
+             "type": "string"
+            },
+            "phone": {
+             "pattern": "^\\+91[6-9]\\d{9}$",
+             "description": "Indian mobile as +91XXXXXXXXXX.",
+             "type": "string"
+            },
+            "line": {
+             "type": "string"
+            },
+            "landmark": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "localityId": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "pin": {
+             "type": "string"
+            },
+            "lat": {
+             "minimum": -90,
+             "maximum": 90,
+             "type": [
+              "number",
+              "null"
+             ]
+            },
+            "lng": {
+             "minimum": -180,
+             "maximum": 180,
+             "type": [
+              "number",
+              "null"
+             ]
+            }
+           }
+          },
+          "location": {
+           "additionalProperties": false,
+           "type": [
+            "object",
+            "null"
+           ],
+           "required": [
+            "lat",
+            "lng",
+            "note"
+           ],
+           "properties": {
+            "lat": {
+             "minimum": -90,
+             "maximum": 90,
+             "type": "number"
+            },
+            "lng": {
+             "minimum": -180,
+             "maximum": 180,
+             "type": "number"
+            },
+            "note": {
+             "type": [
+              "string",
+              "null"
+             ]
+            }
+           }
+          },
+          "vehicle": {
+           "additionalProperties": false,
+           "type": [
+            "object",
+            "null"
+           ],
+           "required": [
+            "label",
+            "segment",
+            "size",
+            "year",
+            "plate"
+           ],
+           "properties": {
+            "label": {
+             "type": "string"
+            },
+            "segment": {
+             "type": "string",
+             "enum": [
+              "two_wheeler",
+              "three_wheeler",
+              "passenger_car",
+              "scv",
+              "lcv",
+              "hcv",
+              "tractor",
+              "otr"
+             ]
+            },
+            "size": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "year": {
+             "type": "integer"
+            },
+            "plate": {
+             "type": [
+              "string",
+              "null"
+             ]
+            }
+           }
+          },
+          "invoices": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "id",
+             "kind",
+             "label",
+             "amountPaise",
+             "number",
+             "url"
+            ],
+            "properties": {
+             "id": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
+             "kind": {
+              "type": "string",
+              "enum": [
+               "tyre_invoice",
+               "service_invoice"
+              ]
+             },
+             "label": {
+              "type": "string"
+             },
+             "amountPaise": {
+              "description": "Money in integer paise (₹1 = 100).",
+              "type": "integer"
+             },
+             "number": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "url": {
+              "type": [
+               "string",
+               "null"
+              ]
+             }
+            }
+           }
+          },
+          "duePaise": {
+           "description": "Money in integer paise (₹1 = 100).",
+           "type": "integer"
           },
           "events": {
            "type": "array",
@@ -28675,6 +30234,11 @@
             "commissionPaise",
             "attention",
             "parts",
+            "address",
+            "location",
+            "vehicle",
+            "invoices",
+            "duePaise",
             "events"
            ],
            "properties": {
@@ -28887,7 +30451,8 @@
                   "qty",
                   "unitPricePaise",
                   "mrpPaise",
-                  "warrantyMonths"
+                  "warrantyMonths",
+                  "unitNetPaise"
                  ],
                  "properties": {
                   "id": {
@@ -28920,12 +30485,214 @@
                   },
                   "warrantyMonths": {
                    "type": "integer"
+                  },
+                  "unitNetPaise": {
+                   "description": "Money in integer paise (₹1 = 100).",
+                   "type": "integer"
                   }
                  }
                 }
                }
               }
              }
+            },
+            "address": {
+             "additionalProperties": false,
+             "type": [
+              "object",
+              "null"
+             ],
+             "required": [
+              "id",
+              "label",
+              "name",
+              "phone",
+              "line",
+              "landmark",
+              "localityId",
+              "pin",
+              "lat",
+              "lng"
+             ],
+             "properties": {
+              "id": {
+               "description": "Opaque id (UUID).",
+               "type": "string"
+              },
+              "label": {
+               "type": "string"
+              },
+              "name": {
+               "type": "string"
+              },
+              "phone": {
+               "pattern": "^\\+91[6-9]\\d{9}$",
+               "description": "Indian mobile as +91XXXXXXXXXX.",
+               "type": "string"
+              },
+              "line": {
+               "type": "string"
+              },
+              "landmark": {
+               "type": [
+                "string",
+                "null"
+               ]
+              },
+              "localityId": {
+               "type": [
+                "string",
+                "null"
+               ]
+              },
+              "pin": {
+               "type": "string"
+              },
+              "lat": {
+               "minimum": -90,
+               "maximum": 90,
+               "type": [
+                "number",
+                "null"
+               ]
+              },
+              "lng": {
+               "minimum": -180,
+               "maximum": 180,
+               "type": [
+                "number",
+                "null"
+               ]
+              }
+             }
+            },
+            "location": {
+             "additionalProperties": false,
+             "type": [
+              "object",
+              "null"
+             ],
+             "required": [
+              "lat",
+              "lng",
+              "note"
+             ],
+             "properties": {
+              "lat": {
+               "minimum": -90,
+               "maximum": 90,
+               "type": "number"
+              },
+              "lng": {
+               "minimum": -180,
+               "maximum": 180,
+               "type": "number"
+              },
+              "note": {
+               "type": [
+                "string",
+                "null"
+               ]
+              }
+             }
+            },
+            "vehicle": {
+             "additionalProperties": false,
+             "type": [
+              "object",
+              "null"
+             ],
+             "required": [
+              "label",
+              "segment",
+              "size",
+              "year",
+              "plate"
+             ],
+             "properties": {
+              "label": {
+               "type": "string"
+              },
+              "segment": {
+               "type": "string",
+               "enum": [
+                "two_wheeler",
+                "three_wheeler",
+                "passenger_car",
+                "scv",
+                "lcv",
+                "hcv",
+                "tractor",
+                "otr"
+               ]
+              },
+              "size": {
+               "type": [
+                "string",
+                "null"
+               ]
+              },
+              "year": {
+               "type": "integer"
+              },
+              "plate": {
+               "type": [
+                "string",
+                "null"
+               ]
+              }
+             }
+            },
+            "invoices": {
+             "type": "array",
+             "items": {
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+               "id",
+               "kind",
+               "label",
+               "amountPaise",
+               "number",
+               "url"
+              ],
+              "properties": {
+               "id": {
+                "description": "Opaque id (UUID).",
+                "type": "string"
+               },
+               "kind": {
+                "type": "string",
+                "enum": [
+                 "tyre_invoice",
+                 "service_invoice"
+                ]
+               },
+               "label": {
+                "type": "string"
+               },
+               "amountPaise": {
+                "description": "Money in integer paise (₹1 = 100).",
+                "type": "integer"
+               },
+               "number": {
+                "type": [
+                 "string",
+                 "null"
+                ]
+               },
+               "url": {
+                "type": [
+                 "string",
+                 "null"
+                ]
+               }
+              }
+             }
+            },
+            "duePaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": "integer"
             },
             "events": {
              "type": "array",
@@ -29065,6 +30832,11 @@
           "commissionPaise",
           "attention",
           "parts",
+          "address",
+          "location",
+          "vehicle",
+          "invoices",
+          "duePaise",
           "events"
          ],
          "properties": {
@@ -29277,7 +31049,8 @@
                 "qty",
                 "unitPricePaise",
                 "mrpPaise",
-                "warrantyMonths"
+                "warrantyMonths",
+                "unitNetPaise"
                ],
                "properties": {
                 "id": {
@@ -29310,12 +31083,214 @@
                 },
                 "warrantyMonths": {
                  "type": "integer"
+                },
+                "unitNetPaise": {
+                 "description": "Money in integer paise (₹1 = 100).",
+                 "type": "integer"
                 }
                }
               }
              }
             }
            }
+          },
+          "address": {
+           "additionalProperties": false,
+           "type": [
+            "object",
+            "null"
+           ],
+           "required": [
+            "id",
+            "label",
+            "name",
+            "phone",
+            "line",
+            "landmark",
+            "localityId",
+            "pin",
+            "lat",
+            "lng"
+           ],
+           "properties": {
+            "id": {
+             "description": "Opaque id (UUID).",
+             "type": "string"
+            },
+            "label": {
+             "type": "string"
+            },
+            "name": {
+             "type": "string"
+            },
+            "phone": {
+             "pattern": "^\\+91[6-9]\\d{9}$",
+             "description": "Indian mobile as +91XXXXXXXXXX.",
+             "type": "string"
+            },
+            "line": {
+             "type": "string"
+            },
+            "landmark": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "localityId": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "pin": {
+             "type": "string"
+            },
+            "lat": {
+             "minimum": -90,
+             "maximum": 90,
+             "type": [
+              "number",
+              "null"
+             ]
+            },
+            "lng": {
+             "minimum": -180,
+             "maximum": 180,
+             "type": [
+              "number",
+              "null"
+             ]
+            }
+           }
+          },
+          "location": {
+           "additionalProperties": false,
+           "type": [
+            "object",
+            "null"
+           ],
+           "required": [
+            "lat",
+            "lng",
+            "note"
+           ],
+           "properties": {
+            "lat": {
+             "minimum": -90,
+             "maximum": 90,
+             "type": "number"
+            },
+            "lng": {
+             "minimum": -180,
+             "maximum": 180,
+             "type": "number"
+            },
+            "note": {
+             "type": [
+              "string",
+              "null"
+             ]
+            }
+           }
+          },
+          "vehicle": {
+           "additionalProperties": false,
+           "type": [
+            "object",
+            "null"
+           ],
+           "required": [
+            "label",
+            "segment",
+            "size",
+            "year",
+            "plate"
+           ],
+           "properties": {
+            "label": {
+             "type": "string"
+            },
+            "segment": {
+             "type": "string",
+             "enum": [
+              "two_wheeler",
+              "three_wheeler",
+              "passenger_car",
+              "scv",
+              "lcv",
+              "hcv",
+              "tractor",
+              "otr"
+             ]
+            },
+            "size": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "year": {
+             "type": "integer"
+            },
+            "plate": {
+             "type": [
+              "string",
+              "null"
+             ]
+            }
+           }
+          },
+          "invoices": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "id",
+             "kind",
+             "label",
+             "amountPaise",
+             "number",
+             "url"
+            ],
+            "properties": {
+             "id": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
+             "kind": {
+              "type": "string",
+              "enum": [
+               "tyre_invoice",
+               "service_invoice"
+              ]
+             },
+             "label": {
+              "type": "string"
+             },
+             "amountPaise": {
+              "description": "Money in integer paise (₹1 = 100).",
+              "type": "integer"
+             },
+             "number": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "url": {
+              "type": [
+               "string",
+               "null"
+              ]
+             }
+            }
+           }
+          },
+          "duePaise": {
+           "description": "Money in integer paise (₹1 = 100).",
+           "type": "integer"
           },
           "events": {
            "type": "array",
@@ -29447,6 +31422,11 @@
           "commissionPaise",
           "attention",
           "parts",
+          "address",
+          "location",
+          "vehicle",
+          "invoices",
+          "duePaise",
           "events"
          ],
          "properties": {
@@ -29659,7 +31639,8 @@
                 "qty",
                 "unitPricePaise",
                 "mrpPaise",
-                "warrantyMonths"
+                "warrantyMonths",
+                "unitNetPaise"
                ],
                "properties": {
                 "id": {
@@ -29692,12 +31673,214 @@
                 },
                 "warrantyMonths": {
                  "type": "integer"
+                },
+                "unitNetPaise": {
+                 "description": "Money in integer paise (₹1 = 100).",
+                 "type": "integer"
                 }
                }
               }
              }
             }
            }
+          },
+          "address": {
+           "additionalProperties": false,
+           "type": [
+            "object",
+            "null"
+           ],
+           "required": [
+            "id",
+            "label",
+            "name",
+            "phone",
+            "line",
+            "landmark",
+            "localityId",
+            "pin",
+            "lat",
+            "lng"
+           ],
+           "properties": {
+            "id": {
+             "description": "Opaque id (UUID).",
+             "type": "string"
+            },
+            "label": {
+             "type": "string"
+            },
+            "name": {
+             "type": "string"
+            },
+            "phone": {
+             "pattern": "^\\+91[6-9]\\d{9}$",
+             "description": "Indian mobile as +91XXXXXXXXXX.",
+             "type": "string"
+            },
+            "line": {
+             "type": "string"
+            },
+            "landmark": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "localityId": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "pin": {
+             "type": "string"
+            },
+            "lat": {
+             "minimum": -90,
+             "maximum": 90,
+             "type": [
+              "number",
+              "null"
+             ]
+            },
+            "lng": {
+             "minimum": -180,
+             "maximum": 180,
+             "type": [
+              "number",
+              "null"
+             ]
+            }
+           }
+          },
+          "location": {
+           "additionalProperties": false,
+           "type": [
+            "object",
+            "null"
+           ],
+           "required": [
+            "lat",
+            "lng",
+            "note"
+           ],
+           "properties": {
+            "lat": {
+             "minimum": -90,
+             "maximum": 90,
+             "type": "number"
+            },
+            "lng": {
+             "minimum": -180,
+             "maximum": 180,
+             "type": "number"
+            },
+            "note": {
+             "type": [
+              "string",
+              "null"
+             ]
+            }
+           }
+          },
+          "vehicle": {
+           "additionalProperties": false,
+           "type": [
+            "object",
+            "null"
+           ],
+           "required": [
+            "label",
+            "segment",
+            "size",
+            "year",
+            "plate"
+           ],
+           "properties": {
+            "label": {
+             "type": "string"
+            },
+            "segment": {
+             "type": "string",
+             "enum": [
+              "two_wheeler",
+              "three_wheeler",
+              "passenger_car",
+              "scv",
+              "lcv",
+              "hcv",
+              "tractor",
+              "otr"
+             ]
+            },
+            "size": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "year": {
+             "type": "integer"
+            },
+            "plate": {
+             "type": [
+              "string",
+              "null"
+             ]
+            }
+           }
+          },
+          "invoices": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "id",
+             "kind",
+             "label",
+             "amountPaise",
+             "number",
+             "url"
+            ],
+            "properties": {
+             "id": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
+             "kind": {
+              "type": "string",
+              "enum": [
+               "tyre_invoice",
+               "service_invoice"
+              ]
+             },
+             "label": {
+              "type": "string"
+             },
+             "amountPaise": {
+              "description": "Money in integer paise (₹1 = 100).",
+              "type": "integer"
+             },
+             "number": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "url": {
+              "type": [
+               "string",
+               "null"
+              ]
+             }
+            }
+           }
+          },
+          "duePaise": {
+           "description": "Money in integer paise (₹1 = 100).",
+           "type": "integer"
           },
           "events": {
            "type": "array",
@@ -29818,6 +32001,11 @@
           "commissionPaise",
           "attention",
           "parts",
+          "address",
+          "location",
+          "vehicle",
+          "invoices",
+          "duePaise",
           "events"
          ],
          "properties": {
@@ -30030,7 +32218,8 @@
                 "qty",
                 "unitPricePaise",
                 "mrpPaise",
-                "warrantyMonths"
+                "warrantyMonths",
+                "unitNetPaise"
                ],
                "properties": {
                 "id": {
@@ -30063,12 +32252,214 @@
                 },
                 "warrantyMonths": {
                  "type": "integer"
+                },
+                "unitNetPaise": {
+                 "description": "Money in integer paise (₹1 = 100).",
+                 "type": "integer"
                 }
                }
               }
              }
             }
            }
+          },
+          "address": {
+           "additionalProperties": false,
+           "type": [
+            "object",
+            "null"
+           ],
+           "required": [
+            "id",
+            "label",
+            "name",
+            "phone",
+            "line",
+            "landmark",
+            "localityId",
+            "pin",
+            "lat",
+            "lng"
+           ],
+           "properties": {
+            "id": {
+             "description": "Opaque id (UUID).",
+             "type": "string"
+            },
+            "label": {
+             "type": "string"
+            },
+            "name": {
+             "type": "string"
+            },
+            "phone": {
+             "pattern": "^\\+91[6-9]\\d{9}$",
+             "description": "Indian mobile as +91XXXXXXXXXX.",
+             "type": "string"
+            },
+            "line": {
+             "type": "string"
+            },
+            "landmark": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "localityId": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "pin": {
+             "type": "string"
+            },
+            "lat": {
+             "minimum": -90,
+             "maximum": 90,
+             "type": [
+              "number",
+              "null"
+             ]
+            },
+            "lng": {
+             "minimum": -180,
+             "maximum": 180,
+             "type": [
+              "number",
+              "null"
+             ]
+            }
+           }
+          },
+          "location": {
+           "additionalProperties": false,
+           "type": [
+            "object",
+            "null"
+           ],
+           "required": [
+            "lat",
+            "lng",
+            "note"
+           ],
+           "properties": {
+            "lat": {
+             "minimum": -90,
+             "maximum": 90,
+             "type": "number"
+            },
+            "lng": {
+             "minimum": -180,
+             "maximum": 180,
+             "type": "number"
+            },
+            "note": {
+             "type": [
+              "string",
+              "null"
+             ]
+            }
+           }
+          },
+          "vehicle": {
+           "additionalProperties": false,
+           "type": [
+            "object",
+            "null"
+           ],
+           "required": [
+            "label",
+            "segment",
+            "size",
+            "year",
+            "plate"
+           ],
+           "properties": {
+            "label": {
+             "type": "string"
+            },
+            "segment": {
+             "type": "string",
+             "enum": [
+              "two_wheeler",
+              "three_wheeler",
+              "passenger_car",
+              "scv",
+              "lcv",
+              "hcv",
+              "tractor",
+              "otr"
+             ]
+            },
+            "size": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "year": {
+             "type": "integer"
+            },
+            "plate": {
+             "type": [
+              "string",
+              "null"
+             ]
+            }
+           }
+          },
+          "invoices": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "id",
+             "kind",
+             "label",
+             "amountPaise",
+             "number",
+             "url"
+            ],
+            "properties": {
+             "id": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
+             "kind": {
+              "type": "string",
+              "enum": [
+               "tyre_invoice",
+               "service_invoice"
+              ]
+             },
+             "label": {
+              "type": "string"
+             },
+             "amountPaise": {
+              "description": "Money in integer paise (₹1 = 100).",
+              "type": "integer"
+             },
+             "number": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "url": {
+              "type": [
+               "string",
+               "null"
+              ]
+             }
+            }
+           }
+          },
+          "duePaise": {
+           "description": "Money in integer paise (₹1 = 100).",
+           "type": "integer"
           },
           "events": {
            "type": "array",
@@ -31047,6 +33438,7 @@
              "scheduledFor",
              "from",
              "to",
+             "items",
              "contact",
              "lat",
              "lng",
@@ -31101,6 +33493,37 @@
              },
              "to": {
               "type": "string"
+             },
+             "items": {
+              "type": "array",
+              "items": {
+               "additionalProperties": false,
+               "type": "object",
+               "required": [
+                "name",
+                "size",
+                "type",
+                "qty"
+               ],
+               "properties": {
+                "name": {
+                 "type": "string"
+                },
+                "size": {
+                 "type": "string"
+                },
+                "type": {
+                 "type": "string",
+                 "enum": [
+                  "tyre",
+                  "tube"
+                 ]
+                },
+                "qty": {
+                 "type": "integer"
+                }
+               }
+              }
              },
              "contact": {
               "additionalProperties": false,
@@ -31244,6 +33667,7 @@
           "scheduledFor",
           "from",
           "to",
+          "items",
           "contact",
           "lat",
           "lng",
@@ -31298,6 +33722,37 @@
           },
           "to": {
            "type": "string"
+          },
+          "items": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "name",
+             "size",
+             "type",
+             "qty"
+            ],
+            "properties": {
+             "name": {
+              "type": "string"
+             },
+             "size": {
+              "type": "string"
+             },
+             "type": {
+              "type": "string",
+              "enum": [
+               "tyre",
+               "tube"
+              ]
+             },
+             "qty": {
+              "type": "integer"
+             }
+            }
+           }
           },
           "contact": {
            "additionalProperties": false,

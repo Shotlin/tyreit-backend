@@ -263,3 +263,64 @@ test('verification before go-live, personal refund limits, ledger corrections an
   await ok('PATCH', `/v1/admin/exceptions/${exception.id}`, { token: ops, body: { assigneeId: opsId, severity: 'low' } });
   await fails('VALIDATION', 'PATCH', `/v1/admin/exceptions/${exception.id}`, { token: ops, body: { assigneeId: c.id } });
 });
+
+test('approved workshop extras are asked for and paid once, and never taken out of a refund too', async () => {
+  const [ops, mrf] = [await staff('ops'), await partner('mrf')];
+  const c = await customer();
+  const { order } = await place(c.token, [{ sku: 'MRF-1856515', qty: 2 }, { sku: 'CEAT-1657014', qty: 1 }]);
+  await pay(c.token, order.id);
+  const booked = await ok('POST', '/v1/admin/jobs', { token: ops, body: { orderId: order.id, partnerId: (await offerOf('MRF-1856515')).partner_id, date: addDays(tomorrow(), 4), slot: '17:00' } }).catch(() => null);
+  const job = booked ?? (await ok('GET', '/v1/admin/jobs', { token: ops })).items.find((j: any) => j.orderId === order.id);
+  const card = (await ok('GET', '/v1/admin/jobs', { token: ops })).items.find((j: any) => j.id === job.id);
+  assert.equal(card.customerName, 'Test Customer');
+  await ok('POST', `/v1/admin/jobs/${job.id}/lines`, { token: ops, body: { serviceCode: 'balancing', qty: 2 } });
+  const asked = (await orderOf(c.token, order.id)).pendingApprovals[0];
+  await ok('POST', `/v1/orders/${order.id}/approvals/${asked.id}`, { token: c.token, body: { approve: true } });
+  const owed = (await orderOf(c.token, order.id));
+  const extra = asked.pricePaise;
+  assert.deepEqual([owed.canPay, owed.duePaise], [true, extra]);
+  assert.equal((await ok('GET', `/v1/admin/orders/${order.id}`, { token: ops })).duePaise, extra);
+
+  // Cancelling the other brand refunds those tyres in full: the unpaid work is not netted off as well.
+  const parts = (await ok('GET', `/v1/admin/orders/${order.id}`, { token: ops })).parts;
+  const ceatPart = parts.find((p: any) => p.lines[0].brandName === 'CEAT');
+  await ok('POST', `/v1/admin/orders/${order.id}/cancel`, { token: ops, body: { subOrderId: ceatPart.id, reason: 'Customer asked' } });
+  await drain();
+  const refunded = (await one(db, 'SELECT coalesce(sum(amount_paise), 0)::bigint AS n FROM refunds WHERE order_id = $1', [order.id]))!.n;
+  assert.equal(Number(refunded), ceatPart.lines[0].unitPricePaise);
+
+  const start = await pay(c.token, order.id);
+  assert.equal(start.amountPaise, extra);
+  const settled = await orderOf(c.token, order.id);
+  assert.deepEqual([settled.canPay, settled.duePaise, settled.paymentStatus], [false, 0, 'paid']);
+  assert.equal((await ledger(order.id)).customer_balance, 0);
+
+  // Calling the job off gives the money for the work back.
+  await ok('PATCH', `/v1/admin/jobs/${job.id}`, { token: ops, body: { status: 'cancelled' } });
+  await drain();
+  const after = (await one(db, 'SELECT coalesce(sum(amount_paise), 0)::bigint AS n FROM refunds WHERE order_id = $1', [order.id]))!.n;
+  assert.equal(Number(after), Number(refunded) + extra);
+  assert.equal((await ledger(order.id)).customer_balance, 0);
+  assert.ok(mrf);
+});
+
+test('operations get a staff directory without phone numbers', async () => {
+  const list = (await ok('GET', '/v1/admin/staff/directory', { token: await staff('ops') })).items;
+  assert.ok(list.some((u: any) => u.role === 'technician'));
+  assert.ok(list.every((u: any) => !('phone' in u)));
+});
+
+test('a lost database connection asks the caller to retry, and settings keep answering', async () => {
+  const token = (await customer()).token;
+  const real = db.query;
+  const config = await ok('GET', '/v1/config');
+  db.query = (async () => { throw new Error('Connection terminated due to connection timeout'); }) as typeof db.query;
+  try {
+    const r = await call('GET', '/v1/me', { token });
+    assert.deepEqual([r.status, r.body.error.code, r.headers['retry-after']], [503, 'UNAVAILABLE', '2']);
+    await new Promise((done) => setTimeout(done, 5100));
+    assert.deepEqual(await ok('GET', '/v1/config'), config);
+  } finally {
+    db.query = real;
+  }
+});

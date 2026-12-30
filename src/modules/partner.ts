@@ -100,6 +100,7 @@ const partnerChangeView = (x: any) => ({
 export async function answerStock(q: Db, part: any, order: any, available: boolean, reason: string | undefined, who: ReturnType<typeof actor>) {
   if (part.status !== 'awaiting_confirmation') throw new AppError('INVALID_STATE', 'No stock check is waiting on this order.');
   if (!available) {
+    await q.query('UPDATE partners SET rejected_count = rejected_count + 1 WHERE id = $1', [part.partner_id]);
     await q.query('UPDATE order_parts SET reject_reason = $2 WHERE id = $1', [part.id, reason ?? 'Not in stock']);
     await raise(q, 'partner_rejected', `Stock not available: ${reason ?? 'no reason given'}`, order.id, part.id);
     await orderEvent(q, order.id, 'sourcing', 'We are arranging these tyres for you.', who, { partId: part.id });

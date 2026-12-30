@@ -43,7 +43,7 @@ const PARTNERS: { key: keyof typeof DEMO.partners; name: string; locality: strin
 
 const BRANDS: [string, string, string, number, keyof typeof DEMO.partners, number][] = [
   // id, name, tagline, order, supplier, price factor
-  ['mrf', 'MRF', 'Our own showroom stock', 1, 'mrf', 1.0],
+  ['mrf', 'MRF', 'Tyres for every vehicle', 1, 'mrf', 1.0],
   ['ceat', 'CEAT', 'Grip for Indian roads', 2, 'ceat', 0.95],
   ['apollo', 'Apollo', 'Long life radials', 3, 'apollo', 0.97],
   ['jk', 'JK Tyre', 'Comfort and control', 4, 'jk', 0.94],

@@ -37,7 +37,7 @@ export async function refreshBill(q: Db, orderId: string): Promise<Bill> {
   const { order, live, lines } = await liveOrder(q, orderId);
   const fee = order.service === 'delivery' ? live.reduce((n, p) => n + p.fee_paise, 0) : order.pickup_fee_paise;
   const bill = billFor(billLines(lines), order.extras, fee, order.free_fitting, order.coupon);
-  const added = (await one(q, "SELECT coalesce(sum(l.price_paise * l.qty), 0)::bigint AS n FROM job_lines l JOIN jobs j ON j.id = l.job_id WHERE j.order_id = $1 AND l.approval = 'approved'", [orderId]))!.n;
+  const added = (await one(q, "SELECT coalesce(sum(l.price_paise * l.qty), 0)::bigint AS n FROM job_lines l JOIN jobs j ON j.id = l.job_id WHERE j.order_id = $1 AND l.approval = 'approved' AND j.status <> 'cancelled'", [orderId]))!.n;
   if (added && lines.length) { bill.extrasPaise += Number(added); bill.totalPaise += Number(added); }
   const itemsOfParts = new Map<string, number>();
   const netOfParts = new Map<string, number>();
@@ -116,10 +116,18 @@ export async function requestRefund(q: Db, orderId: string, amountPaise: number,
 }
 
 /** After cancelling or changing an order: give back whatever was paid beyond the new total. */
+/** Workshop work the customer approved and has not yet paid for. */
+export async function extrasOwed(q: Db, orderId: string): Promise<number> {
+  const r = (await one(q, `SELECT (SELECT coalesce(sum(l.price_paise * l.qty), 0) FROM job_lines l JOIN jobs j ON j.id = l.job_id WHERE j.order_id = $1 AND l.approval = 'approved' AND j.status <> 'cancelled')::bigint AS approved,
+    (SELECT coalesce(sum(amount_paise), 0) FROM payments WHERE order_id = $1 AND extras AND status = 'paid')::bigint AS paid`, [orderId]))!;
+  return Math.max(Number(r.approved) - Number(r.paid), 0);
+}
+
 export async function refundExcess(q: Db, orderId: string, reason: string, actor: Actor = SYSTEM) {
   const o = (await one(q, 'SELECT total_paise FROM orders WHERE id = $1', [orderId]))!;
   const live = (await one(q, "SELECT count(*)::int AS n FROM order_parts WHERE order_id = $1 AND status <> 'cancelled'", [orderId]))!.n;
-  const keep = live ? o.total_paise : 0;
+  // Extras not paid yet are asked for separately, so they are never held back from a refund as well.
+  const keep = live ? o.total_paise - (await extrasOwed(q, orderId)) : 0;
   const excess = (await refundableFor(q, orderId)) - keep;
   if (excess > 0) {
     await requestRefund(q, orderId, excess, reason, { actor });

@@ -35,4 +35,5 @@ Generated from `src/contract/errors.ts`.
 | `CONDITION_DISABLED` | 403 | This tyre condition category is not released yet. |
 | `SIGNATURE_INVALID` | 401 | Webhook or file link signature is wrong or expired. |
 | `PAYMENT_PROVIDER` | 502 | The payment provider did not answer. Safe to retry with the same Idempotency-Key. |
+| `UNAVAILABLE` | 503 | The service cannot reach its database just now. Wait for Retry-After seconds and retry, with the same Idempotency-Key. |
 | `INTERNAL` | 500 | Unexpected error. Quote `requestId` to support. |

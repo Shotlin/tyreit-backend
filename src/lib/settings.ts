@@ -42,7 +42,15 @@ let cached: { at: number; value: Settings } | null = null;
 /** Cached a few seconds per instance, so a change reaches every instance quickly without a query per request. */
 export async function settings(q: Db = db): Promise<Settings> {
   if (cached && Date.now() - cached.at < 5000) return cached.value;
-  const found = await rows<{ key: string; value: unknown }>(q, 'SELECT key, value FROM settings');
+  let found: { key: string; value: unknown }[];
+  try {
+    found = await rows<{ key: string; value: unknown }>(q, 'SELECT key, value FROM settings');
+  } catch (e) {
+    // A short database outage must not take the app's start-up screen with it.
+    if (!cached || q !== db) throw e;
+    cached.at = Date.now();
+    return cached.value;
+  }
   const value = { ...DEFAULTS, ...Object.fromEntries(found.map((r) => [r.key, r.value])) } as Settings;
   cached = { at: Date.now(), value };
   return value;

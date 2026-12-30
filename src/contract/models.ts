@@ -80,7 +80,7 @@ export const Order = obj({
   handoverOtp: nullable(S),
   parts: list(obj({ id: Id, status: oneOf(SUBORDER_STATUSES), partner: ServicePartner, lines: list(OrderLine) })),
   events: list(OrderEvent),
-  canCancel: Bool, canModify: Bool, canPay: Bool,
+  canCancel: Bool, canModify: Bool, canPay: Bool, duePaise: Paise,
   pendingApprovals: list(obj({ id: Id, name: S, pricePaise: Paise })),
 });
 export const OrderSummary = obj({
@@ -134,7 +134,7 @@ export const Partner = obj({
   openHours: S, whatsapp: nullable(S), isOwnShowroom: Bool, doesPickup: Bool, payoutAccountRef: nullable(S), slaMinutes: Int, slotCapacity: Int, createdAt: Time,
   checks: obj({ legalEntity: Bool, gstin: Bool, dealershipEvidence: Bool, paymentKyc: Bool, pickupLocation: Bool }), settlementDays: Int, commissionTerms: nullable(S),
   users: list(obj({ id: Id, phone: Phone, name: nullable(S), active: Bool })), documents: list(obj({ fileId: Id, kind: S, url: nullable(S) })),
-  stats: obj({ accepted: Int, rejected: Int, fulfilled: Int }),
+  stats: obj({ accepted: Int, rejected: Int, fulfilled: Int, avgAcceptMinutes: nullable(Int), readyOnTimePercent: nullable(Int) }),
 });
 export const PartnerInput = {
   legalName: text(160, 2), gstin: opt(text(20)), phone: Phone, address: text(300, 5), localityId: S, lat: opt(Lat), lng: opt(Lng),
@@ -158,10 +158,14 @@ export const PriceRule = obj({
   id: Id, scope: oneOf(['sku', 'brand_band', 'brand', 'global']), brandId: nullable(S), productId: nullable(Id),
   minNetPaise: nullable(Paise), maxNetPaise: nullable(Paise), mode: oneOf(['percent', 'fixed']), value: Int, active: Bool, status: oneOf(['proposed', 'approved', 'rejected']), effectiveFrom: Time, createdAt: Time,
 });
+export const AdminOrderLine = obj({ ...OrderLine.properties, unitNetPaise: Paise });
 export const AdminOrder = obj({
   id: Id, number: S, createdAt: Time, status: oneOf(ORDER_STATUSES), paymentStatus: oneOf(PAYMENT_STATUSES), service: oneOf(SERVICE_TYPES),
   date: Day, slot: S, customer: obj({ id: Id, name: nullable(S), phone: S }), bill: Bill, netPaise: Paise, commissionPaise: Paise, attention: Bool,
-  parts: list(obj({ id: Id, status: oneOf(SUBORDER_STATUSES), partnerId: Id, partnerName: S, netPaise: Paise, rejectReason: nullable(S), held: Bool, lines: list(OrderLine) })),
+  parts: list(obj({ id: Id, status: oneOf(SUBORDER_STATUSES), partnerId: Id, partnerName: S, netPaise: Paise, rejectReason: nullable(S), held: Bool, lines: list(AdminOrderLine) })),
+  address: nullable(Address), location: nullable(obj({ lat: Lat, lng: Lng, note: nullable(S) })),
+  vehicle: nullable(obj({ label: S, segment: oneOf(SEGMENTS), size: nullable(S), year: Int, plate: nullable(S) })),
+  invoices: list(Invoice), duePaise: Paise,
   events: list(obj({ at: Time, code: S, message: S, actor: nullable(S) })),
 });
 export const ExceptionTask = obj({ id: Id, kind: oneOf(EXCEPTION_KINDS), orderId: nullable(Id), orderNumber: nullable(S), subOrderId: nullable(Id), detail: S, status: oneOf(['open', 'resolved']), createdAt: Time, resolution: nullable(S), severity: oneOf(SEVERITIES), assigneeId: nullable(Id), dueAt: nullable(Time) });
@@ -169,13 +173,14 @@ export const Refund = obj({ id: Id, orderId: Id, orderNumber: S, amountPaise: Pa
 export const LedgerEntry = obj({ id: Id, journalId: Id, at: Time, account: S, partnerId: nullable(Id), debitPaise: Paise, creditPaise: Paise, orderId: nullable(Id), memo: S });
 export const Task = obj({
   id: Id, type: oneOf(TASK_TYPES), status: oneOf(TASK_STATUSES), orderId: Id, orderNumber: S, driverId: nullable(Id), scheduledFor: S,
-  from: S, to: S, contact: obj({ name: S, phone: S }), lat: nullable(Lat), lng: nullable(Lng), notes: nullable(S),
+  from: S, to: S, items: list(obj({ name: S, size: S, type: oneOf(PRODUCT_TYPES), qty: Int })), contact: obj({ name: S, phone: S }), lat: nullable(Lat), lng: nullable(Lng), notes: nullable(S),
   proofs: list(obj({ at: Time, status: S, odometerKm: nullable(Int), fuel: nullable(S), notes: nullable(S), photoUrls: list(S) })),
 });
 export const Job = obj({
   id: Id, orderId: nullable(Id), visitId: nullable(Id), partnerId: Id, date: Day, slot: S, status: oneOf(JOB_STATUSES),
   lines: list(obj({ id: Id, name: S, qty: Int, pricePaise: Paise, approval: oneOf(['included', 'pending', 'approved', 'declined']) })),
   odometerKm: nullable(Int), notes: nullable(S), refusedFitmentReason: nullable(S),
+  customerName: nullable(S), vehicle: nullable(S),
   bay: nullable(S), technicianId: nullable(Id), technicianName: nullable(S), fitmentVerified: Bool, signedOffAt: nullable(Time),
   walkIn: nullable(obj({ name: S, phone: S, vehicle: opt(S) })),
 });
