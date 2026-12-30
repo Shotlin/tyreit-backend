@@ -2,9 +2,11 @@
 // acting for a customer or partner, coupons, adjustments and triage.
 import { AppError } from '../contract/errors.ts';
 import { db, one, rows, tx, type Db } from '../lib/db.ts';
+import { km } from '../lib/geo.ts';
 import { actor, found, isUuid, me, uuidParam, type Ctx, type Handlers } from '../lib/http.ts';
 import { uuid } from '../lib/ids.ts';
 import { audit, enqueue, notify, orderEvent, partnerEvent } from '../lib/records.ts';
+import { settings } from '../lib/settings.ts';
 import { assignmentView, offerViews, orderById, productView, PRODUCT_COLUMNS, readProducts, saveProduct } from './admin.ts';
 import { lockOrder } from './lifecycle.ts';
 import { post } from './money.ts';
@@ -187,6 +189,11 @@ export const backofficeHandlers: Handlers = {
     const { lat, lng, note } = c.body;
     await tx(async (q) => {
       const order = await lockOrder(q, id);
+      if (order.service === 'pickup' && order.workshop_partner_id) {
+        const shop = (await one(q, 'SELECT lat, lng FROM partners WHERE id = $1', [order.workshop_partner_id]))!;
+        const { pickup_radius_km: radius } = await settings(q);
+        if (km(lat, lng, shop.lat, shop.lng) > radius) throw new AppError('VALIDATION', `Vehicle pickup covers ${radius} km from the service partner. This spot is further.`);
+      }
       await q.query('UPDATE orders SET lat = $2, lng = $3, location_note = coalesce($4, location_note) WHERE id = $1', [id, lat, lng, note ?? null]);
       await q.query("UPDATE tasks SET lat = $2, lng = $3 WHERE order_id = $1 AND status NOT IN ('completed','failed') AND type <> 'tyre_transfer'", [id, lat, lng]);
       await audit(q, actor(c), 'order.location_saved', 'order', id, { from: { lat: order.lat, lng: order.lng }, to: { lat, lng } });

@@ -7,7 +7,7 @@ import { settings } from '../lib/settings.ts';
 import { touchStock } from './pricing.ts';
 import { allocate, refreshBill, refundExcess } from './money.ts';
 import { dropPlan, planFulfilment } from './fulfilment.ts';
-import { recompute, setPart } from './lifecycle.ts';
+import { recompute, setPart, holdIfPaused } from './lifecycle.ts';
 import type { Spec, SpecLine } from './quoting.ts';
 import { bookSlot, freeSlot } from './serviceability.ts';
 
@@ -68,7 +68,7 @@ export async function applyModification(q: Db, order: any, modId: string, payloa
     if (!mine.length) {
       await setPart(q, p, 'cancelled', actor);
       await q.query('DELETE FROM order_lines WHERE part_id = $1', [p.id]);
-      if (paid) await partnerEvent(q, p.partner_id, 'order_cancelled', `The customer changed order ${order.number}. Do not prepare your items.`, { partId: p.id, orderNumber: order.number, needsAck: true });
+      if (paid && !p.held) await partnerEvent(q, p.partner_id, 'order_cancelled', `The customer changed order ${order.number}. Do not prepare your items.`, { partId: p.id, orderNumber: order.number, needsAck: true });
       continue;
     }
     await q.query('DELETE FROM order_lines WHERE part_id = $1', [p.id]);
@@ -76,7 +76,7 @@ export async function applyModification(q: Db, order: any, modId: string, payloa
     await q.query('UPDATE order_parts SET fee_paise = $2 WHERE id = $1', [p.id, spec.fees[p.partner_id] ?? 0]);
     // A partner who already agreed to different items must agree again.
     if (changed && (p.status === 'accepted' || p.status === 'ready')) await setPart(q, p, 'placed', actor);
-    if (paid && (changed || timeChanged)) await partnerEvent(q, p.partner_id, 'order_changed', `Order ${order.number} was changed by the customer. Check the items and time.`, { partId: p.id, orderNumber: order.number, needsAck: true });
+    if (paid && !p.held && (changed || timeChanged)) await partnerEvent(q, p.partner_id, 'order_changed', `Order ${order.number} was changed by the customer. Check the items and time.`, { partId: p.id, orderNumber: order.number, needsAck: true });
   }
   for (const partnerId of partnerIds) {
     if (parts.some((p) => p.partner_id === partnerId)) continue;
@@ -85,7 +85,7 @@ export async function applyModification(q: Db, order: any, modId: string, payloa
     await q.query('INSERT INTO order_parts (id, order_id, partner_id, status, net_paise, items_paise, fee_paise, accept_by, collect_code) VALUES ($1,$2,$3,$4,0,0,$5, now() + make_interval(mins => $6), $7)',
       [id, order.id, partnerId, paid ? 'placed' : 'reserved', spec.fees[partnerId] ?? 0, s.sla_minutes, digits(4)]);
     for (const l of spec.lines.filter((x) => x.partnerId === partnerId)) await insertLine(q, order.id, id, l);
-    if (paid) await partnerEvent(q, partnerId, 'new_order', `New order ${order.number}.`, { partId: id, orderNumber: order.number, needsAck: false });
+    if (paid && !(await holdIfPaused(q, order.id, id, order.city))) await partnerEvent(q, partnerId, 'new_order', `New order ${order.number}.`, { partId: id, orderNumber: order.number, needsAck: false });
   }
 
   if (order.date !== spec.date || order.slot !== spec.slot || order.workshop_partner_id !== spec.workshopPartnerId || order.service !== spec.service) {

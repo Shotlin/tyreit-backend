@@ -187,8 +187,13 @@ export const orderHandlers: Handlers = {
       let difference = 0;
       if (b.type === 'return') {
         // With a discount code, the customer gets back what they paid for this line, not its full price.
-        const share = order.bill.couponPaise && order.coupon && (!order.coupon.brandId || order.coupon.brandId === line.brand_id)
-          ? Math.floor((order.coupon.discountPaise * line.unit_price_paise * line.qty) / order.coupon.itemsPaise) : 0;
+        let share = 0;
+        const brandId = order.coupon?.brandId ?? null;
+        if (order.bill.couponPaise && (!brandId || brandId === line.brand_id)) {
+          const eligible = (await one(q, `SELECT sum(l.unit_price_paise * l.qty)::bigint AS n FROM order_lines l JOIN order_parts p ON p.id = l.part_id
+            WHERE l.order_id = $1 AND p.status <> 'cancelled' AND ($2::text IS NULL OR l.brand_id = $2)`, [id, brandId]))!.n;
+          share = Math.ceil((order.bill.couponPaise * line.unit_price_paise * line.qty) / Number(eligible)); // up, so all returns together never exceed what was paid
+        }
         difference = share - line.unit_price_paise * line.qty;
       }
       if (b.type === 'size_exchange') {

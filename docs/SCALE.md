@@ -36,7 +36,7 @@ MEASURED
 | Indexing | Keyset pagination everywhere; a `listings` table that holds one priced offer per city and product; trigram search | Watch slow-query logs |
 | Partitioning | Order events, audit and notifications are split by month | Orders, lines and ledger are not partitioned. At 5 million orders a year, revisit at about 100 million rows; their ids are already time-ordered |
 | Caching | Product lists cached 5 seconds in Redis; settings 5 seconds | CDN for images and public catalogue answers |
-| Queues | Outbox table written in the same transaction as the change, taken with `SKIP LOCKED` on a lease; any number of workers | Move to SQS only if the outbox passes a few hundred jobs a second |
+| Queues | Outbox table written in the same transaction as the change, taken with `SKIP LOCKED` on a lease; any number of workers, each carrying out up to 10 jobs at once | Move to SQS only if the outbox passes a few hundred jobs a second |
 | Large price changes | Above 1,000 products, worked off in batches of 500 by the worker | |
 | Idempotency | `Idempotency-Key` on anything that creates or pays; payment events de-duplicated; refunds keyed for the provider | |
 | Stock under concurrency | A hold is one conditional update that succeeds only if enough unreserved stock is left | |
@@ -53,6 +53,6 @@ In the order they would hurt:
 1. **Local file storage** stops a second API server. Needs the S3 adapter.
 2. **Reports and reconciliation run inside the request.** A wide date range at millions of orders will hit the 10-second query limit. They need to become background exports.
 3. **Database migrations build indexes inside a transaction**, which blocks writes on a large table. Before there is real data, the runner needs to support `CREATE INDEX CONCURRENTLY`.
-4. **One popular tyre is one database row.** Buyers of the same tyre queue on it. Measured below; splitting stock into several rows is the next step if a flash sale ever needs it.
+4. **One popular tyre is one database row.** Buyers of the same tyre queue on it, and so do orders using the same discount code. Measured below for stock; splitting the counter into several rows is the next step if a flash sale ever needs it.
 5. **One primary database** takes every write. The design target of 30 orders a second is well inside one instance; going beyond it means splitting by city, which the `city` column already allows for.
 6. **Catalogue search** uses trigram matching. Good for tens of thousands of products; a search service would be needed far beyond that.

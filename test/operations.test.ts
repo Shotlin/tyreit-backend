@@ -43,7 +43,7 @@ test('a discount code is paid by the platform, and a return gives back only what
   await handOver(ceat, paid.number, paid.handoverOtp);
 
   const [first, second] = paid.parts[0].lines;
-  const share = Math.floor((discount * first.unitPricePaise) / quote.bill.itemsPaise);
+  const share = Math.ceil((discount * first.unitPricePaise) / quote.bill.itemsPaise);
   const request = await ok('POST', `/v1/orders/${order.id}/change-requests`, { token: c.token, body: { type: 'return', lineId: first.id, reason: 'Changed my mind' } });
   assert.equal(request.priceDifferencePaise, share - first.unitPricePaise);
 
@@ -151,6 +151,16 @@ test('a paused brand holds paid orders until a person releases them', async () =
   await fails('NOT_FOUND', 'POST', `/v1/partner/orders/${held.parts[0].id}/accept`, { token: jk });
   await ok('POST', `/v1/admin/orders/${order.id}/parts/${held.parts[0].id}/release`, { token: ops });
   assert.equal((await partnerPart(jk, number)).status, 'placed');
+
+  // A change that brings the paused brand into a paid order must not slip past the pause.
+  const b = await customer();
+  const { order: swap } = await place(b.token, [{ sku: 'CEAT-1856515', qty: 1 }]);
+  await pay(b.token, swap.id);
+  const jkTyre = (await stock('JK-1856515')).product_id;
+  const preview = await ok('POST', `/v1/orders/${swap.id}/modifications`, { token: b.token, body: { items: [{ productId: jkTyre, qty: 1 }] } });
+  const out = await ok('POST', `/v1/orders/${swap.id}/modifications/${preview.modificationId}/confirm`, { token: b.token });
+  if (out.duePaise) await pay(b.token, swap.id);
+  assert.equal(await partnerPart(jk, (await orderOf(b.token, swap.id)).number), undefined);
   await ok('POST', `/v1/admin/assignments/${assignment.id}/pause`, { token: ops, body: { paused: false } });
 });
 
@@ -201,6 +211,7 @@ test('workshop jobs: booking, technician view, sign-off; drivers need papers for
   const address = await addAddress(c.token);
   const { order } = await place(c.token, [{ sku: 'MRF-1956016', qty: 1 }], { service: 'pickup', addressId: address.id });
   await pay(c.token, order.id);
+  await fails('VALIDATION', 'PUT', `/v1/admin/orders/${order.id}/location`, { token: ops, body: { lat: 26.22, lng: 78.18 } }); // beyond the pickup radius
   const task = (await ok('GET', '/v1/admin/tasks', { token: ops })).items.find((t: any) => t.orderId === order.id && t.type === 'vehicle_pickup');
   const assign = () => call('POST', `/v1/admin/tasks/${task.id}/assign`, { token: ops, body: { driverId: added.staff.id } });
   assert.equal((await assign()).body.error.code, 'VALIDATION');

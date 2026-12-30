@@ -101,6 +101,7 @@ const pct = (list: number[], p: number) => [...list].sort((a, b) => a - b)[Math.
 
 async function main() {
   if (!process.argv.includes('--reuse')) await prepare();
+  else await (await import('./migrate.ts')).migrate(url.href); // newer schema, same data
   const db = new pg.Client({ connectionString: url.href });
   await db.connect();
   const server = spawn(process.execPath, ['src/main.ts'], { env: process.env, stdio: ['ignore', 'inherit', 'inherit'] });

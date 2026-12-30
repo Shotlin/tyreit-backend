@@ -3,7 +3,7 @@ import type { OrderStatus, SubOrderStatus } from '../contract/enums.ts';
 import { AppError } from '../contract/errors.ts';
 import { one, rows, type Db } from '../lib/db.ts';
 import { uuid } from '../lib/ids.ts';
-import { enqueue, notify, orderEvent, partnerEvent, type Actor, SYSTEM } from '../lib/records.ts';
+import { enqueue, notify, orderEvent, partnerEvent, raise, type Actor, SYSTEM } from '../lib/records.ts';
 import { touchStock } from './pricing.ts';
 import { releaseCoupon } from './coupons.ts';
 import { allocate, createSettlement, refreshBill, refundExcess } from './money.ts';
@@ -59,6 +59,16 @@ export async function releaseStock(q: Db, partId: string) {
   await touchStock(q, freed.map((r) => r.id));
 }
 
+/** A brand on pause: the order is taken, but a person decides whether this partner gets it. */
+export async function holdIfPaused(q: Db, orderId: string, partId: string, city: string) {
+  const paused = await one(q, `SELECT 1 FROM order_lines l JOIN brand_assignments a ON a.brand_id = l.brand_id AND a.partner_id = l.partner_id AND a.city = $2
+    AND a.to_at IS NULL AND a.paused WHERE l.part_id = $1`, [partId, city]);
+  if (!paused) return false;
+  await q.query('UPDATE order_parts SET held = true WHERE id = $1', [partId]);
+  await raise(q, 'no_partner', 'Routing is paused for this brand. Release the part to the partner, or move it.', orderId, partId);
+  return true;
+}
+
 export async function setPart(q: Db, part: any, to: SubOrderStatus, actor: Actor, message?: string) {
   if (!TRANSITIONS[part.status as SubOrderStatus].includes(to)) throw new AppError('INVALID_STATE', `A part that is ${part.status} cannot become ${to}.`);
   await q.query('UPDATE order_parts SET status = $2, fulfilled_at = CASE WHEN $2 = $3 THEN now() ELSE fulfilled_at END WHERE id = $1', [part.id, to, 'fulfilled']);
@@ -98,7 +108,7 @@ export async function cancelParts(q: Db, order: any, reason: string, actor: Acto
   for (const p of chosen) {
     await releaseStock(q, p.id);
     await setPart(q, p, 'cancelled', actor);
-    if (p.status === 'cancelled' && order.paid_paise) await partnerEvent(q, p.partner_id, 'order_cancelled', `Order ${order.number} was cancelled. Do not prepare it.`, { partId: p.id, orderNumber: order.number, needsAck: true });
+    if (p.status === 'cancelled' && order.paid_paise && !p.held) await partnerEvent(q, p.partner_id, 'order_cancelled', `Order ${order.number} was cancelled. Do not prepare it.`, { partId: p.id, orderNumber: order.number, needsAck: true });
   }
   const remaining = parts.filter((p) => p.status !== 'cancelled');
   if (!remaining.length) {
