@@ -1,0 +1,43 @@
+# Tyre It contract v1
+
+Owned by the backend chat. Read it; ask for changes in your notes file in `coordination/`.
+
+| File | What |
+|---|---|
+| `openapi.json` | Every endpoint, request, response and allowed role (generated from `src/contract/`) |
+| `states.md` | Order, part, payment, task and job states; timers; modify, cancel, exchange rules |
+| `roles.md` | Who may do what; privacy rules |
+| `errors.md` | Error codes |
+| `data-model.md` | Entities and their names |
+
+## Basics
+
+- Base URL in development: `http://localhost:4400`. **Not 4000**: another project on this machine already uses 4000.
+- From a phone on the same network or an Android emulator, replace `localhost` with the machine's address.
+- CORS allows the local ports of all three apps (5173, 5180, 5190, 5200, 5300, 4173).
+- JSON in and out. Field names are camelCase. Money fields end in `Paise` (integer). `Day` fields are India dates `YYYY-MM-DD`.
+- Send `Authorization: Bearer <accessToken>`. Access tokens last 15 minutes; on `401 UNAUTHENTICATED` call `/v1/auth/refresh` once and store the **new** refresh token (the old one stops working).
+- Endpoints marked with an `Idempotency-Key` header: make a UUID per user action and reuse it when retrying, so a bad network never orders or pays twice.
+- Lists return `{ items, nextCursor }`; pass `?cursor=` for the next page.
+- Errors: `{ "error": { "code", "message", "details", "requestId" } }`. Switch on `code`.
+- Uploads: `POST /v1/files?purpose=invoice` with the file bytes as the body and its real `Content-Type` (PDF, JPEG, PNG; 8 MB).
+- Read `GET /v1/config` at start-up. Fees, limits, slot rules and policy sentences come from there, not from app code.
+- Slots are strings from `GET /v1/slots`: `"10:00"` for visits and pickups, `"12:00-15:00"` or `"asap"` for delivery.
+
+## Development sign-in
+
+Seed data creates these. Login codes come back in the response as `devCode` (development only). Staff passwords are in `scripts/seed.ts`.
+
+| Who | Phone | Flow |
+|---|---|---|
+| Any customer | any `+91[6-9]…` number | `otp/request` with `audience: "customer"` |
+| Partner: MRF / CEAT / Apollo / JK / Bridgestone | `+919000000101` … `+919000000105` | `audience: "partner"` |
+| Partner: retread and commercial | `+919000000106` | `audience: "partner"` |
+| Owner / ops / accounts | `+919000000001` / `002` / `003` | `staff/login`, then `staff/mfa` |
+| Driver | `+919000000004` | `otp/request` with `audience: "staff"` |
+
+Pretend payment: after `POST /v1/orders/{id}/payment`, call `POST /v1/dev/payments/{providerOrderId}/complete` with `{ "outcome": "success" }`.
+
+## Running the server
+
+From `Tyre It Backend/`: `npm install`, `npm run deps:up`, `npm run migrate`, `npm run seed`, `npm start`.

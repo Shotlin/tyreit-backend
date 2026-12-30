@@ -1,0 +1,219 @@
+// Every endpoint of contract v1. The server validates against these, filters responses with them,
+// and contract/openapi.json is generated from them, so the document cannot drift from the code.
+import { AUDIENCES, CHANGE_STATUSES, CHANGE_TYPES, CONDITIONS, EXCEPTION_KINDS, JOB_STATUSES, LANGS, OFFER_STATUSES, ORDER_STATUSES, PARTNER_STATUSES, PRODUCT_TYPES, SEGMENTS, SERVICE_TYPES, SUBORDER_STATUSES, TASK_STATUSES, TASK_TYPES, TICKET_STATUSES, TICKET_TOPICS, type Role } from './enums.ts';
+import * as M from './models.ts';
+import { Bool, Day, Id, Int, items, json, Lat, Lng, list, nullable, Num, obj, ok, oneOf, opt, page, pageQuery, Paise, Phone, range, S, text, Time, type TSchema } from './schema.ts';
+
+export type Auth = 'public' | 'optional' | readonly Role[];
+export interface Route {
+  method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
+  path: string;
+  auth: Auth;
+  summary: string;
+  query?: Record<string, TSchema>;
+  body?: Record<string, TSchema>;
+  response: TSchema;
+  /** Needs an Idempotency-Key header. */
+  idem?: boolean;
+  /** Body is raw bytes, not JSON. */
+  raw?: boolean;
+}
+
+const C: readonly Role[] = ['customer'];
+const D: readonly Role[] = ['dealer'];
+const OWNER: readonly Role[] = ['owner'];
+const OPS: readonly Role[] = ['owner', 'ops'];
+const MONEY: readonly Role[] = ['owner', 'accounts'];
+const STAFF: readonly Role[] = ['owner', 'ops', 'accounts'];
+const DRIVER: readonly Role[] = ['driver', 'owner', 'ops'];
+const ANYONE: readonly Role[] = ['customer', 'dealer', 'owner', 'ops', 'accounts', 'driver'];
+
+const r = <R extends Route>(x: R) => x;
+const get = <Res extends TSchema>(path: string, auth: Auth, summary: string, response: Res, query?: Record<string, TSchema>) => r({ method: 'GET', path, auth, summary, response, query });
+const post = (path: string, auth: Auth, summary: string, body: Record<string, TSchema>, response: TSchema, more: Partial<Route> = {}) => r({ method: 'POST', path, auth, summary, body, response, ...more });
+const patch = (path: string, auth: Auth, summary: string, body: Record<string, TSchema>, response: TSchema) => r({ method: 'PATCH', path, auth, summary, body, response });
+const put = (path: string, auth: Auth, summary: string, body: Record<string, TSchema>, response: TSchema) => r({ method: 'PUT', path, auth, summary, body, response });
+const del = (path: string, auth: Auth, summary: string, response: TSchema = ok) => r({ method: 'DELETE', path, auth, summary, response });
+
+const location = { lat: opt(Lat), lng: opt(Lng), localityId: opt(S), addressId: opt(Id) };
+const helper = obj({ name: text(80, 1), phone: Phone });
+const lineInput = list(obj({ productId: Id, qty: range(1, 50) }), 20);
+const fileIds = list(Id, 10);
+const reason = text(500, 3);
+
+export const routes = {
+  // ---------------------------------------------------------------- public
+  config: get('/v1/config', 'public', 'Fees, limits and switches. Never hard-code these in an app.', obj({
+    currency: S, supportPhone: S, whatsappNumber: S, pickupFeePaise: Paise, pickupRadiusKm: Num, deliveryMinPerTyrePaise: Paise,
+    holdMinutes: Int, quoteMinutes: Int, maxQtyPerItem: Int, sameDayBufferMinutes: Int, segments: list(oneOf(SEGMENTS)),
+    conditions: list(oneOf(CONDITIONS)), vehicleYearMin: Int, vehicleYearMax: Int, returnPolicy: S, exchangePolicy: S,
+    extras: list(M.Extra), banners: list(obj({ title: S, body: S, link: nullable(S) })),
+  })),
+  brands: get('/v1/brands', 'public', 'Active brands, in display order (MRF first).', items(M.Brand)),
+  products: get('/v1/products', 'optional', 'Search and filter the catalogue. `fit` is filled when vehicleId or variantId is given.', page(M.Product), {
+    ...pageQuery, q: opt(text(80)), segment: opt(oneOf(SEGMENTS)), type: opt(oneOf(PRODUCT_TYPES)), condition: opt(oneOf(CONDITIONS)),
+    brandId: opt(S), size: opt(text(30)), variantId: opt(S), vehicleId: opt(Id), inStock: opt(Bool),
+    sort: opt(oneOf(['recommended', 'price_asc', 'price_desc'])),
+  }),
+  product: get('/v1/products/:id', 'optional', 'One product.', M.Product, { variantId: opt(S), vehicleId: opt(Id) }),
+  compare: get('/v1/compare', 'optional', 'Up to four products side by side.', items(M.Product), { ids: text(200, 36), variantId: opt(S) }),
+  vehicles: get('/v1/vehicles', 'public', 'Vehicle models and their listed tyre sizes.', items(M.Vehicle), { segment: opt(oneOf(SEGMENTS)), q: opt(text(40)) }),
+  localities: get('/v1/localities', 'public', 'Served localities, nearest first when lat/lng are given.', items(M.Locality), { q: opt(text(60)), lat: opt(Lat), lng: opt(Lng) }),
+  locationResolve: post('/v1/location/resolve', 'public', 'Check a location from GPS, or from a map link / coordinates the customer pasted or shared on WhatsApp.', { lat: opt(Lat), lng: opt(Lng), text: opt(text(500)) }, M.LocationCheck),
+  slots: get('/v1/slots', 'optional', 'Times for a service on a day, at the partner that would serve this location.', items(M.Slot), { service: oneOf(SERVICE_TYPES), date: Day, ...location }),
+
+  // ---------------------------------------------------------------- auth
+  otpRequest: post('/v1/auth/otp/request', 'public', 'Send a login code. `devCode` is present only with the development SMS provider.', { phone: Phone, audience: oneOf(AUDIENCES) }, obj({ requestId: Id, expiresInSec: Int, devCode: opt(S) })),
+  otpVerify: post('/v1/auth/otp/verify', 'public', 'Exchange a code for tokens. `partner` works only for invited dealer phones; `staff` only for drivers.', { requestId: Id, code: text(8, 4), name: opt(text(80)), acceptPrivacy: opt(Bool), lang: opt(oneOf(LANGS)), device: opt(text(80)) }, M.Tokens),
+  staffLogin: post('/v1/auth/staff/login', 'public', 'Dashboard step 1: phone and password.', { phone: Phone, password: text(200, 8) }, obj({ challengeId: Id, expiresInSec: Int, devCode: opt(S) })),
+  staffMfa: post('/v1/auth/staff/mfa', 'public', 'Dashboard step 2: authenticator code.', { challengeId: Id, code: text(8, 6) }, M.Tokens),
+  refresh: post('/v1/auth/refresh', 'public', 'New tokens. The refresh token is single use; reuse ends the session.', { refreshToken: text(200, 20) }, M.Tokens),
+  logout: post('/v1/auth/logout', ANYONE, 'End this session.', {}, ok),
+  me: get('/v1/auth/me', ANYONE, 'The signed-in user.', M.User),
+
+  // ---------------------------------------------------------------- customer account
+  profile: get('/v1/me', C, 'Profile and notification consent.', obj({ user: M.User, email: nullable(S), consent: obj({ push: Bool, whatsapp: Bool, sms: Bool, marketing: Bool }), firstFittingFree: Bool })),
+  profileUpdate: patch('/v1/me', C, 'Change profile or consent.', { name: opt(text(80, 1)), email: opt(text(120)), lang: opt(oneOf(LANGS)), push: opt(Bool), whatsapp: opt(Bool), sms: opt(Bool), marketing: opt(Bool) }, ok),
+  accountDelete: del('/v1/me', C, 'Erase personal data. Orders and invoices are kept as the law requires.'),
+  accountExport: get('/v1/me/export', C, 'Everything held about this customer.', obj({ data: json })),
+  addresses: get('/v1/me/addresses', C, 'Address book.', items(M.Address)),
+  addressAdd: post('/v1/me/addresses', C, 'Add an address.', M.AddressInput, M.Address),
+  addressUpdate: put('/v1/me/addresses/:id', C, 'Replace an address.', M.AddressInput, M.Address),
+  addressDelete: del('/v1/me/addresses/:id', C, 'Remove an address.'),
+  garage: get('/v1/me/vehicles', C, 'My vehicles.', items(M.CustomerVehicle)),
+  garageAdd: post('/v1/me/vehicles', C, 'Add a vehicle. Year may go back 15 years.', { variantId: opt(S), label: opt(text(60)), segment: opt(oneOf(SEGMENTS)), size: opt(text(30)), year: Int, plate: opt(text(16)), odometerKm: opt(range(0, 3000000)) }, M.CustomerVehicle),
+  garageUpdate: patch('/v1/me/vehicles/:id', C, 'Change plate or odometer.', { plate: opt(text(16)), odometerKm: opt(range(0, 3000000)) }, M.CustomerVehicle),
+  garageDelete: del('/v1/me/vehicles/:id', C, 'Remove a vehicle.'),
+  cart: get('/v1/me/cart', C, 'Server cart with current prices and warnings.', M.Cart, { vehicleId: opt(Id) }),
+  cartSet: put('/v1/me/cart/items/:productId', C, 'Set a quantity. 0 removes.', { qty: range(0, 50) }, M.Cart),
+  cartClear: del('/v1/me/cart', C, 'Empty the cart.'),
+  wishlist: get('/v1/me/wishlist', C, 'Saved products.', items(M.Product)),
+  wishAdd: put('/v1/me/wishlist/:productId', C, 'Save a product.', {}, ok),
+  wishRemove: del('/v1/me/wishlist/:productId', C, 'Remove a saved product.'),
+  stockAlert: put('/v1/me/stock-alerts/:productId', C, 'Tell me when this is in stock.', {}, ok),
+  checks: get('/v1/me/checks', C, 'Tyre self-checks.', items(M.TyreCheck)),
+  checkAdd: post('/v1/me/checks', C, 'Record a self-check.', { vehicleId: opt(Id), depthsMm: list({ type: 'number', minimum: 0, maximum: 40 } as any, 24), dot: opt(text(4)) }, M.TyreCheck),
+  reminders: get('/v1/me/reminders', C, 'Opted-in reminders.', items(obj({ code: S, since: Time }))),
+  reminderSet: put('/v1/me/reminders/:code', C, 'Switch a reminder on, off, or mark it done.', { on: Bool }, ok),
+  warranties: get('/v1/me/warranties', C, 'Warranty cards for delivered or fitted items.', items(obj({ orderId: Id, orderNumber: S, productId: Id, name: S, brandName: S, qty: Int, from: Day, until: Day }))),
+  referral: get('/v1/me/referral', C, 'My referral code.', obj({ code: S })),
+
+  // ---------------------------------------------------------------- buying
+  quoteCreate: post('/v1/quotes', C, 'Server-priced quote for the cart (or `items`). Freezes prices until expiresAt.', {
+    items: opt(lineInput), service: oneOf(SERVICE_TYPES), ...location, date: Day, slot: text(12, 2), extras: opt(list(S, 10)), vehicleId: opt(Id),
+  }, M.Quote),
+  orderCreate: post('/v1/orders', C, 'Place a quoted order and hold the stock. No money moves yet.', { quoteId: Id, acceptPolicies: Bool, helper: opt(helper), locationNote: opt(text(200)) }, M.Order, { idem: true }),
+  orders: get('/v1/orders', C, 'My orders, newest first.', page(M.OrderSummary), { ...pageQuery }),
+  order: get('/v1/orders/:id', C, 'One order with timeline and what may be done next.', M.Order),
+  payStart: post('/v1/orders/:id/payment', C, 'Create the provider payment for whatever is due.', { method: oneOf(['upi', 'card', 'netbanking']) }, M.PaymentStart, { idem: true }),
+  payStatus: get('/v1/orders/:id/payment', C, 'Result comes from the provider webhook, never from the client.', obj({ paymentStatus: S, orderStatus: S, duePaise: Paise })),
+  orderCancel: post('/v1/orders/:id/cancel', C, 'Cancel the order, or one part of it. Refunds follow automatically.', { reason: text(300), subOrderId: opt(Id) }, M.Order, { idem: true }),
+  modifyPreview: post('/v1/orders/:id/modifications', C, 'Price a change to an order. Nothing changes yet.', {
+    items: opt(lineInput), service: opt(oneOf(SERVICE_TYPES)), addressId: opt(Id), date: opt(Day), slot: opt(text(12, 2)), extras: opt(list(S, 10)),
+  }, obj({ modificationId: Id, oldTotalPaise: Paise, newTotalPaise: Paise, differencePaise: Paise, sizeChanged: Bool, message: S, expiresAt: Time })),
+  modifyConfirm: post('/v1/orders/:id/modifications/:modificationId/confirm', C, 'Apply a change. If money is due, pay it with POST /payment; the change applies when paid.', {}, obj({ applied: Bool, duePaise: Paise, order: M.Order }), { idem: true }),
+  changeRequest: post('/v1/orders/:id/change-requests', C, 'Return, replacement or size exchange after handover. No fee; a size change pays or refunds the difference.', { type: oneOf(CHANGE_TYPES), lineId: Id, newProductId: opt(Id), reason, fileIds: opt(fileIds) }, M.ChangeRequest, { idem: true }),
+  changeRequests: get('/v1/orders/:id/change-requests', C, 'Requests on this order.', items(M.ChangeRequest)),
+  approval: post('/v1/orders/:id/approvals/:lineId', C, 'Approve or decline extra workshop work.', { approve: Bool }, ok),
+  invoices: get('/v1/orders/:id/invoices', C, 'Invoices with short-lived download links.', items(M.Invoice)),
+  review: post('/v1/orders/:id/review', C, 'Rate a completed order.', { rating: range(1, 5), comment: opt(text(500)) }, ok),
+  visits: get('/v1/visits', C, 'Service-only bookings.', items(M.Visit)),
+  visitAdd: post('/v1/visits', C, 'Book a service without buying tyres.', { services: list(S, 10), date: Day, slot: text(12, 2), vehicleId: opt(Id), ...location }, M.Visit, { idem: true }),
+  visitCancel: post('/v1/visits/:id/cancel', C, 'Cancel a booking.', {}, ok),
+  tickets: get('/v1/tickets', ['customer', 'dealer'], 'My support tickets.', items(M.Ticket)),
+  ticketAdd: post('/v1/tickets', ['customer', 'dealer'], 'Open a ticket.', { topic: oneOf(TICKET_TOPICS), orderId: opt(Id), message: text(2000, 3), fileIds: opt(fileIds) }, M.Ticket),
+  ticket: get('/v1/tickets/:id', ['customer', 'dealer'], 'One ticket.', M.Ticket),
+  ticketReply: post('/v1/tickets/:id/messages', ['customer', 'dealer'], 'Add a message.', { message: text(2000, 1) }, M.Ticket),
+
+  // ---------------------------------------------------------------- files and payment provider
+  fileUpload: post('/v1/files', ANYONE, 'Upload one file as the raw request body (PDF, JPEG, PNG; 8 MB).', {}, obj({ fileId: Id }), { raw: true, query: { purpose: oneOf(['invoice', 'kyc', 'proof', 'claim', 'product']) } }),
+  fileGet: get('/v1/files/:id', 'public', 'Download through a signed, short-lived link.', json, { exp: Int, sig: S }),
+  paymentWebhook: post('/v1/webhooks/payments', 'public', 'Payment provider only. Signed; replays are ignored.', {}, ok, { raw: true }),
+  devPay: post('/v1/dev/payments/:providerOrderId/complete', 'public', 'Development only: pretend the customer paid. Sends a signed webhook to this server.', { outcome: oneOf(['success', 'failed']) }, ok),
+
+  // ---------------------------------------------------------------- partner (vendor app)
+  pProfile: get('/v1/partner/me', D, 'Own business record.', M.PartnerProfile),
+  pToday: get('/v1/partner/today', D, 'What needs doing now.', obj({ toAccept: Int, toConfirmStock: Int, toPrepare: Int, ready: Int, invoicesDue: Int, staleStock: Int, pendingSettlementPaise: Paise, orders: list(M.PartnerOrder) })),
+  pOrders: get('/v1/partner/orders', D, 'Orders assigned to this partner.', page(M.PartnerOrder), { ...pageQuery, status: opt(oneOf(SUBORDER_STATUSES)) }),
+  pOrder: get('/v1/partner/orders/:id', D, 'One assigned order. `id` is the part (sub-order) id.', M.PartnerOrder),
+  pConfirmStock: post('/v1/partner/orders/:id/confirm-stock', D, 'Answer a stock check before the customer pays.', { available: Bool, reason: opt(text(300)) }, M.PartnerOrder, { idem: true }),
+  pAccept: post('/v1/partner/orders/:id/accept', D, 'Accept a paid order.', {}, M.PartnerOrder, { idem: true }),
+  pReject: post('/v1/partner/orders/:id/reject', D, 'Reject with a reason. Goes to the operations queue.', { reason }, M.PartnerOrder, { idem: true }),
+  pReady: post('/v1/partner/orders/:id/ready', D, 'Tyres are ready.', {}, M.PartnerOrder, { idem: true }),
+  pDispatch: post('/v1/partner/orders/:id/dispatch', D, 'Handed to a runner or sent out.', { fileIds: opt(fileIds), serials: opt(list(text(40), 50)) }, M.PartnerOrder, { idem: true }),
+  pHandover: post('/v1/partner/orders/:id/handover', D, 'Handed to the customer. Needs the customer\'s code.', { otp: text(8, 4), fileIds: opt(fileIds), serials: opt(list(text(40), 50)) }, M.PartnerOrder, { idem: true }),
+  pInvoice: post('/v1/partner/orders/:id/invoice', D, 'Attach the seller\'s own tax invoice for the full customer price.', { fileId: Id, invoiceNumber: text(40, 1), amountPaise: Paise }, M.PartnerOrder, { idem: true }),
+  pStock: get('/v1/partner/stock', D, 'Own stock. Retail selling price is not editable here.', page(M.StockItem), { ...pageQuery, q: opt(text(60)) }),
+  pStockUpdate: patch('/v1/partner/stock/:offerId', D, 'Update quantity, damaged units, propose a net price, or choose to sell at MRP.', { onHand: opt(range(0, 100000)), damaged: opt(range(0, 100000)), sellAtMrp: opt(Bool), proposedNetPricePaise: opt({ type: 'integer', minimum: 100 } as any) }, M.StockItem),
+  pStockBulk: post('/v1/partner/stock/bulk', D, 'Bulk quantity update by SKU.', { rows: list(obj({ sku: text(60, 1), onHand: range(0, 100000) }), 2000) }, obj({ updated: Int, errors: list(obj({ row: Int, sku: S, message: S })) })),
+  pCatalog: get('/v1/partner/catalog', D, 'Master products of the assigned brands, to add an offer.', items(obj({ productId: Id, sku: S, name: S, size: S, brandName: S, mrpPaise: Paise, offered: Bool })), { q: opt(text(60)) }),
+  pOfferAdd: post('/v1/partner/offers', D, 'Offer a product. Waits for owner approval.', { productId: Id, netPricePaise: { type: 'integer', minimum: 100 } as any, onHand: range(0, 100000) }, M.StockItem),
+  pSettlements: get('/v1/partner/settlements', D, 'Own payouts.', page(M.Settlement), { ...pageQuery }),
+
+  // ---------------------------------------------------------------- staff (dashboard)
+  aOverview: get('/v1/admin/overview', STAFF, 'Today at a glance.', M.Overview),
+  aPartners: get('/v1/admin/partners', STAFF, 'Service partners.', items(M.Partner), { status: opt(oneOf(PARTNER_STATUSES)) }),
+  aPartner: get('/v1/admin/partners/:id', STAFF, 'One partner.', M.Partner),
+  aPartnerAdd: post('/v1/admin/partners', OPS, 'Onboard a new service partner (starts as draft).', M.PartnerInput, M.Partner),
+  aPartnerUpdate: patch('/v1/admin/partners/:id', OPS, 'Edit a partner.', Object.fromEntries(Object.entries(M.PartnerInput).map(([k, v]) => [k, opt(v as TSchema)])), M.Partner),
+  aPartnerDoc: post('/v1/admin/partners/:id/documents', OPS, 'Attach a KYC or authorisation document.', { fileId: Id, kind: text(40, 2) }, M.Partner),
+  aPartnerStatus: post('/v1/admin/partners/:id/status', OWNER, 'Approve, suspend or return to draft.', { status: oneOf(PARTNER_STATUSES), reason: opt(reason) }, M.Partner),
+  aPartnerUser: post('/v1/admin/partners/:id/users', OPS, 'Invite a phone to the vendor app.', { phone: Phone, name: text(80, 1) }, M.Partner),
+  aPartnerUserOff: del('/v1/admin/partners/:id/users/:userId', OPS, 'Remove a person\'s access.'),
+  aAssignments: get('/v1/admin/assignments', STAFF, 'Which partner supplies each brand.', items(M.Assignment), { history: opt(Bool) }),
+  aAssign: put('/v1/admin/assignments', OPS, 'Set the primary partner for a brand in a city. Locked brands need the owner and a reason.', { brandId: S, city: text(40, 2), partnerId: Id, locked: opt(Bool), reason: opt(reason) }, M.Assignment),
+  aBrandAdd: post('/v1/admin/brands', OWNER, 'Add or edit a brand.', { id: { type: 'string', pattern: '^[a-z0-9-]{2,30}$' } as any, name: text(60, 1), tagline: opt(text(120)), sortRank: opt(Int), active: opt(Bool) }, M.Brand),
+  aProducts: get('/v1/admin/products', STAFF, 'Master catalogue.', page(M.AdminProduct), { ...pageQuery, q: opt(text(60)), segment: opt(oneOf(SEGMENTS)), brandId: opt(S) }),
+  aProductAdd: post('/v1/admin/products', OPS, 'Create or update a product by SKU.', {
+    sku: text(60, 2), brandId: S, name: text(100, 1), pattern: opt(text(100)), type: opt(oneOf(PRODUCT_TYPES)), condition: opt(oneOf(CONDITIONS)),
+    segment: oneOf(SEGMENTS), size: text(30, 2), construction: opt(oneOf(['radial', 'bias'])), loadIndex: opt(text(12)), speedRating: opt(text(6)),
+    tubeType: opt(oneOf(['tube', 'tubeless'])), use: opt(text(40)), warrantyMonths: opt(range(0, 120)), warrantyTerms: opt(text(1000)), origin: opt(text(60)),
+    description: opt(text(1000)), imageKey: opt(text(100)), mrpPaise: { type: 'integer', minimum: 100 } as any, active: opt(Bool),
+  }, M.AdminProduct),
+  aProductImport: post('/v1/admin/products/import', OPS, 'CSV import. dryRun validates and previews without saving.', { csv: text(2_000_000, 10), dryRun: Bool }, obj({ valid: Int, created: Int, updated: Int, errors: list(obj({ row: Int, message: S })) })),
+  aOffers: get('/v1/admin/offers', STAFF, 'Inventory across all partners, with net, retail and margin.', page(M.AdminOffer), { ...pageQuery, q: opt(text(60)), partnerId: opt(Id), status: opt(oneOf(OFFER_STATUSES)) }),
+  aOfferUpdate: patch('/v1/admin/offers/:id', OWNER, 'Approve, pause, set net, override price or MRP choice.', { status: opt(oneOf(OFFER_STATUSES)), netPricePaise: opt({ type: 'integer', minimum: 100 } as any), overridePaise: opt(nullable(Paise)), sellAtMrp: opt(Bool), reason: opt(reason) }, M.AdminOffer),
+  aRules: get('/v1/admin/price-rules', STAFF, 'Markup rules.', items(M.PriceRule)),
+  aRuleAdd: post('/v1/admin/price-rules', OWNER, 'Add a rule. SKU beats brand price-band beats brand beats global. percent is in basis points (825 = 8.25%); fixed is paise.', { scope: oneOf(['sku', 'brand_band', 'brand', 'global']), brandId: opt(S), productId: opt(Id), minNetPaise: opt(Paise), maxNetPaise: opt(Paise), mode: oneOf(['percent', 'fixed']), value: range(0, 100_000_000) }, obj({ rule: M.PriceRule, repriced: Int })),
+  aRuleOff: del('/v1/admin/price-rules/:id', OWNER, 'Retire a rule.', obj({ repriced: Int })),
+  aRulePreview: post('/v1/admin/price-rules/preview', STAFF, 'What a rule would do, without saving.', { scope: oneOf(['sku', 'brand_band', 'brand', 'global']), brandId: opt(S), productId: opt(Id), minNetPaise: opt(Paise), maxNetPaise: opt(Paise), mode: oneOf(['percent', 'fixed']), value: range(0, 100_000_000) }, obj({ affected: Int, sample: list(obj({ sku: S, netPaise: Paise, oldPricePaise: nullable(Paise), newPricePaise: nullable(Paise) })) })),
+  aSettings: get('/v1/admin/settings', STAFF, 'All business settings.', items(obj({ key: S, value: json, updatedAt: Time }))),
+  aSettingSet: put('/v1/admin/settings/:key', OWNER, 'Change a setting.', { value: json, reason: opt(reason) }, ok),
+  aLocalities: get('/v1/admin/localities', STAFF, 'Served localities.', items(obj({ id: S, city: S, name: S, pin: S, lat: Lat, lng: Lng, active: Bool }))),
+  aLocalitySet: put('/v1/admin/localities/:id', OPS, 'Add or edit a locality.', { city: text(40, 2), name: text(80, 2), pin: { type: 'string', pattern: '^\\d{6}$' } as any, lat: Lat, lng: Lng, active: opt(Bool) }, ok),
+  aOrders: get('/v1/admin/orders', STAFF, 'Every order.', page(M.AdminOrder), { ...pageQuery, status: opt(oneOf(ORDER_STATUSES)), attention: opt(Bool), q: opt(text(40)) }),
+  aOrder: get('/v1/admin/orders/:id', STAFF, 'One order in full.', M.AdminOrder),
+  aReassign: post('/v1/admin/orders/:id/parts/:partId/reassign', OPS, 'Move a part to a backup partner. The customer keeps the agreed price; approval note is required if anything they see changes.', { partnerId: Id, netPricePaise: { type: 'integer', minimum: 100 } as any, reason, customerApproval: opt(text(300)) }, M.AdminOrder, { idem: true }),
+  aCancel: post('/v1/admin/orders/:id/cancel', OPS, 'Cancel an order or part for the customer.', { reason, subOrderId: opt(Id) }, M.AdminOrder, { idem: true }),
+  aComplete: post('/v1/admin/orders/:id/complete', OPS, 'Close a fulfilled order.', {}, M.AdminOrder, { idem: true }),
+  aExceptions: get('/v1/admin/exceptions', STAFF, 'Problems waiting for a person.', items(M.ExceptionTask), { status: opt(oneOf(['open', 'resolved'])), kind: opt(oneOf(EXCEPTION_KINDS)) }),
+  aExceptionResolve: post('/v1/admin/exceptions/:id/resolve', OPS, 'Close with a note.', { resolution: reason }, ok),
+  aRefunds: get('/v1/admin/refunds', STAFF, 'Refunds.', items(M.Refund), { status: opt(S) }),
+  aRefundAdd: post('/v1/admin/refunds', ['owner', 'ops', 'accounts'], 'Manual refund. Above the approval limit it waits for the owner.', { orderId: Id, amountPaise: { type: 'integer', minimum: 1 } as any, reason }, M.Refund, { idem: true }),
+  aRefundDecide: post('/v1/admin/refunds/:id/decide', OWNER, 'Approve or reject a waiting refund.', { approve: Bool, reason: opt(reason) }, M.Refund, { idem: true }),
+  aChanges: get('/v1/admin/change-requests', STAFF, 'Returns, replacements and exchanges.', items(M.ChangeRequest), { status: opt(oneOf(CHANGE_STATUSES)) }),
+  aChangeDecide: post('/v1/admin/change-requests/:id/decide', OPS, 'Approve, reject or complete.', { status: oneOf(['approved', 'rejected', 'completed']), note: opt(text(500)) }, M.ChangeRequest, { idem: true }),
+  aLedger: get('/v1/admin/finance/ledger', MONEY, 'Append-only double-entry ledger.', page(M.LedgerEntry), { ...pageQuery, orderId: opt(Id), account: opt(S) }),
+  aSettlements: get('/v1/admin/finance/settlements', MONEY, 'Payouts to partners.', items(obj({ id: Id, partnerId: Id, partnerName: S, orderNumber: S, amountPaise: Paise, status: S, createdAt: Time, reference: nullable(S) })), { status: opt(S) }),
+  aSettle: post('/v1/admin/finance/settlements/:id/mark', MONEY, 'Record the provider\'s payout result.', { status: oneOf(['processing', 'settled', 'failed']), reference: opt(text(80)) }, ok),
+  aReconcile: post('/v1/admin/finance/reconcile', MONEY, 'Check payments, ledger and payouts agree. Mismatches join the exception queue.', {}, obj({ checkedPayments: Int, issues: list(obj({ kind: S, ref: S, detail: S })) })),
+  aCustomers: get('/v1/admin/customers', ['owner', 'ops'], 'Customer list (no bulk export).', page(M.Customer), { ...pageQuery, q: opt(text(40)) }),
+  aTickets: get('/v1/admin/tickets', STAFF, 'Support queue.', items(M.Ticket), { status: opt(oneOf(TICKET_STATUSES)) }),
+  aTicketReply: post('/v1/admin/tickets/:id/messages', OPS, 'Reply or change status.', { message: opt(text(2000, 1)), status: opt(oneOf(TICKET_STATUSES)) }, M.Ticket),
+  aStaff: get('/v1/admin/staff', OWNER, 'Staff and drivers.', items(M.Staff)),
+  aStaffAdd: post('/v1/admin/staff', OWNER, 'Invite staff. The password and authenticator secret are returned once.', { phone: Phone, name: text(80, 1), role: oneOf(['ops', 'accounts', 'driver', 'owner']) }, obj({ staff: M.Staff, password: nullable(S), totpSecret: nullable(S) })),
+  aStaffSet: patch('/v1/admin/staff/:id', OWNER, 'Disable or enable; ends their sessions.', { active: Bool }, ok),
+  aAudit: get('/v1/admin/audit', OWNER, 'Who changed what.', page(M.AuditEvent), { ...pageQuery, entity: opt(S), entityId: opt(S) }),
+  aReport: get('/v1/admin/reports/:name', ['owner', 'accounts'], 'CSV report: sales, partners, finance, services.', json, { from: Day, to: Day }),
+  aTasks: get('/v1/admin/tasks', ['owner', 'ops'], 'Pickup and delivery tasks.', items(M.Task), { status: opt(oneOf(TASK_STATUSES)), type: opt(oneOf(TASK_TYPES)) }),
+  aTaskAssign: post('/v1/admin/tasks/:id/assign', OPS, 'Give a task to a driver.', { driverId: Id }, M.Task),
+  aJobs: get('/v1/admin/jobs', ['owner', 'ops'], 'Workshop job cards.', items(M.Job), { date: opt(Day), status: opt(oneOf(JOB_STATUSES)) }),
+  aJobUpdate: patch('/v1/admin/jobs/:id', OPS, 'Move a job forward, record readings or refused fitment.', { status: opt(oneOf(JOB_STATUSES)), odometerKm: opt(range(0, 3000000)), notes: opt(text(1000)), refusedFitmentReason: opt(reason) }, M.Job),
+  aJobLine: post('/v1/admin/jobs/:id/lines', OPS, 'Add work. The customer must approve it before it is billed.', { serviceCode: S, qty: range(1, 24) }, M.Job),
+
+  // ---------------------------------------------------------------- driver (dashboard, phone layout)
+  dTasks: get('/v1/driver/tasks', DRIVER, 'My tasks.', items(M.Task), {}),
+  dTaskUpdate: post('/v1/driver/tasks/:id/status', DRIVER, 'Progress with proof. `completed` needs the customer\'s code where one applies.', { status: oneOf(TASK_STATUSES), otp: opt(text(8, 4)), odometerKm: opt(range(0, 3000000)), fuel: opt(text(20)), notes: opt(text(500)), fileIds: opt(fileIds), lat: opt(Lat), lng: opt(Lng), customerAuthorised: opt(Bool) }, M.Task, { idem: true }),
+} satisfies Record<string, Route>;
+
+export type RouteId = keyof typeof routes;

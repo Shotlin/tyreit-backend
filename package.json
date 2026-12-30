@@ -1,0 +1,36 @@
+{
+  "name": "tyreit-backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "deps:up": "docker compose up -d db redis",
+    "migrate": "node scripts/migrate.ts",
+    "seed": "node scripts/seed.ts",
+    "start": "node src/main.ts",
+    "worker": "node src/worker.ts",
+    "dev": "node --watch src/main.ts",
+    "contract": "node scripts/gen-contract.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node scripts/test.ts",
+    "load": "node scripts/loadtest.ts",
+    "drill:restore": "node scripts/restore-drill.ts"
+  },
+  "dependencies": {
+    "@fastify/cors": "^11.4.3",
+    "@sinclair/typebox": "^0.34.52",
+    "fastify": "^5.12.10",
+    "ioredis": "^6.2.0",
+    "jose": "^6.3.1",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "autocannon": "^9.0.0",
+    "typescript": "^7.1.2"
+  }
+}
