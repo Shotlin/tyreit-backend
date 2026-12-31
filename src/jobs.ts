@@ -7,6 +7,7 @@ import { settings } from './lib/settings.ts';
 import { expireModifications } from './modules/changes.ts';
 import { expireHolds } from './modules/lifecycle.ts';
 import { completeRefund } from './modules/money.ts';
+import { ringPhones } from './modules/ringing.ts';
 import { repriceBatch, repriceMany, ruleFilter, touchStock } from './modules/pricing.ts';
 import { provider } from './providers/payment.ts';
 import { sendMessage } from './providers/sms.ts';
@@ -138,11 +139,13 @@ export function startWorker(log: { error: (o: unknown, msg: string) => void }) {
   let running = true;
   let nextTimers = 0;
   let nextHousekeeping = 0;
+  let nextRing = 0;
   const loop = (async () => {
     while (running) {
       let busy = false;
       try {
         busy = (await drainOutbox()) > 0;
+        if (Date.now() >= nextRing) { nextRing = Date.now() + 2000; await ringPhones(); }
         if (Date.now() >= nextTimers) { nextTimers = Date.now() + 5000; await runTimers(); }
         if (Date.now() >= nextHousekeeping) { nextHousekeeping = Date.now() + 3600_000; await runHousekeeping(); }
       } catch (err) {

@@ -8,6 +8,7 @@ import { touchStock } from './pricing.ts';
 import { allocate, refreshBill, refundExcess } from './money.ts';
 import { dropPlan, planFulfilment } from './fulfilment.ts';
 import { recompute, setPart, holdIfPaused } from './lifecycle.ts';
+import { answerBy } from './shop.ts';
 import type { Spec, SpecLine } from './quoting.ts';
 import { bookSlot, freeSlot } from './serviceability.ts';
 
@@ -81,9 +82,8 @@ export async function applyModification(q: Db, order: any, modId: string, payloa
   for (const partnerId of partnerIds) {
     if (parts.some((p) => p.partner_id === partnerId)) continue;
     const id = uuid();
-    const s = (await one(q, 'SELECT sla_minutes FROM partners WHERE id = $1', [partnerId]))!;
-    await q.query('INSERT INTO order_parts (id, order_id, partner_id, status, net_paise, items_paise, fee_paise, accept_by, collect_code) VALUES ($1,$2,$3,$4,0,0,$5, now() + make_interval(mins => $6), $7)',
-      [id, order.id, partnerId, paid ? 'placed' : 'reserved', spec.fees[partnerId] ?? 0, s.sla_minutes, digits(4)]);
+    await q.query('INSERT INTO order_parts (id, order_id, partner_id, status, net_paise, items_paise, fee_paise, accept_by, collect_code) VALUES ($1,$2,$3,$4,0,0,$5,$6,$7)',
+      [id, order.id, partnerId, paid ? 'placed' : 'reserved', spec.fees[partnerId] ?? 0, await answerBy(q, partnerId), digits(4)]);
     for (const l of spec.lines.filter((x) => x.partnerId === partnerId)) await insertLine(q, order.id, id, l);
     if (paid && !(await holdIfPaused(q, order.id, id, order.city))) await partnerEvent(q, partnerId, 'new_order', `New order ${order.number}.`, { partId: id, orderNumber: order.number, needsAck: false });
   }

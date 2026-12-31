@@ -22,7 +22,11 @@ npm start
 
 The API answers on `http://localhost:4400` (`/healthz`, `/readyz`, `/metrics`). In development the same process also runs the background worker. Database on 127.0.0.1:5480, Redis on 127.0.0.1:6391.
 
-Sign-ins for development are in `contract/README.md`; staff passwords and authenticator secrets are in `scripts/seed.ts`. Payments and SMS are simulated: no money moves and nothing is sent.
+Sign-ins for development are in `contract/README.md`; staff passwords and authenticator secrets are in `scripts/seed.ts`. Payments, SMS and phone alerts are simulated: no money moves and nothing is sent.
+
+In production the server also refuses to start without `DATABASE_URL`, `REDIS_URL`, an https `PUBLIC_URL`, real `CORS_ORIGINS` and `PUSH_PROVIDER` set to `fcm` or `off`.
+
+To switch phone alerts on: create a Firebase project for `com.tyreit.partner`, download a service account key (Project settings, Service accounts), keep it outside the repository and set `PUSH_PROVIDER=fcm` and `FIREBASE_SERVICE_ACCOUNT_FILE`. The Firebase sender has not been tried against Google, only the simulated one.
 
 ## Commands
 

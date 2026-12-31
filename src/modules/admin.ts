@@ -31,7 +31,7 @@ async function partnerViews(q: Db, ids: string[]) {
   const docs = await rows(q, 'SELECT * FROM partner_documents WHERE partner_id = ANY($1) ORDER BY id', [ids]);
   const stats = await rows(q, `SELECT p.partner_id, count(*) FILTER (WHERE p.status IN ('accepted','ready','in_transit','fulfilled','completed'))::int AS accepted,
     count(*) FILTER (WHERE p.status IN ('fulfilled','completed'))::int AS fulfilled,
-    round(avg(extract(epoch FROM p.accepted_at - (p.accept_by - make_interval(mins => s.sla_minutes))) / 60))::int AS accept_minutes,
+    round(avg(greatest(extract(epoch FROM p.accepted_at - (p.accept_by - make_interval(mins => s.sla_minutes))), 0) / 60))::int AS accept_minutes,
     round(100.0 * count(*) FILTER (WHERE p.ready_at <= p.ready_by) / nullif(count(*) FILTER (WHERE p.ready_at IS NOT NULL AND p.ready_by IS NOT NULL), 0))::int AS on_time
     FROM order_parts p JOIN partners s ON s.id = p.partner_id WHERE p.partner_id = ANY($1) GROUP BY p.partner_id`, [ids]);
   return list.map((p) => {

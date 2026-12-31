@@ -1,4 +1,4 @@
-# Tyre It contract v1 (1.2)
+# Tyre It contract v1 (1.3)
 
 Owned by the backend chat. Read it; ask for changes in your notes file in `coordination/`.
 
@@ -66,3 +66,21 @@ New endpoints (all in `openapi.json`):
 - Staff order: `address`, `location`, `vehicle`, `invoices`, `unitNetPaise` per line. Driver task: `items`. Job: `customerName`, `vehicle`. Partner stats: `avgAcceptMinutes`, `readyOnTimePercent` (null until there is data).
 - `GET /v1/admin/staff/directory` (ops): names and roles.
 - New error `UNAVAILABLE` (503, with `Retry-After`): the database could not be reached. Retry with the same `Idempotency-Key`.
+
+## What 1.3 added (vendor app, stage 1)
+
+All under `/v1/partner` unless said. Nothing existing was removed or renamed.
+
+**Order alerts.** `POST devices` {token, platform} after sign-in; `POST devices/remove` before sign-out; `POST devices/test` rings your own phones; `GET ringing` lists what still waits. Message shape and timing: `push.md`.
+
+**Stock.** `POST stock/{offerId}/adjust` {delta, reason, damagedDelta?} with `Idempotency-Key`: keep one key per change and resend it until you get an answer; it is applied once, however late. `409 CONFLICT` means the count would go below zero (details.onHand). `PATCH stock/{offerId}` with a count should send `version`; `409 STOCK_CHANGED` returns {onHand, version}. Retry `UNAVAILABLE`, `INTERNAL`, `RATE_LIMITED` and network errors; drop a queued change only on other answers, and tell the dealer.
+
+**Jobs at your shop.** `GET jobs`, `GET jobs/{id}`, `PATCH jobs/{id}`. `next` is the one thing to do now: accept_order, mark_ready, add_invoice (use the order calls with `partId`), wait_for_tyres, check_in (status checked_in), start (in_progress), wait_for_approval, check_fitment (fitmentVerified true), finish (status completed, with `otp` when needsCustomerCode). Tyres supplied by others show `yours: false` and nothing about who supplied them. `today` adds `jobsToday`; events add kind `booking`.
+
+**Open or closed.** `GET availability`, `PUT availability/pause` {until}, `PUT availability/week`, `PUT availability/holidays`. "Closed today" = pause until midnight India time.
+
+**Closed shops.** A shop's pause, holidays and closed days remove its slots, and the time to answer a new order starts when it next opens.
+
+**Sync.** `GET sync?since=cursor` replaces the polling of eight calls. First call without `since` gives a cursor with `full: true`: then load the lists as before. Later calls return only changed objects (upsert by id; the same object may repeat). Wait `nextPollSeconds` between calls.
+
+**App version.** `GET /v1/config` has `vendorApp` {minVersion, latestVersion, updateUrl}: below minVersion, ask for an update.

@@ -34,6 +34,13 @@ export const DEFAULTS = {
   exchange_policy: 'A different size is billed at its own price: you pay the difference, or we refund it.',
   grievance_contact: '',
   banners: [] as { title: string; body: string; link: string | null }[],
+  /** Order alerts: how often a phone rings, when the office is told, and when it gives up. */
+  ring_repeat_seconds: 30,
+  ring_escalate_after_seconds: 600,
+  ring_max_minutes: 120,
+  /** Off: a closed shop gets one quiet notice and rings at opening time. */
+  ring_outside_hours: false,
+  vendor_app: { min_version: '1.0.0', latest_version: '1.0.0', update_url: '' },
 };
 export type Settings = typeof DEFAULTS;
 export type SettingKey = keyof Settings;

@@ -7,6 +7,7 @@ export const Int = Type.Integer();
 export const Num = Type.Number();
 export const Bool = Type.Boolean();
 export const Time = Type.String({ description: 'ISO 8601 timestamp, UTC.' });
+export const HHMM = Type.String({ pattern: '^([01]\\d|2[0-3]):[0-5]\\d$', description: 'Time of day in India, HH:MM.' });
 export const Day = Type.String({ pattern: '^\\d{4}-\\d{2}-\\d{2}$', description: 'Calendar day in India time, YYYY-MM-DD.' });
 export const Paise = Type.Integer({ description: 'Money in integer paise (₹1 = 100).' });
 export const Phone = Type.String({ pattern: '^\\+91[6-9]\\d{9}$', description: 'Indian mobile as +91XXXXXXXXXX.' });

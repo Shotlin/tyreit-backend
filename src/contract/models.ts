@@ -1,6 +1,6 @@
 // Shapes returned by the API. Customer-facing shapes never carry a partner's name, net price or commission.
-import { AUDIENCES, CHANGE_STATUSES, CHANGE_TYPES, CONDITIONS, EXCEPTION_KINDS, JOB_STATUSES, LANGS, OFFER_STATUSES, ORDER_STATUSES, PARTNER_STATUSES, PAYMENT_STATUSES, PRODUCT_TYPES, ROLES, SEGMENTS, SERVICE_TYPES, SUBORDER_STATUSES, TASK_STATUSES, TASK_TYPES, TICKET_STATUSES, TICKET_TOPICS, COUPON_KINDS, PRIORITIES, RETURN_CONDITIONS, SEVERITIES } from './enums.ts';
-import { Bool, Day, Id, Int, json, Lat, Lng, list, nullable, Num, obj, oneOf, opt, Paise, Phone, S, text, Time } from './schema.ts';
+import { AUDIENCES, CHANGE_STATUSES, CHANGE_TYPES, CONDITIONS, COUPON_KINDS, EXCEPTION_KINDS, JOB_NEXT_STEPS, JOB_STATUSES, JOB_TYRE_STATES, LANGS, OFFER_STATUSES, OPEN_REASONS, ORDER_STATUSES, PARTNER_EVENT_KINDS, PARTNER_STATUSES, PAYMENT_STATUSES, PRIORITIES, PRODUCT_TYPES, RETURN_CONDITIONS, ROLES, SEGMENTS, SERVICE_TYPES, SEVERITIES, SUBORDER_STATUSES, TASK_STATUSES, TASK_TYPES, TICKET_STATUSES, TICKET_TOPICS } from './enums.ts';
+import { Bool, Day, Id, Int, json, Lat, Lng, list, nullable, Num, obj, oneOf, opt, Paise, Phone, S, text, Time, HHMM, range } from './schema.ts';
 
 export const User = obj({ id: Id, phone: Phone, name: nullable(S), role: oneOf(ROLES), lang: oneOf(LANGS), partnerId: nullable(Id) });
 export const Tokens = obj({ accessToken: S, refreshToken: S, expiresInSec: Int, audience: oneOf(AUDIENCES), user: User });
@@ -118,14 +118,40 @@ export const StockItem = obj({
   offerId: Id, productId: Id, sku: S, brandName: S, name: S, size: S, segment: oneOf(SEGMENTS), type: oneOf(PRODUCT_TYPES), condition: oneOf(CONDITIONS),
   onHand: Int, reserved: Int, damaged: Int, netPricePaise: Paise, proposedNetPricePaise: nullable(Paise), mrpPaise: Paise,
   sellAtMrp: Bool, status: oneOf(OFFER_STATUSES), stockUpdatedAt: Time, stale: Bool,
+  /** Goes up whenever onHand or damaged changes, by anyone. Send it back with a full count. */
+  version: Int,
 });
-export const PartnerEvent = obj({ id: Id, at: Time, kind: oneOf(['new_order', 'order_changed', 'order_cancelled', 'change_request', 'stock_check', 'payment_received', 'payout']), partId: nullable(Id), orderNumber: nullable(S), message: S, needsAck: Bool, ackedAt: nullable(Time) });
+export const PartnerEvent = obj({ id: Id, at: Time, kind: oneOf(PARTNER_EVENT_KINDS), partId: nullable(Id), orderNumber: nullable(S), message: S, needsAck: Bool, ackedAt: nullable(Time) });
 export const Settlement = obj({ id: Id, partId: Id, orderNumber: S, netPaise: Paise, adjustmentPaise: Paise, amountPaise: Paise, status: oneOf(['pending', 'processing', 'settled', 'reversed', 'failed']), createdAt: Time, settledAt: nullable(Time), reference: nullable(S) });
 
 export const PartnerChange = obj({
   id: Id, orderId: Id, orderNumber: S, subOrderId: Id, type: oneOf(CHANGE_TYPES), status: oneOf(CHANGE_STATUSES), reason: S, createdAt: Time,
   item: obj({ sku: S, name: S, size: S, qty: Int }), replaceWith: nullable(obj({ sku: S, name: S, size: S })),
   received: nullable(obj({ condition: oneOf(RETURN_CONDITIONS), notes: nullable(S), at: Time })),
+});
+
+export const RingingItem = obj({ eventId: Id, kind: oneOf(PARTNER_EVENT_KINDS), partId: nullable(Id), orderNumber: nullable(S), message: S, since: Time, answerBy: nullable(Time) });
+export const WeekDay = obj({ day: range(0, 6), open: Bool, from: HHMM, to: HHMM });
+export const ShopAvailability = obj({
+  openNow: Bool, reason: oneOf(OPEN_REASONS), nextOpenAt: nullable(Time), pausedUntil: nullable(Time),
+  week: list(WeekDay), holidays: list(obj({ date: Day, note: nullable(S) })),
+});
+export const PartnerJob = obj({
+  id: Id, kind: oneOf(['order', 'visit', 'walk_in']), orderNumber: nullable(S), partId: nullable(Id), service: nullable(oneOf(SERVICE_TYPES)),
+  date: Day, slot: S, status: oneOf(JOB_STATUSES), customerName: nullable(S), customerPhone: nullable(S), vehicle: nullable(S),
+  tyres: list(obj({ name: S, size: S, qty: Int, type: oneOf(PRODUCT_TYPES), yours: Bool, state: oneOf(JOB_TYRE_STATES) })),
+  work: list(obj({ name: S, qty: Int, approval: oneOf(['included', 'pending', 'approved', 'declined']) })),
+  odometerKm: nullable(Int), notes: nullable(S), refusedFitmentReason: nullable(S), fitmentVerified: Bool,
+  next: nullable(oneOf(JOB_NEXT_STEPS)), needsCustomerCode: Bool,
+});
+export const PartnerCounts = obj({ toAccept: Int, toConfirmStock: Int, toPrepare: Int, ready: Int, invoicesDue: Int, staleStock: Int, jobsToday: Int, pendingSettlementPaise: Paise });
+export const PartnerSync = obj({
+  cursor: S, changed: Bool,
+  /** True on the first call, or when too much changed: read the lists again with the normal calls. */
+  full: Bool,
+  counts: nullable(PartnerCounts), orders: list(PartnerOrder), removedOrderIds: list(Id), stock: list(StockItem), jobs: list(PartnerJob), events: list(PartnerEvent),
+  availability: nullable(ShopAvailability), moneyChanged: Bool, changeRequestsChanged: Bool,
+  ringing: list(RingingItem), nextPollSeconds: Int,
 });
 
 // ---- Staff (dashboard)

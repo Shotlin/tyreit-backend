@@ -86,6 +86,7 @@ export const backofficeHandlers: Handlers = {
       await bookSlot(q, partner.id, b.date, b.slot); // the same capacity customers book against
       await q.query('INSERT INTO jobs (id, order_id, partner_id, date, slot, notes, bay, technician_id, walk_in) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)',
         [id, b.orderId ?? null, partner.id, b.date, b.slot, b.notes ?? null, b.bay ?? null, b.technicianId ?? null, b.walkIn ? JSON.stringify(b.walkIn) : null]);
+      await partnerEvent(q, partner.id, 'booking', `Booking on ${b.date} at ${b.slot}.`);
       await audit(q, actor(c), 'job.booked', 'job', id, { orderId: b.orderId ?? null, partnerId: partner.id, date: b.date, slot: b.slot });
     });
     return { id };
@@ -211,7 +212,7 @@ export const backofficeHandlers: Handlers = {
     const partId = uuidParam(c, 'partId');
     await tx(async (q) => {
       const order = await lockOrder(q, id);
-      const part = found(await one(q, "UPDATE order_parts p SET held = false, accept_by = now() + make_interval(mins => s.sla_minutes) FROM partners s WHERE s.id = p.partner_id AND p.id = $1 AND p.order_id = $2 AND p.held AND p.status = 'placed' RETURNING p.*", [partId, id]));
+      const part = found(await one(q, "UPDATE order_parts p SET held = false WHERE p.id = $1 AND p.order_id = $2 AND p.held AND p.status = 'placed' RETURNING p.*", [partId, id]));
       await partnerEvent(q, part.partner_id, 'new_order', `New paid order ${order.number}. Accept it.`, { partId, orderNumber: order.number });
       await q.query("UPDATE exceptions SET status = 'resolved', resolution = 'Released to the partner', resolved_by = $2, resolved_at = now() WHERE part_id = $1 AND kind = 'no_partner' AND status = 'open'", [partId, me(c).id]);
       await q.query("UPDATE orders SET attention = EXISTS (SELECT 1 FROM exceptions WHERE order_id = $1 AND status = 'open') WHERE id = $1", [id]);

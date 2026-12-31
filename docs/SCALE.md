@@ -67,6 +67,8 @@ The slowest read is one order in full: it makes eight to ten database queries in
 | Partitioning | Order events, audit and notifications are split by month | Orders, lines and ledger are not partitioned. At 5 million orders a year, revisit at about 100 million rows; their ids are already time-ordered |
 | Caching | Product lists cached 5 seconds in Redis; settings 5 seconds | CDN for images and public catalogue answers |
 | Queues | Outbox table written in the same transaction as the change, taken with `SKIP LOCKED` on a lease; any number of workers, each carrying out up to 10 jobs at once | Move to SQS only if the outbox passes a few hundred jobs a second |
+| Vendor app polling | One `/v1/partner/sync` call; when nothing changed it is a single indexed lookup. The server sets the gap (20 s, or 120 s once push is live) | 10,000 open apps at 120 s is about 85 requests a second |
+| Order alerts | The worker leases due alerts with `SKIP LOCKED`, 100 at a time, 10 sent at once | Raise the batch and send in parallel if more than a few hundred shops ring at once |
 | Large price changes | Above 1,000 products, worked off in batches of 500 by the worker | |
 | Idempotency | `Idempotency-Key` on anything that creates or pays; payment events de-duplicated; refunds keyed for the provider | |
 | Stock under concurrency | A hold is one conditional update that succeeds only if enough unreserved stock is left | |

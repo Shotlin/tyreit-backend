@@ -7,7 +7,7 @@ import { km } from '../lib/geo.ts';
 import { settings, type Settings } from '../lib/settings.ts';
 import { billFor, type Bill, type ExtraCharge } from './money.ts';
 import { applyCoupon, type Coupon } from './coupons.ts';
-import { checkSlot, partnersNear, placeFrom, publicPartner, type Place } from './serviceability.ts';
+import { checkSlot, openOn, partnersNear, placeFrom, publicPartner, type Place } from './serviceability.ts';
 
 export interface SpecLine {
   productId: string; offerId: string; partnerId: string; sku: string; name: string; brandId: string; brandName: string; size: string;
@@ -93,7 +93,10 @@ export async function buildSpec(q: Db, userId: string, input: SpecInput, existin
   let pickupFeePaise = 0;
   if (input.service === 'pickup') {
     const near = await partnersNear(q, place!.lat, place!.lng, s.pickup_radius_km);
-    const workshop = near.find((p) => p.id === main && p.does_pickup) ?? near.find((p) => p.does_pickup);
+    const able = near.filter((p) => p.does_pickup);
+    const open = [];
+    for (const p of able) if (await openOn(q, p, input.date)) open.push(p);
+    const workshop = open.find((p) => p.id === main) ?? open[0] ?? able.find((p) => p.id === main) ?? able[0];
     if (!workshop) throw new AppError('PICKUP_OUT_OF_RANGE', undefined, { radiusKm: s.pickup_radius_km });
     workshopPartnerId = workshop.id;
     pickupFeePaise = s.pickup_fee_paise;
@@ -113,7 +116,14 @@ export async function buildSpec(q: Db, userId: string, input: SpecInput, existin
     return { code: x.code, name: x.name, perTyre: x.perTyre, pricePaise: x.pricePaise };
   });
   const slotPartner = await one(q, 'SELECT * FROM partners WHERE id = $1', [workshopPartnerId ?? main]);
-  if (!existing?.keepSlot) await checkSlot(q, slotPartner, input.service, input.date, input.slot);
+  if (!existing?.keepSlot) {
+    await checkSlot(q, slotPartner, input.service, input.date, input.slot);
+    // Every supplier has to be able to hand their tyres over that day.
+    for (const partnerId of valueByPartner.keys()) {
+      if (partnerId === slotPartner!.id) continue;
+      if (!(await openOn(q, (await one(q, 'SELECT * FROM partners WHERE id = $1', [partnerId]))!, input.date))) throw new AppError('SLOT_UNAVAILABLE', 'One of your items cannot leave on that day. Choose a later day.');
+    }
+  }
   // Free fitting: first order only, and only when fitted at the service partner (spec SVC-05).
   let freeFitting = false;
   if (input.service === 'partner' && s.first_fitting_free) {

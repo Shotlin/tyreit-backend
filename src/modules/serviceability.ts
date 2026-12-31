@@ -7,6 +7,7 @@ import { km } from '../lib/geo.ts';
 import { isUuid } from '../lib/http.ts';
 import { settings, type Settings } from '../lib/settings.ts';
 import { addDays, istDay, istInstant, plusMinutes } from '../lib/time.ts';
+import { holidaysOf, hoursOn } from './shop.ts';
 
 export interface Place { lat: number; lng: number; localityId: string | null; addressId: string | null }
 
@@ -72,17 +73,21 @@ export async function slotList(q: Db, partner: any, service: ServiceType, date: 
   const closedDay = date < today || date > addDays(today, s.booking_days_ahead);
   const booked = new Map((await rows(q, 'SELECT slot, booked FROM slot_bookings WHERE partner_id = $1 AND date = $2', [partner.id, date])).map((r) => [r.slot, r.booked]));
   const slots = service === 'delivery' ? [...(date === today ? ['asap'] : []), ...s.delivery_windows] : s.visit_slots;
+  const hours = (await holidaysOf(q, partner.id)).has(date) ? null : hoursOn(partner, date);
+  const paused: Date | null = partner.paused_until;
   return slots.map((time: string) => {
-    let reason: 'full' | 'too_soon' | 'closed' | null = closedDay ? 'closed' : null;
-    const opens = istInstant(date, partner.opens);
-    const closes = istInstant(date, partner.closes);
+    let reason: 'full' | 'too_soon' | 'closed' | null = closedDay || !hours ? 'closed' : null;
+    const opens = istInstant(date, hours?.from ?? '00:00');
+    const closes = istInstant(date, hours?.to ?? '00:00');
     if (!reason && time === 'asap') {
-      if (earliest >= closes) reason = 'closed';
+      if (earliest >= closes || (paused && paused > earliest)) reason = 'closed';
     } else if (!reason) {
       const [from, to] = time.split('-');
       const start = istInstant(date, from!);
       const end = to ? istInstant(date, to) : start;
-      if (start < opens || start >= closes) reason = 'closed';
+      // A shop that has closed for now takes nothing that would start before it reopens.
+      if (start < opens || start >= closes || (paused && (to ? end : start) <= paused)) reason = 'closed';
+      else if (paused && !to && start < paused) reason = 'closed';
       // A window is usable while there is still room to deliver inside it.
       else if (to ? end <= earliest : start < earliest) reason = 'too_soon';
       else if (service !== 'delivery' && (booked.get(time) ?? 0) >= partner.slot_capacity) reason = 'full';
@@ -90,6 +95,12 @@ export async function slotList(q: Db, partner: any, service: ServiceType, date: 
     const label = time === 'asap' ? `As soon as possible (from ${s.same_day_buffer_minutes} minutes after payment)` : time;
     return { time, label, available: reason === null, reason };
   });
+}
+
+/** Whether anything can leave that shop on that day. */
+export async function openOn(q: Db, partner: any, date: string): Promise<boolean> {
+  const h = (await holidaysOf(q, partner.id)).has(date) ? null : hoursOn(partner, date);
+  return !!h && !(partner.paused_until && partner.paused_until >= istInstant(date, h.to));
 }
 
 export async function checkSlot(q: Db, partner: any, service: ServiceType, date: string, slot: string, now = new Date()) {

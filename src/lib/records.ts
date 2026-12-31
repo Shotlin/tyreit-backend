@@ -41,7 +41,7 @@ export async function raise(q: Db, kind: ExceptionKind, detail: string, orderId:
 }
 
 export async function partnerEvent(q: Db, partnerId: string, kind: string, message: string, opts: { partId?: string; orderNumber?: string; needsAck?: boolean } = {}) {
-  await q.query('INSERT INTO partner_events (id, partner_id, kind, part_id, order_number, message, needs_ack) VALUES ($1,$2,$3,$4,$5,$6,$7)', [
-    uuid(), partnerId, kind, opts.partId ?? null, opts.orderNumber ?? null, message, opts.needsAck ?? false,
+  await q.query('INSERT INTO partner_events (id, partner_id, kind, part_id, order_number, message, needs_ack, next_ring_at, ring_open) VALUES ($1,$2,$3,$4,$5,$6,$7, now(), $8)', [
+    uuid(), partnerId, kind, opts.partId ?? null, opts.orderNumber ?? null, message, opts.needsAck ?? false, kind === 'new_order' || (opts.needsAck ?? false),
   ]);
 }

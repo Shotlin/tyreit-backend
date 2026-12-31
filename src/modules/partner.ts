@@ -10,11 +10,12 @@ import { plusMinutes } from '../lib/time.ts';
 import { ownFiles } from './files.ts';
 import { fulfilPart, lockOrder, recompute, setPart } from './lifecycle.ts';
 import { reprice, touchStock } from './pricing.ts';
+import { answered } from './ringing.ts';
 import { openTicket } from './support.ts';
 
 const iso = (d: Date | null) => (d ? d.toISOString() : null);
 
-async function partViews(partner: string, ids: string[]) {
+export async function partViews(partner: string, ids: string[]) {
   if (!ids.length) return [];
   const data = await asPartner(partner, async (q) => ({
     parts: await rows(q, `SELECT p.*, o.number, o.service, o.date, o.slot, o.paid_paise, o.address, o.lat, o.lng, o.user_id, o.workshop_partner_id, o.id AS order_ref
@@ -58,18 +59,19 @@ async function act(c: Ctx, fn: (q: Db, part: any, order: any) => Promise<void>) 
     const part = (await one(q, 'SELECT * FROM order_parts WHERE id = $1', [id]))!;
     await fn(q, part, order);
     await recompute(q, order.id);
+    await answered(q, partner, part.id); // the other phones stop ringing
   });
   return partView(partner, id);
 }
 
-const stockView = (o: any, staleHours: number) => ({
+export const stockView = (o: any, staleHours: number) => ({
   offerId: o.id, productId: o.product_id, sku: o.sku, brandName: o.brand_name, name: o.name, size: o.size_label, segment: o.segment, type: o.type, condition: o.condition,
   onHand: o.on_hand, reserved: o.reserved, damaged: o.damaged, netPricePaise: o.net_paise, proposedNetPricePaise: o.proposed_net_paise, mrpPaise: o.mrp_paise,
-  sellAtMrp: o.sell_at_mrp, status: o.status, stockUpdatedAt: o.stock_updated_at.toISOString(), stale: Date.now() - o.stock_updated_at.getTime() > staleHours * 3600_000,
+  sellAtMrp: o.sell_at_mrp, status: o.status, stockUpdatedAt: o.stock_updated_at.toISOString(), stale: Date.now() - o.stock_updated_at.getTime() > staleHours * 3600_000, version: o.version,
 });
-const STOCK_SQL = 'SELECT o.*, p.sku, p.name, p.size_label, p.segment, p.type, p.condition, p.mrp_paise, b.name AS brand_name FROM offers o JOIN products p ON p.id = o.product_id JOIN brands b ON b.id = p.brand_id';
+export const STOCK_SQL = 'SELECT o.*, p.sku, p.name, p.size_label, p.segment, p.type, p.condition, p.mrp_paise, b.name AS brand_name FROM offers o JOIN products p ON p.id = o.product_id JOIN brands b ON b.id = p.brand_id';
 
-async function stockItem(partner: string, offerId: string) {
+export async function stockItem(partner: string, offerId: string) {
   const s = await settings();
   return stockView(found(await asPartner(partner, (q) => one(q, `${STOCK_SQL} WHERE o.id = $1`, [offerId]))), s.stock_stale_hours);
 }
@@ -120,6 +122,23 @@ async function requireInvoice(q: Db, partId: string) {
   if (!(await one(q, "SELECT 1 FROM invoices WHERE part_id = $1 AND kind = 'tyre_invoice'", [partId]))) throw new AppError('INVALID_STATE', 'Add your invoice before the tyres leave.');
 }
 
+/** The numbers on the Today screen. */
+export async function partnerCounts(partner: string) {
+  const s = await settings();
+  const counts = await asPartner(partner, async (q) => ({
+    by: await rows(q, 'SELECT status, count(*)::int AS n FROM order_parts GROUP BY status'),
+    invoicesDue: (await one(q, "SELECT count(*)::int AS n FROM order_parts p WHERE p.status IN ('accepted','ready','in_transit','fulfilled','completed') AND p.created_at > now() - interval '90 days' AND NOT EXISTS (SELECT 1 FROM invoices i WHERE i.part_id = p.id AND i.kind = 'tyre_invoice')"))!.n,
+    stale: (await one(q, "SELECT count(*)::int AS n FROM offers WHERE status = 'active' AND stock_updated_at < now() - make_interval(hours => $1)", [s.stock_stale_hours]))!.n,
+    pending: (await one(q, "SELECT coalesce(sum(net_paise + adjustment_paise), 0)::bigint AS n FROM settlements WHERE status IN ('pending','processing')"))!.n,
+  }));
+  const n = (status: string) => counts.by.find((x) => x.status === status)?.n ?? 0;
+  const jobs = (await one(db, "SELECT count(*)::int AS n FROM jobs WHERE partner_id = $1 AND date = (now() AT TIME ZONE 'Asia/Kolkata')::date AND status <> 'cancelled'", [partner]))!.n;
+  return {
+    toAccept: n('placed'), toConfirmStock: n('awaiting_confirmation'), toPrepare: n('accepted'), ready: n('ready'), invoicesDue: counts.invoicesDue, staleStock: counts.stale,
+    jobsToday: jobs, pendingSettlementPaise: Number(counts.pending),
+  };
+}
+
 export const partnerHandlers: Handlers = {
   async pChanges(c) {
     const partner = partnerId(c);
@@ -160,19 +179,8 @@ export const partnerHandlers: Handlers = {
   },
   async pToday(c) {
     const partner = partnerId(c);
-    const s = await settings();
-    const counts = await asPartner(partner, async (q) => ({
-      by: await rows(q, 'SELECT status, count(*)::int AS n FROM order_parts GROUP BY status'),
-      invoicesDue: (await one(q, "SELECT count(*)::int AS n FROM order_parts p WHERE p.status IN ('accepted','ready','in_transit','fulfilled','completed') AND p.created_at > now() - interval '90 days' AND NOT EXISTS (SELECT 1 FROM invoices i WHERE i.part_id = p.id AND i.kind = 'tyre_invoice')"))!.n,
-      stale: (await one(q, "SELECT count(*)::int AS n FROM offers WHERE status = 'active' AND stock_updated_at < now() - make_interval(hours => $1)", [s.stock_stale_hours]))!.n,
-      pending: (await one(q, "SELECT coalesce(sum(net_paise + adjustment_paise), 0)::bigint AS n FROM settlements WHERE status IN ('pending','processing')"))!.n,
-      open: await rows(q, "SELECT id FROM order_parts WHERE status IN ('awaiting_confirmation','placed','accepted','ready') ORDER BY id LIMIT 30"),
-    }));
-    const n = (status: string) => counts.by.find((x) => x.status === status)?.n ?? 0;
-    return {
-      toAccept: n('placed'), toConfirmStock: n('awaiting_confirmation'), toPrepare: n('accepted'), ready: n('ready'), invoicesDue: counts.invoicesDue, staleStock: counts.stale,
-      pendingSettlementPaise: Number(counts.pending), orders: await partViews(partner, counts.open.map((x) => x.id)),
-    };
+    const open = await asPartner(partner, (q) => rows(q, "SELECT id FROM order_parts WHERE status IN ('awaiting_confirmation','placed','accepted','ready') ORDER BY id LIMIT 30"));
+    return { ...(await partnerCounts(partner)), orders: await partViews(partner, open.map((x) => x.id)) };
   },
   async pOrders(c) {
     const partner = partnerId(c);
@@ -257,6 +265,10 @@ export const partnerHandlers: Handlers = {
     const offerId = uuidParam(c, 'offerId');
     const b = c.body;
     await tx(async (q) => {
+      if (b.version !== undefined && (b.onHand !== undefined || b.damaged !== undefined)) {
+        const now = found(await one(q, 'SELECT on_hand, damaged, version FROM offers WHERE id = $1 AND partner_id = $2 FOR UPDATE', [offerId, partner]));
+        if (now.version !== b.version) throw new AppError('STOCK_CHANGED', undefined, { onHand: now.on_hand, damaged: now.damaged, version: now.version });
+      }
       const offer = found(await one(q, `UPDATE offers SET on_hand = coalesce($3, on_hand), damaged = coalesce($4, damaged), sell_at_mrp = coalesce($5, sell_at_mrp), proposed_net_paise = coalesce($6, proposed_net_paise),
         stock_updated_at = CASE WHEN $3::int IS NULL THEN stock_updated_at ELSE now() END WHERE id = $1 AND partner_id = $2 RETURNING *`,
         [offerId, partner, b.onHand ?? null, b.damaged ?? null, b.sellAtMrp ?? null, b.proposedNetPricePaise ?? null]));
@@ -277,11 +289,15 @@ export const partnerHandlers: Handlers = {
   },
   async pStockBulk(c) {
     const partner = partnerId(c);
-    const input = c.body.rows as { sku: string; onHand: number }[];
+    const input = c.body.rows as { sku: string; onHand: number; version?: number }[];
     return tx(async (q) => {
       const mine = new Map((await rows(q, 'SELECT o.id, p.sku FROM offers o JOIN products p ON p.id = o.product_id WHERE o.partner_id = $1 AND p.sku = ANY($2)', [partner, input.map((r) => r.sku)])).map((r) => [r.sku, r.id]));
       const errors = input.map((r, i) => ({ row: i + 1, sku: r.sku, message: 'Not in your offers' })).filter((e) => !mine.has(e.sku));
-      const good = new Map(input.filter((r) => mine.has(r.sku)).map((r) => [mine.get(r.sku)!, r.onHand]));
+      // A row counted from an older figure is left alone and reported.
+      const now = new Map((await rows(q, 'SELECT id, version FROM offers WHERE id = ANY($1) ORDER BY id FOR UPDATE', [[...mine.values()]])).map((r) => [r.id, r.version]));
+      const stale = (r: { sku: string; version?: number }) => r.version !== undefined && mine.has(r.sku) && now.get(mine.get(r.sku)!) !== r.version;
+      errors.push(...input.map((r, i) => ({ row: i + 1, sku: r.sku, message: 'The count changed since you read it' })).filter((_, i) => stale(input[i]!)));
+      const good = new Map(input.filter((r) => mine.has(r.sku) && !stale(r)).map((r) => [mine.get(r.sku)!, r.onHand]));
       if (good.size) {
         const changed = await rows(q, 'UPDATE offers o SET on_hand = v.qty, stock_updated_at = now() FROM unnest($1::uuid[], $2::int[]) AS v(id, qty) WHERE o.id = v.id AND o.partner_id = $3 RETURNING o.*', [[...good.keys()], [...good.values()], partner]);
         for (const offer of changed) await afterStock(q, offer, partner);
@@ -326,7 +342,7 @@ export const partnerHandlers: Handlers = {
     };
   },
   async pEventAck(c) {
-    found(await one(db, 'UPDATE partner_events SET acked_at = coalesce(acked_at, now()) WHERE id = $1 AND partner_id = $2 RETURNING id', [uuidParam(c), partnerId(c)]));
+    found(await one(db, 'UPDATE partner_events SET acked_at = coalesce(acked_at, now()), next_ring_at = CASE WHEN next_ring_at IS NULL THEN NULL ELSE now() END WHERE id = $1 AND partner_id = $2 RETURNING id', [uuidParam(c), partnerId(c)]));
     return { ok: true };
   },
   async pProfileChange(c) {

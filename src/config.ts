@@ -23,6 +23,9 @@ export const config = {
   webhookSecret: secret('PAYMENT_WEBHOOK_SECRET', 'dev-only-webhook-secret-not-for-production'),
   paymentProvider: env.PAYMENT_PROVIDER ?? 'simulated',
   smsProvider: env.SMS_PROVIDER ?? 'console',
+  /** 'simulated', 'fcm' (needs FIREBASE_SERVICE_ACCOUNT_FILE) or 'off'. */
+  pushProvider: env.PUSH_PROVIDER ?? 'simulated',
+  firebaseAccountFile: env.FIREBASE_SERVICE_ACCOUNT_FILE ?? '',
   fileDir: env.FILE_DIR ?? 'var/files',
   publicUrl: env.PUBLIC_URL ?? `http://localhost:${env.PORT ?? 4400}`,
   corsOrigins: (env.CORS_ORIGINS ?? [5173, 5180, 5190, 5200, 5300, 4173].flatMap((p) => [`http://localhost:${p}`, `http://127.0.0.1:${p}`]).join(',')).split(','),
@@ -35,4 +38,12 @@ export const config = {
 if (production && (config.paymentProvider === 'simulated' || config.smsProvider === 'console')) {
   throw new Error('Simulated payment and console SMS providers are not allowed in production');
 }
+if (production) {
+  const missing = ['DATABASE_URL', 'REDIS_URL', 'PUBLIC_URL', 'CORS_ORIGINS'].filter((name) => !env[name]);
+  if (missing.length) throw new Error(`Set ${missing.join(', ')} in production`);
+  if (!config.publicUrl.startsWith('https://')) throw new Error('PUBLIC_URL must be https in production');
+  if (config.corsOrigins.some((o) => /localhost|127\.0\.0\.1|\*/.test(o))) throw new Error('CORS_ORIGINS must list the real web addresses in production');
+  if (!['fcm', 'off'].includes(config.pushProvider)) throw new Error('PUSH_PROVIDER must be fcm or off in production');
+}
+if (config.pushProvider === 'fcm' && !config.firebaseAccountFile) throw new Error('PUSH_PROVIDER=fcm needs FIREBASE_SERVICE_ACCOUNT_FILE');
 export const devProviders = { payment: config.paymentProvider === 'simulated', sms: config.smsProvider === 'console' };

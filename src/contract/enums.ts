@@ -32,6 +32,12 @@ export const PRIORITIES = ['low', 'normal', 'high', 'urgent'] as const;
 export const RETURN_CONDITIONS = ['good', 'damaged', 'unusable'] as const;
 export const LEDGER_ACCOUNTS = ['supplier_payable', 'platform_commission', 'delivery_income', 'service_income', 'marketing_expense', 'refund_expense', 'gateway_clearing', 'customer_balance'] as const;
 export const LANGS = ['en', 'hi'] as const;
+export const PLATFORMS = ['android', 'ios', 'web'] as const;
+export const PARTNER_EVENT_KINDS = ['new_order', 'order_changed', 'order_cancelled', 'change_request', 'stock_check', 'payment_received', 'payout', 'booking'] as const;
+export const STOCK_REASONS = ['counter_sale', 'received', 'damaged', 'found', 'correction'] as const;
+export const OPEN_REASONS = ['open', 'paused', 'holiday', 'closed_day', 'outside_hours'] as const;
+export const JOB_TYRE_STATES = ['to_prepare', 'ready', 'coming', 'arrived', 'fitted'] as const;
+export const JOB_NEXT_STEPS = ['accept_order', 'mark_ready', 'add_invoice', 'wait_for_tyres', 'check_in', 'start', 'wait_for_approval', 'check_fitment', 'finish'] as const;
 
 export type Segment = (typeof SEGMENTS)[number];
 export type ServiceType = (typeof SERVICE_TYPES)[number];

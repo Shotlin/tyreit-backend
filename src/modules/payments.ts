@@ -13,6 +13,7 @@ import { retakeCoupon } from './coupons.ts';
 import { lockOrder, recompute, setPart, holdIfPaused } from './lifecycle.ts';
 import { allocate, post, requestRefund, refundExcess } from './money.ts';
 import { dueFor } from './orderview.ts';
+import { answerBy } from './shop.ts';
 import { touchStock } from './pricing.ts';
 import { bookSlot, freeSlot, nextSlot, slotList, slotStart } from './serviceability.ts';
 
@@ -77,7 +78,7 @@ async function confirmOrder(q: Db, order: any) {
   const readyBy = await readyByFor(q, order.date, order.slot, paidAt);
   for (const p of parts) {
     await setPart(q, p, 'placed', SYSTEM);
-    await q.query('UPDATE order_parts SET accept_by = $2, ready_by = $3 WHERE id = $1', [p.id, plusMinutes(paidAt, p.sla_minutes), readyBy]);
+    await q.query('UPDATE order_parts SET accept_by = $2, ready_by = $3 WHERE id = $1', [p.id, await answerBy(q, p.partner_id, paidAt), readyBy]);
     if (!(await holdIfPaused(q, order.id, p.id, order.city))) await partnerEvent(q, p.partner_id, 'new_order', `New paid order ${order.number}. Accept it.`, { partId: p.id, orderNumber: order.number });
   }
   await q.query('UPDATE orders SET promised_at = $2 WHERE id = $1', [order.id, readyBy]);

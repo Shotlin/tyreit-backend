@@ -120,6 +120,32 @@ async function finishJob(q: Db, job: any, who: ReturnType<typeof actor>) {
   else for (const p of parts) await fulfilPart(q, p, who);
 }
 
+/** Moves a job on. The caller has locked the order and the job, and decided who may do what. */
+export async function applyJobUpdate(q: Db, job: any, b: any, who: ReturnType<typeof actor>, userId: string): Promise<void> {
+  const id = job.id;
+  const verified = b.fitmentVerified ?? job.fitment_verified;
+  if (b.status && b.status !== job.status) {
+    if (!JOB_NEXT[job.status]?.includes(b.status)) throw new AppError('INVALID_STATE', `A job that is ${job.status} cannot become ${b.status}.`);
+    // SVC-04: the tyres are checked against the vehicle before the work counts as done.
+    if (b.status === 'completed' && job.order_id && !verified) throw new AppError('INVALID_STATE', 'Record that the tyres and fitment were checked against the vehicle.');
+    if (b.status === 'completed') await finishJob(q, job, who);
+  }
+  if (b.signOff && (!verified || (b.status ?? job.status) !== 'completed')) throw new AppError('INVALID_STATE', 'Only a finished job with a fitment check can be signed off.');
+  await q.query('UPDATE jobs SET bay = coalesce($2, bay), technician_id = coalesce($3, technician_id), fitment_verified = $4, signed_off_by = CASE WHEN $5 THEN $6::uuid ELSE signed_off_by END, signed_off_at = CASE WHEN $5 THEN now() ELSE signed_off_at END WHERE id = $1',
+    [id, b.bay ?? null, b.technicianId ?? null, verified, b.signOff ?? false, userId]);
+  await q.query('UPDATE jobs SET status = coalesce($2, status), odometer_km = coalesce($3, odometer_km), notes = coalesce($4, notes), refused_reason = coalesce($5, refused_reason) WHERE id = $1',
+    [id, b.status ?? null, b.odometerKm ?? null, b.notes ?? null, b.refusedFitmentReason ?? null]);
+  if (b.refusedFitmentReason && job.order_id) {
+    await raise(q, 'wrong_tyre', `Fitment refused: ${b.refusedFitmentReason}`, job.order_id);
+    await orderEvent(q, job.order_id, 'fitment_refused', `We did not fit the tyres: ${b.refusedFitmentReason}`, who);
+  }
+  if (job.order_id && b.status === 'cancelled') {
+    await refreshBill(q, job.order_id);
+    await allocate(q, job.order_id, 'job cancelled');
+    await refundExcess(q, job.order_id, 'The extra work was cancelled.', who);
+  }
+}
+
 export const opsHandlers: Handlers = {
   async aTasks(c) {
     const list = await rows(db, `${TASK_SQL} WHERE ($1::text IS NULL OR t.status = $1) AND ($2::text IS NULL OR t.type = $2) ORDER BY t.id DESC LIMIT 500`, [c.query.status ?? null, c.query.type ?? null]);
@@ -188,27 +214,7 @@ export const opsHandlers: Handlers = {
         if (b.bay !== undefined || b.technicianId !== undefined || b.status === 'cancelled') throw new AppError('FORBIDDEN', 'The office assigns and cancels jobs.');
       }
       if (b.technicianId && !(await one(q, "SELECT 1 FROM users WHERE id = $1 AND role = 'technician' AND active AND deleted_at IS NULL", [b.technicianId]))) throw new AppError('VALIDATION', 'Choose an active technician.');
-      const verified = b.fitmentVerified ?? job.fitment_verified;
-      if (b.status && b.status !== job.status) {
-        if (!JOB_NEXT[job.status]?.includes(b.status)) throw new AppError('INVALID_STATE', `A job that is ${job.status} cannot become ${b.status}.`);
-        // SVC-04: the tyres are checked against the vehicle before the work counts as done.
-        if (b.status === 'completed' && job.order_id && !verified) throw new AppError('INVALID_STATE', 'Record that the tyres and fitment were checked against the vehicle.');
-        if (b.status === 'completed') await finishJob(q, job, actor(c));
-      }
-      if (b.signOff && (!verified || (b.status ?? job.status) !== 'completed')) throw new AppError('INVALID_STATE', 'Only a finished job with a fitment check can be signed off.');
-      await q.query('UPDATE jobs SET bay = coalesce($2, bay), technician_id = coalesce($3, technician_id), fitment_verified = $4, signed_off_by = CASE WHEN $5 THEN $6::uuid ELSE signed_off_by END, signed_off_at = CASE WHEN $5 THEN now() ELSE signed_off_at END WHERE id = $1',
-        [id, b.bay ?? null, b.technicianId ?? null, verified, b.signOff ?? false, me(c).id]);
-      await q.query('UPDATE jobs SET status = coalesce($2, status), odometer_km = coalesce($3, odometer_km), notes = coalesce($4, notes), refused_reason = coalesce($5, refused_reason) WHERE id = $1',
-        [id, b.status ?? null, b.odometerKm ?? null, b.notes ?? null, b.refusedFitmentReason ?? null]);
-      if (b.refusedFitmentReason && job.order_id) {
-        await raise(q, 'wrong_tyre', `Fitment refused: ${b.refusedFitmentReason}`, job.order_id);
-        await orderEvent(q, job.order_id, 'fitment_refused', `We did not fit the tyres: ${b.refusedFitmentReason}`, actor(c));
-      }
-      if (job.order_id && b.status === 'cancelled') {
-        await refreshBill(q, job.order_id);
-        await allocate(q, job.order_id, 'job cancelled');
-        await refundExcess(q, job.order_id, 'The extra work was cancelled.', actor(c));
-      }
+      await applyJobUpdate(q, job, b, actor(c), me(c).id);
       if (job.order_id) await recompute(q, job.order_id);
       await audit(q, actor(c), 'job.updated', 'job', id, b);
     });

@@ -2,7 +2,7 @@
  "openapi": "3.1.0",
  "info": {
   "title": "Tyre It API",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Contract v1. Money is integer paise. Days are India calendar days. See contract/README.md."
  },
  "servers": [
@@ -63,6 +63,7 @@
          "CONDITION_DISABLED",
          "SIGNATURE_INVALID",
          "PAYMENT_PROVIDER",
+         "STOCK_CHANGED",
          "UNAVAILABLE",
          "INTERNAL"
         ]
@@ -118,7 +119,8 @@
           "exchangePolicy",
           "extras",
           "banners",
-          "grievanceContact"
+          "grievanceContact",
+          "vendorApp"
          ],
          "properties": {
           "currency": {
@@ -282,6 +284,29 @@
           },
           "grievanceContact": {
            "type": "string"
+          },
+          "vendorApp": {
+           "additionalProperties": false,
+           "type": "object",
+           "required": [
+            "minVersion",
+            "latestVersion",
+            "updateUrl"
+           ],
+           "properties": {
+            "minVersion": {
+             "type": "string"
+            },
+            "latestVersion": {
+             "type": "string"
+            },
+            "updateUrl": {
+             "type": [
+              "string",
+              "null"
+             ]
+            }
+           }
           }
          }
         }
@@ -11010,6 +11035,7 @@
           "invoicesDue",
           "staleStock",
           "pendingSettlementPaise",
+          "jobsToday",
           "orders"
          ],
          "properties": {
@@ -11033,6 +11059,9 @@
           },
           "pendingSettlementPaise": {
            "description": "Money in integer paise (₹1 = 100).",
+           "type": "integer"
+          },
+          "jobsToday": {
            "type": "integer"
           },
           "orders": {
@@ -14115,7 +14144,8 @@
              "sellAtMrp",
              "status",
              "stockUpdatedAt",
-             "stale"
+             "stale",
+             "version"
             ],
             "properties": {
              "offerId": {
@@ -14209,6 +14239,9 @@
              },
              "stale": {
               "type": "boolean"
+             },
+             "version": {
+              "type": "integer"
              }
             }
            }
@@ -14275,7 +14308,7 @@
   "/v1/partner/stock/{offerId}": {
    "patch": {
     "operationId": "pStockUpdate",
-    "summary": "Update quantity, damaged units, propose a net price, or choose to sell at MRP.",
+    "summary": "Full count and price choices. Send `version` with a count: STOCK_CHANGED means someone changed it since.",
     "tags": [
      "partner"
     ],
@@ -14311,7 +14344,8 @@
           "sellAtMrp",
           "status",
           "stockUpdatedAt",
-          "stale"
+          "stale",
+          "version"
          ],
          "properties": {
           "offerId": {
@@ -14405,6 +14439,9 @@
           },
           "stale": {
            "type": "boolean"
+          },
+          "version": {
+           "type": "integer"
           }
          }
         }
@@ -14442,6 +14479,9 @@
        "schema": {
         "type": "object",
         "properties": {
+         "version": {
+          "type": "integer"
+         },
          "onHand": {
           "minimum": 0,
           "maximum": 100000,
@@ -14460,6 +14500,226 @@
           "minimum": 100
          }
         },
+        "additionalProperties": false
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/partner/stock/{offerId}/adjust": {
+   "post": {
+    "operationId": "pStockAdjust",
+    "summary": "Change the count by +/- n. Safe to queue offline and repeat with the same Idempotency-Key.",
+    "tags": [
+     "partner"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "offerId",
+          "productId",
+          "sku",
+          "brandName",
+          "name",
+          "size",
+          "segment",
+          "type",
+          "condition",
+          "onHand",
+          "reserved",
+          "damaged",
+          "netPricePaise",
+          "proposedNetPricePaise",
+          "mrpPaise",
+          "sellAtMrp",
+          "status",
+          "stockUpdatedAt",
+          "stale",
+          "version"
+         ],
+         "properties": {
+          "offerId": {
+           "description": "Opaque id (UUID).",
+           "type": "string"
+          },
+          "productId": {
+           "description": "Opaque id (UUID).",
+           "type": "string"
+          },
+          "sku": {
+           "type": "string"
+          },
+          "brandName": {
+           "type": "string"
+          },
+          "name": {
+           "type": "string"
+          },
+          "size": {
+           "type": "string"
+          },
+          "segment": {
+           "type": "string",
+           "enum": [
+            "two_wheeler",
+            "three_wheeler",
+            "passenger_car",
+            "scv",
+            "lcv",
+            "hcv",
+            "tractor",
+            "otr"
+           ]
+          },
+          "type": {
+           "type": "string",
+           "enum": [
+            "tyre",
+            "tube"
+           ]
+          },
+          "condition": {
+           "type": "string",
+           "enum": [
+            "new",
+            "retread",
+            "refurbished",
+            "used"
+           ]
+          },
+          "onHand": {
+           "type": "integer"
+          },
+          "reserved": {
+           "type": "integer"
+          },
+          "damaged": {
+           "type": "integer"
+          },
+          "netPricePaise": {
+           "description": "Money in integer paise (₹1 = 100).",
+           "type": "integer"
+          },
+          "proposedNetPricePaise": {
+           "description": "Money in integer paise (₹1 = 100).",
+           "type": [
+            "integer",
+            "null"
+           ]
+          },
+          "mrpPaise": {
+           "description": "Money in integer paise (₹1 = 100).",
+           "type": "integer"
+          },
+          "sellAtMrp": {
+           "type": "boolean"
+          },
+          "status": {
+           "type": "string",
+           "enum": [
+            "pending_approval",
+            "active",
+            "paused",
+            "rejected"
+           ]
+          },
+          "stockUpdatedAt": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": "string"
+          },
+          "stale": {
+           "type": "boolean"
+          },
+          "version": {
+           "type": "integer"
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "dealer"
+    ],
+    "parameters": [
+     {
+      "name": "offerId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "delta": {
+          "minimum": -100000,
+          "maximum": 100000,
+          "type": "integer"
+         },
+         "damagedDelta": {
+          "minimum": -100000,
+          "maximum": 100000,
+          "type": "integer"
+         },
+         "reason": {
+          "type": "string",
+          "enum": [
+           "counter_sale",
+           "received",
+           "damaged",
+           "found",
+           "correction"
+          ]
+         },
+         "note": {
+          "minLength": 0,
+          "maxLength": 200,
+          "type": "string"
+         }
+        },
+        "required": [
+         "delta",
+         "reason"
+        ],
         "additionalProperties": false
        }
       }
@@ -14506,7 +14766,8 @@
           "sellAtMrp",
           "status",
           "stockUpdatedAt",
-          "stale"
+          "stale",
+          "version"
          ],
          "properties": {
           "offerId": {
@@ -14600,6 +14861,9 @@
           },
           "stale": {
            "type": "boolean"
+          },
+          "version": {
+           "type": "integer"
           }
          }
         }
@@ -14690,7 +14954,8 @@
                "change_request",
                "stock_check",
                "payment_received",
-               "payout"
+               "payout",
+               "booking"
               ]
              },
              "partId": {
@@ -14827,6 +15092,2786 @@
       }
      }
     ]
+   }
+  },
+  "/v1/partner/devices": {
+   "post": {
+    "operationId": "pDeviceAdd",
+    "summary": "Register this phone for order alerts. Call after every sign-in and when the push token changes.",
+    "tags": [
+     "partner"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "delivery"
+         ],
+         "properties": {
+          "delivery": {
+           "type": "string",
+           "enum": [
+            "live",
+            "simulated",
+            "off"
+           ]
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "dealer"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "token": {
+          "minLength": 8,
+          "maxLength": 4096,
+          "type": "string"
+         },
+         "platform": {
+          "type": "string",
+          "enum": [
+           "android",
+           "ios",
+           "web"
+          ]
+         },
+         "appVersion": {
+          "minLength": 0,
+          "maxLength": 30,
+          "type": "string"
+         },
+         "model": {
+          "minLength": 0,
+          "maxLength": 80,
+          "type": "string"
+         }
+        },
+        "required": [
+         "token",
+         "platform"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/partner/devices/remove": {
+   "post": {
+    "operationId": "pDeviceRemove",
+    "summary": "Stop alerts to this phone. Call before sign-out.",
+    "tags": [
+     "partner"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "ok"
+         ],
+         "properties": {
+          "ok": {
+           "type": "boolean"
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "dealer"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "token": {
+          "minLength": 8,
+          "maxLength": 4096,
+          "type": "string"
+         }
+        },
+        "required": [
+         "token"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/partner/devices/test": {
+   "post": {
+    "operationId": "pDeviceTest",
+    "summary": "Ring this partner's own phones once, to check the setup.",
+    "tags": [
+     "partner"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "delivery",
+          "sent"
+         ],
+         "properties": {
+          "delivery": {
+           "type": "string",
+           "enum": [
+            "live",
+            "simulated",
+            "off"
+           ]
+          },
+          "sent": {
+           "type": "integer"
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "dealer"
+    ]
+   }
+  },
+  "/v1/partner/ringing": {
+   "get": {
+    "operationId": "pRinging",
+    "summary": "What is waiting for an answer right now. Use after opening from an alert or a restart.",
+    "tags": [
+     "partner"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "items"
+         ],
+         "properties": {
+          "items": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "eventId",
+             "kind",
+             "partId",
+             "orderNumber",
+             "message",
+             "since",
+             "answerBy"
+            ],
+            "properties": {
+             "eventId": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
+             "kind": {
+              "type": "string",
+              "enum": [
+               "new_order",
+               "order_changed",
+               "order_cancelled",
+               "change_request",
+               "stock_check",
+               "payment_received",
+               "payout",
+               "booking"
+              ]
+             },
+             "partId": {
+              "description": "Opaque id (UUID).",
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "orderNumber": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "message": {
+              "type": "string"
+             },
+             "since": {
+              "description": "ISO 8601 timestamp, UTC.",
+              "type": "string"
+             },
+             "answerBy": {
+              "description": "ISO 8601 timestamp, UTC.",
+              "type": [
+               "string",
+               "null"
+              ]
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "dealer"
+    ]
+   }
+  },
+  "/v1/partner/sync": {
+   "get": {
+    "operationId": "pSync",
+    "summary": "One small call for everything that changed since the cursor.",
+    "tags": [
+     "partner"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "cursor",
+          "changed",
+          "full",
+          "counts",
+          "orders",
+          "removedOrderIds",
+          "stock",
+          "jobs",
+          "events",
+          "availability",
+          "moneyChanged",
+          "changeRequestsChanged",
+          "ringing",
+          "nextPollSeconds"
+         ],
+         "properties": {
+          "cursor": {
+           "type": "string"
+          },
+          "changed": {
+           "type": "boolean"
+          },
+          "full": {
+           "type": "boolean"
+          },
+          "counts": {
+           "additionalProperties": false,
+           "type": [
+            "object",
+            "null"
+           ],
+           "required": [
+            "toAccept",
+            "toConfirmStock",
+            "toPrepare",
+            "ready",
+            "invoicesDue",
+            "staleStock",
+            "jobsToday",
+            "pendingSettlementPaise"
+           ],
+           "properties": {
+            "toAccept": {
+             "type": "integer"
+            },
+            "toConfirmStock": {
+             "type": "integer"
+            },
+            "toPrepare": {
+             "type": "integer"
+            },
+            "ready": {
+             "type": "integer"
+            },
+            "invoicesDue": {
+             "type": "integer"
+            },
+            "staleStock": {
+             "type": "integer"
+            },
+            "jobsToday": {
+             "type": "integer"
+            },
+            "pendingSettlementPaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": "integer"
+            }
+           }
+          },
+          "orders": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "id",
+             "orderId",
+             "orderNumber",
+             "createdAt",
+             "status",
+             "paid",
+             "service",
+             "date",
+             "slot",
+             "acceptBy",
+             "readyBy",
+             "collectCodeRequired",
+             "lines",
+             "netPayablePaise",
+             "invoiceAmountPaise",
+             "invoiceUploaded",
+             "destination",
+             "billing"
+            ],
+            "properties": {
+             "id": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
+             "orderId": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
+             "orderNumber": {
+              "type": "string"
+             },
+             "createdAt": {
+              "description": "ISO 8601 timestamp, UTC.",
+              "type": "string"
+             },
+             "status": {
+              "type": "string",
+              "enum": [
+               "awaiting_confirmation",
+               "reserved",
+               "placed",
+               "accepted",
+               "ready",
+               "in_transit",
+               "fulfilled",
+               "completed",
+               "rejected",
+               "cancelled"
+              ]
+             },
+             "paid": {
+              "type": "boolean"
+             },
+             "service": {
+              "type": "string",
+              "enum": [
+               "partner",
+               "pickup",
+               "delivery"
+              ]
+             },
+             "date": {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "description": "Calendar day in India time, YYYY-MM-DD.",
+              "type": "string"
+             },
+             "slot": {
+              "type": "string"
+             },
+             "acceptBy": {
+              "description": "ISO 8601 timestamp, UTC.",
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "readyBy": {
+              "description": "ISO 8601 timestamp, UTC.",
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "collectCodeRequired": {
+              "type": "boolean"
+             },
+             "lines": {
+              "type": "array",
+              "items": {
+               "additionalProperties": false,
+               "type": "object",
+               "required": [
+                "sku",
+                "name",
+                "size",
+                "type",
+                "qty",
+                "unitNetPaise",
+                "unitPricePaise"
+               ],
+               "properties": {
+                "sku": {
+                 "type": "string"
+                },
+                "name": {
+                 "type": "string"
+                },
+                "size": {
+                 "type": "string"
+                },
+                "type": {
+                 "type": "string",
+                 "enum": [
+                  "tyre",
+                  "tube"
+                 ]
+                },
+                "qty": {
+                 "type": "integer"
+                },
+                "unitNetPaise": {
+                 "description": "Money in integer paise (₹1 = 100).",
+                 "type": "integer"
+                },
+                "unitPricePaise": {
+                 "description": "Money in integer paise (₹1 = 100).",
+                 "type": "integer"
+                }
+               }
+              }
+             },
+             "netPayablePaise": {
+              "description": "Money in integer paise (₹1 = 100).",
+              "type": "integer"
+             },
+             "invoiceAmountPaise": {
+              "description": "Money in integer paise (₹1 = 100).",
+              "type": "integer"
+             },
+             "invoiceUploaded": {
+              "type": "boolean"
+             },
+             "destination": {
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+               "type",
+               "address",
+               "locality",
+               "lat",
+               "lng"
+              ],
+              "properties": {
+               "type": {
+                "type": "string",
+                "enum": [
+                 "at_partner",
+                 "collect_by_runner",
+                 "deliver_to_customer"
+                ]
+               },
+               "address": {
+                "type": [
+                 "string",
+                 "null"
+                ]
+               },
+               "locality": {
+                "type": [
+                 "string",
+                 "null"
+                ]
+               },
+               "lat": {
+                "minimum": -90,
+                "maximum": 90,
+                "type": [
+                 "number",
+                 "null"
+                ]
+               },
+               "lng": {
+                "minimum": -180,
+                "maximum": 180,
+                "type": [
+                 "number",
+                 "null"
+                ]
+               }
+              }
+             },
+             "billing": {
+              "additionalProperties": false,
+              "type": [
+               "object",
+               "null"
+              ],
+              "required": [
+               "name",
+               "phone",
+               "address",
+               "gstin"
+              ],
+              "properties": {
+               "name": {
+                "type": "string"
+               },
+               "phone": {
+                "type": "string"
+               },
+               "address": {
+                "type": [
+                 "string",
+                 "null"
+                ]
+               },
+               "gstin": {
+                "type": [
+                 "string",
+                 "null"
+                ]
+               }
+              }
+             }
+            }
+           }
+          },
+          "removedOrderIds": {
+           "type": "array",
+           "items": {
+            "description": "Opaque id (UUID).",
+            "type": "string"
+           }
+          },
+          "stock": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "offerId",
+             "productId",
+             "sku",
+             "brandName",
+             "name",
+             "size",
+             "segment",
+             "type",
+             "condition",
+             "onHand",
+             "reserved",
+             "damaged",
+             "netPricePaise",
+             "proposedNetPricePaise",
+             "mrpPaise",
+             "sellAtMrp",
+             "status",
+             "stockUpdatedAt",
+             "stale",
+             "version"
+            ],
+            "properties": {
+             "offerId": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
+             "productId": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
+             "sku": {
+              "type": "string"
+             },
+             "brandName": {
+              "type": "string"
+             },
+             "name": {
+              "type": "string"
+             },
+             "size": {
+              "type": "string"
+             },
+             "segment": {
+              "type": "string",
+              "enum": [
+               "two_wheeler",
+               "three_wheeler",
+               "passenger_car",
+               "scv",
+               "lcv",
+               "hcv",
+               "tractor",
+               "otr"
+              ]
+             },
+             "type": {
+              "type": "string",
+              "enum": [
+               "tyre",
+               "tube"
+              ]
+             },
+             "condition": {
+              "type": "string",
+              "enum": [
+               "new",
+               "retread",
+               "refurbished",
+               "used"
+              ]
+             },
+             "onHand": {
+              "type": "integer"
+             },
+             "reserved": {
+              "type": "integer"
+             },
+             "damaged": {
+              "type": "integer"
+             },
+             "netPricePaise": {
+              "description": "Money in integer paise (₹1 = 100).",
+              "type": "integer"
+             },
+             "proposedNetPricePaise": {
+              "description": "Money in integer paise (₹1 = 100).",
+              "type": [
+               "integer",
+               "null"
+              ]
+             },
+             "mrpPaise": {
+              "description": "Money in integer paise (₹1 = 100).",
+              "type": "integer"
+             },
+             "sellAtMrp": {
+              "type": "boolean"
+             },
+             "status": {
+              "type": "string",
+              "enum": [
+               "pending_approval",
+               "active",
+               "paused",
+               "rejected"
+              ]
+             },
+             "stockUpdatedAt": {
+              "description": "ISO 8601 timestamp, UTC.",
+              "type": "string"
+             },
+             "stale": {
+              "type": "boolean"
+             },
+             "version": {
+              "type": "integer"
+             }
+            }
+           }
+          },
+          "jobs": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "id",
+             "kind",
+             "orderNumber",
+             "partId",
+             "service",
+             "date",
+             "slot",
+             "status",
+             "customerName",
+             "customerPhone",
+             "vehicle",
+             "tyres",
+             "work",
+             "odometerKm",
+             "notes",
+             "refusedFitmentReason",
+             "fitmentVerified",
+             "next",
+             "needsCustomerCode"
+            ],
+            "properties": {
+             "id": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
+             "kind": {
+              "type": "string",
+              "enum": [
+               "order",
+               "visit",
+               "walk_in"
+              ]
+             },
+             "orderNumber": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "partId": {
+              "description": "Opaque id (UUID).",
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "service": {
+              "type": [
+               "string",
+               "null"
+              ],
+              "enum": [
+               "partner",
+               "pickup",
+               "delivery",
+               null
+              ]
+             },
+             "date": {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "description": "Calendar day in India time, YYYY-MM-DD.",
+              "type": "string"
+             },
+             "slot": {
+              "type": "string"
+             },
+             "status": {
+              "type": "string",
+              "enum": [
+               "scheduled",
+               "checked_in",
+               "awaiting_approval",
+               "in_progress",
+               "completed",
+               "cancelled"
+              ]
+             },
+             "customerName": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "customerPhone": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "vehicle": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "tyres": {
+              "type": "array",
+              "items": {
+               "additionalProperties": false,
+               "type": "object",
+               "required": [
+                "name",
+                "size",
+                "qty",
+                "type",
+                "yours",
+                "state"
+               ],
+               "properties": {
+                "name": {
+                 "type": "string"
+                },
+                "size": {
+                 "type": "string"
+                },
+                "qty": {
+                 "type": "integer"
+                },
+                "type": {
+                 "type": "string",
+                 "enum": [
+                  "tyre",
+                  "tube"
+                 ]
+                },
+                "yours": {
+                 "type": "boolean"
+                },
+                "state": {
+                 "type": "string",
+                 "enum": [
+                  "to_prepare",
+                  "ready",
+                  "coming",
+                  "arrived",
+                  "fitted"
+                 ]
+                }
+               }
+              }
+             },
+             "work": {
+              "type": "array",
+              "items": {
+               "additionalProperties": false,
+               "type": "object",
+               "required": [
+                "name",
+                "qty",
+                "approval"
+               ],
+               "properties": {
+                "name": {
+                 "type": "string"
+                },
+                "qty": {
+                 "type": "integer"
+                },
+                "approval": {
+                 "type": "string",
+                 "enum": [
+                  "included",
+                  "pending",
+                  "approved",
+                  "declined"
+                 ]
+                }
+               }
+              }
+             },
+             "odometerKm": {
+              "type": [
+               "integer",
+               "null"
+              ]
+             },
+             "notes": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "refusedFitmentReason": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "fitmentVerified": {
+              "type": "boolean"
+             },
+             "next": {
+              "type": [
+               "string",
+               "null"
+              ],
+              "enum": [
+               "accept_order",
+               "mark_ready",
+               "add_invoice",
+               "wait_for_tyres",
+               "check_in",
+               "start",
+               "wait_for_approval",
+               "check_fitment",
+               "finish",
+               null
+              ]
+             },
+             "needsCustomerCode": {
+              "type": "boolean"
+             }
+            }
+           }
+          },
+          "events": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "id",
+             "at",
+             "kind",
+             "partId",
+             "orderNumber",
+             "message",
+             "needsAck",
+             "ackedAt"
+            ],
+            "properties": {
+             "id": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
+             "at": {
+              "description": "ISO 8601 timestamp, UTC.",
+              "type": "string"
+             },
+             "kind": {
+              "type": "string",
+              "enum": [
+               "new_order",
+               "order_changed",
+               "order_cancelled",
+               "change_request",
+               "stock_check",
+               "payment_received",
+               "payout",
+               "booking"
+              ]
+             },
+             "partId": {
+              "description": "Opaque id (UUID).",
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "orderNumber": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "message": {
+              "type": "string"
+             },
+             "needsAck": {
+              "type": "boolean"
+             },
+             "ackedAt": {
+              "description": "ISO 8601 timestamp, UTC.",
+              "type": [
+               "string",
+               "null"
+              ]
+             }
+            }
+           }
+          },
+          "availability": {
+           "additionalProperties": false,
+           "type": [
+            "object",
+            "null"
+           ],
+           "required": [
+            "openNow",
+            "reason",
+            "nextOpenAt",
+            "pausedUntil",
+            "week",
+            "holidays"
+           ],
+           "properties": {
+            "openNow": {
+             "type": "boolean"
+            },
+            "reason": {
+             "type": "string",
+             "enum": [
+              "open",
+              "paused",
+              "holiday",
+              "closed_day",
+              "outside_hours"
+             ]
+            },
+            "nextOpenAt": {
+             "description": "ISO 8601 timestamp, UTC.",
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "pausedUntil": {
+             "description": "ISO 8601 timestamp, UTC.",
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "week": {
+             "type": "array",
+             "items": {
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+               "day",
+               "open",
+               "from",
+               "to"
+              ],
+              "properties": {
+               "day": {
+                "minimum": 0,
+                "maximum": 6,
+                "type": "integer"
+               },
+               "open": {
+                "type": "boolean"
+               },
+               "from": {
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                "description": "Time of day in India, HH:MM.",
+                "type": "string"
+               },
+               "to": {
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                "description": "Time of day in India, HH:MM.",
+                "type": "string"
+               }
+              }
+             }
+            },
+            "holidays": {
+             "type": "array",
+             "items": {
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+               "date",
+               "note"
+              ],
+              "properties": {
+               "date": {
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "description": "Calendar day in India time, YYYY-MM-DD.",
+                "type": "string"
+               },
+               "note": {
+                "type": [
+                 "string",
+                 "null"
+                ]
+               }
+              }
+             }
+            }
+           }
+          },
+          "moneyChanged": {
+           "type": "boolean"
+          },
+          "changeRequestsChanged": {
+           "type": "boolean"
+          },
+          "ringing": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "eventId",
+             "kind",
+             "partId",
+             "orderNumber",
+             "message",
+             "since",
+             "answerBy"
+            ],
+            "properties": {
+             "eventId": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
+             "kind": {
+              "type": "string",
+              "enum": [
+               "new_order",
+               "order_changed",
+               "order_cancelled",
+               "change_request",
+               "stock_check",
+               "payment_received",
+               "payout",
+               "booking"
+              ]
+             },
+             "partId": {
+              "description": "Opaque id (UUID).",
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "orderNumber": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "message": {
+              "type": "string"
+             },
+             "since": {
+              "description": "ISO 8601 timestamp, UTC.",
+              "type": "string"
+             },
+             "answerBy": {
+              "description": "ISO 8601 timestamp, UTC.",
+              "type": [
+               "string",
+               "null"
+              ]
+             }
+            }
+           }
+          },
+          "nextPollSeconds": {
+           "type": "integer"
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "dealer"
+    ],
+    "parameters": [
+     {
+      "name": "since",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "minLength": 0,
+       "maxLength": 200,
+       "type": "string"
+      }
+     }
+    ]
+   }
+  },
+  "/v1/partner/availability": {
+   "get": {
+    "operationId": "pAvailability",
+    "summary": "Open or closed now, weekly hours and holidays.",
+    "tags": [
+     "partner"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "openNow",
+          "reason",
+          "nextOpenAt",
+          "pausedUntil",
+          "week",
+          "holidays"
+         ],
+         "properties": {
+          "openNow": {
+           "type": "boolean"
+          },
+          "reason": {
+           "type": "string",
+           "enum": [
+            "open",
+            "paused",
+            "holiday",
+            "closed_day",
+            "outside_hours"
+           ]
+          },
+          "nextOpenAt": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "pausedUntil": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "week": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "day",
+             "open",
+             "from",
+             "to"
+            ],
+            "properties": {
+             "day": {
+              "minimum": 0,
+              "maximum": 6,
+              "type": "integer"
+             },
+             "open": {
+              "type": "boolean"
+             },
+             "from": {
+              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+              "description": "Time of day in India, HH:MM.",
+              "type": "string"
+             },
+             "to": {
+              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+              "description": "Time of day in India, HH:MM.",
+              "type": "string"
+             }
+            }
+           }
+          },
+          "holidays": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "date",
+             "note"
+            ],
+            "properties": {
+             "date": {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "description": "Calendar day in India time, YYYY-MM-DD.",
+              "type": "string"
+             },
+             "note": {
+              "type": [
+               "string",
+               "null"
+              ]
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "dealer"
+    ]
+   }
+  },
+  "/v1/partner/availability/pause": {
+   "put": {
+    "operationId": "pPause",
+    "summary": "Close until a time (reopens by itself), or null to reopen now. Orders already accepted stay.",
+    "tags": [
+     "partner"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "openNow",
+          "reason",
+          "nextOpenAt",
+          "pausedUntil",
+          "week",
+          "holidays"
+         ],
+         "properties": {
+          "openNow": {
+           "type": "boolean"
+          },
+          "reason": {
+           "type": "string",
+           "enum": [
+            "open",
+            "paused",
+            "holiday",
+            "closed_day",
+            "outside_hours"
+           ]
+          },
+          "nextOpenAt": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "pausedUntil": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "week": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "day",
+             "open",
+             "from",
+             "to"
+            ],
+            "properties": {
+             "day": {
+              "minimum": 0,
+              "maximum": 6,
+              "type": "integer"
+             },
+             "open": {
+              "type": "boolean"
+             },
+             "from": {
+              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+              "description": "Time of day in India, HH:MM.",
+              "type": "string"
+             },
+             "to": {
+              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+              "description": "Time of day in India, HH:MM.",
+              "type": "string"
+             }
+            }
+           }
+          },
+          "holidays": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "date",
+             "note"
+            ],
+            "properties": {
+             "date": {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "description": "Calendar day in India time, YYYY-MM-DD.",
+              "type": "string"
+             },
+             "note": {
+              "type": [
+               "string",
+               "null"
+              ]
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "dealer"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "until": {
+          "description": "ISO 8601 timestamp, UTC.",
+          "type": [
+           "string",
+           "null"
+          ]
+         }
+        },
+        "required": [
+         "until"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/partner/availability/week": {
+   "put": {
+    "operationId": "pWeek",
+    "summary": "Weekly opening hours, all seven days. day 0 is Sunday.",
+    "tags": [
+     "partner"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "openNow",
+          "reason",
+          "nextOpenAt",
+          "pausedUntil",
+          "week",
+          "holidays"
+         ],
+         "properties": {
+          "openNow": {
+           "type": "boolean"
+          },
+          "reason": {
+           "type": "string",
+           "enum": [
+            "open",
+            "paused",
+            "holiday",
+            "closed_day",
+            "outside_hours"
+           ]
+          },
+          "nextOpenAt": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "pausedUntil": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "week": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "day",
+             "open",
+             "from",
+             "to"
+            ],
+            "properties": {
+             "day": {
+              "minimum": 0,
+              "maximum": 6,
+              "type": "integer"
+             },
+             "open": {
+              "type": "boolean"
+             },
+             "from": {
+              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+              "description": "Time of day in India, HH:MM.",
+              "type": "string"
+             },
+             "to": {
+              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+              "description": "Time of day in India, HH:MM.",
+              "type": "string"
+             }
+            }
+           }
+          },
+          "holidays": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "date",
+             "note"
+            ],
+            "properties": {
+             "date": {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "description": "Calendar day in India time, YYYY-MM-DD.",
+              "type": "string"
+             },
+             "note": {
+              "type": [
+               "string",
+               "null"
+              ]
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "dealer"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "days": {
+          "maxItems": 7,
+          "type": "array",
+          "items": {
+           "additionalProperties": false,
+           "type": "object",
+           "required": [
+            "day",
+            "open",
+            "from",
+            "to"
+           ],
+           "properties": {
+            "day": {
+             "minimum": 0,
+             "maximum": 6,
+             "type": "integer"
+            },
+            "open": {
+             "type": "boolean"
+            },
+            "from": {
+             "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+             "description": "Time of day in India, HH:MM.",
+             "type": "string"
+            },
+            "to": {
+             "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+             "description": "Time of day in India, HH:MM.",
+             "type": "string"
+            }
+           }
+          }
+         }
+        },
+        "required": [
+         "days"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/partner/availability/holidays": {
+   "put": {
+    "operationId": "pHolidays",
+    "summary": "Planned days off from today onwards. Replaces the list.",
+    "tags": [
+     "partner"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "openNow",
+          "reason",
+          "nextOpenAt",
+          "pausedUntil",
+          "week",
+          "holidays"
+         ],
+         "properties": {
+          "openNow": {
+           "type": "boolean"
+          },
+          "reason": {
+           "type": "string",
+           "enum": [
+            "open",
+            "paused",
+            "holiday",
+            "closed_day",
+            "outside_hours"
+           ]
+          },
+          "nextOpenAt": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "pausedUntil": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "week": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "day",
+             "open",
+             "from",
+             "to"
+            ],
+            "properties": {
+             "day": {
+              "minimum": 0,
+              "maximum": 6,
+              "type": "integer"
+             },
+             "open": {
+              "type": "boolean"
+             },
+             "from": {
+              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+              "description": "Time of day in India, HH:MM.",
+              "type": "string"
+             },
+             "to": {
+              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+              "description": "Time of day in India, HH:MM.",
+              "type": "string"
+             }
+            }
+           }
+          },
+          "holidays": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "date",
+             "note"
+            ],
+            "properties": {
+             "date": {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "description": "Calendar day in India time, YYYY-MM-DD.",
+              "type": "string"
+             },
+             "note": {
+              "type": [
+               "string",
+               "null"
+              ]
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "dealer"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "holidays": {
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+           "additionalProperties": false,
+           "type": "object",
+           "required": [
+            "date"
+           ],
+           "properties": {
+            "date": {
+             "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+             "description": "Calendar day in India time, YYYY-MM-DD.",
+             "type": "string"
+            },
+            "note": {
+             "minLength": 0,
+             "maxLength": 100,
+             "type": "string"
+            }
+           }
+          }
+         }
+        },
+        "required": [
+         "holidays"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/partner/jobs": {
+   "get": {
+    "operationId": "pJobs",
+    "summary": "Fitting and visit bookings at this shop. Without dates: everything unfinished and today.",
+    "tags": [
+     "partner"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "items"
+         ],
+         "properties": {
+          "items": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "id",
+             "kind",
+             "orderNumber",
+             "partId",
+             "service",
+             "date",
+             "slot",
+             "status",
+             "customerName",
+             "customerPhone",
+             "vehicle",
+             "tyres",
+             "work",
+             "odometerKm",
+             "notes",
+             "refusedFitmentReason",
+             "fitmentVerified",
+             "next",
+             "needsCustomerCode"
+            ],
+            "properties": {
+             "id": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
+             "kind": {
+              "type": "string",
+              "enum": [
+               "order",
+               "visit",
+               "walk_in"
+              ]
+             },
+             "orderNumber": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "partId": {
+              "description": "Opaque id (UUID).",
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "service": {
+              "type": [
+               "string",
+               "null"
+              ],
+              "enum": [
+               "partner",
+               "pickup",
+               "delivery",
+               null
+              ]
+             },
+             "date": {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "description": "Calendar day in India time, YYYY-MM-DD.",
+              "type": "string"
+             },
+             "slot": {
+              "type": "string"
+             },
+             "status": {
+              "type": "string",
+              "enum": [
+               "scheduled",
+               "checked_in",
+               "awaiting_approval",
+               "in_progress",
+               "completed",
+               "cancelled"
+              ]
+             },
+             "customerName": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "customerPhone": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "vehicle": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "tyres": {
+              "type": "array",
+              "items": {
+               "additionalProperties": false,
+               "type": "object",
+               "required": [
+                "name",
+                "size",
+                "qty",
+                "type",
+                "yours",
+                "state"
+               ],
+               "properties": {
+                "name": {
+                 "type": "string"
+                },
+                "size": {
+                 "type": "string"
+                },
+                "qty": {
+                 "type": "integer"
+                },
+                "type": {
+                 "type": "string",
+                 "enum": [
+                  "tyre",
+                  "tube"
+                 ]
+                },
+                "yours": {
+                 "type": "boolean"
+                },
+                "state": {
+                 "type": "string",
+                 "enum": [
+                  "to_prepare",
+                  "ready",
+                  "coming",
+                  "arrived",
+                  "fitted"
+                 ]
+                }
+               }
+              }
+             },
+             "work": {
+              "type": "array",
+              "items": {
+               "additionalProperties": false,
+               "type": "object",
+               "required": [
+                "name",
+                "qty",
+                "approval"
+               ],
+               "properties": {
+                "name": {
+                 "type": "string"
+                },
+                "qty": {
+                 "type": "integer"
+                },
+                "approval": {
+                 "type": "string",
+                 "enum": [
+                  "included",
+                  "pending",
+                  "approved",
+                  "declined"
+                 ]
+                }
+               }
+              }
+             },
+             "odometerKm": {
+              "type": [
+               "integer",
+               "null"
+              ]
+             },
+             "notes": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "refusedFitmentReason": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "fitmentVerified": {
+              "type": "boolean"
+             },
+             "next": {
+              "type": [
+               "string",
+               "null"
+              ],
+              "enum": [
+               "accept_order",
+               "mark_ready",
+               "add_invoice",
+               "wait_for_tyres",
+               "check_in",
+               "start",
+               "wait_for_approval",
+               "check_fitment",
+               "finish",
+               null
+              ]
+             },
+             "needsCustomerCode": {
+              "type": "boolean"
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "dealer"
+    ],
+    "parameters": [
+     {
+      "name": "from",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+       "description": "Calendar day in India time, YYYY-MM-DD.",
+       "type": "string"
+      }
+     },
+     {
+      "name": "to",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+       "description": "Calendar day in India time, YYYY-MM-DD.",
+       "type": "string"
+      }
+     }
+    ]
+   }
+  },
+  "/v1/partner/jobs/{id}": {
+   "get": {
+    "operationId": "pJob",
+    "summary": "One booking at this shop.",
+    "tags": [
+     "partner"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "id",
+          "kind",
+          "orderNumber",
+          "partId",
+          "service",
+          "date",
+          "slot",
+          "status",
+          "customerName",
+          "customerPhone",
+          "vehicle",
+          "tyres",
+          "work",
+          "odometerKm",
+          "notes",
+          "refusedFitmentReason",
+          "fitmentVerified",
+          "next",
+          "needsCustomerCode"
+         ],
+         "properties": {
+          "id": {
+           "description": "Opaque id (UUID).",
+           "type": "string"
+          },
+          "kind": {
+           "type": "string",
+           "enum": [
+            "order",
+            "visit",
+            "walk_in"
+           ]
+          },
+          "orderNumber": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "partId": {
+           "description": "Opaque id (UUID).",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "service": {
+           "type": [
+            "string",
+            "null"
+           ],
+           "enum": [
+            "partner",
+            "pickup",
+            "delivery",
+            null
+           ]
+          },
+          "date": {
+           "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+           "description": "Calendar day in India time, YYYY-MM-DD.",
+           "type": "string"
+          },
+          "slot": {
+           "type": "string"
+          },
+          "status": {
+           "type": "string",
+           "enum": [
+            "scheduled",
+            "checked_in",
+            "awaiting_approval",
+            "in_progress",
+            "completed",
+            "cancelled"
+           ]
+          },
+          "customerName": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "customerPhone": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "vehicle": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "tyres": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "name",
+             "size",
+             "qty",
+             "type",
+             "yours",
+             "state"
+            ],
+            "properties": {
+             "name": {
+              "type": "string"
+             },
+             "size": {
+              "type": "string"
+             },
+             "qty": {
+              "type": "integer"
+             },
+             "type": {
+              "type": "string",
+              "enum": [
+               "tyre",
+               "tube"
+              ]
+             },
+             "yours": {
+              "type": "boolean"
+             },
+             "state": {
+              "type": "string",
+              "enum": [
+               "to_prepare",
+               "ready",
+               "coming",
+               "arrived",
+               "fitted"
+              ]
+             }
+            }
+           }
+          },
+          "work": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "name",
+             "qty",
+             "approval"
+            ],
+            "properties": {
+             "name": {
+              "type": "string"
+             },
+             "qty": {
+              "type": "integer"
+             },
+             "approval": {
+              "type": "string",
+              "enum": [
+               "included",
+               "pending",
+               "approved",
+               "declined"
+              ]
+             }
+            }
+           }
+          },
+          "odometerKm": {
+           "type": [
+            "integer",
+            "null"
+           ]
+          },
+          "notes": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "refusedFitmentReason": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "fitmentVerified": {
+           "type": "boolean"
+          },
+          "next": {
+           "type": [
+            "string",
+            "null"
+           ],
+           "enum": [
+            "accept_order",
+            "mark_ready",
+            "add_invoice",
+            "wait_for_tyres",
+            "check_in",
+            "start",
+            "wait_for_approval",
+            "check_fitment",
+            "finish",
+            null
+           ]
+          },
+          "needsCustomerCode": {
+           "type": "boolean"
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "dealer"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   },
+   "patch": {
+    "operationId": "pJobUpdate",
+    "summary": "Move the job on. Finishing needs the customer's code when needsCustomerCode is true.",
+    "tags": [
+     "partner"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "id",
+          "kind",
+          "orderNumber",
+          "partId",
+          "service",
+          "date",
+          "slot",
+          "status",
+          "customerName",
+          "customerPhone",
+          "vehicle",
+          "tyres",
+          "work",
+          "odometerKm",
+          "notes",
+          "refusedFitmentReason",
+          "fitmentVerified",
+          "next",
+          "needsCustomerCode"
+         ],
+         "properties": {
+          "id": {
+           "description": "Opaque id (UUID).",
+           "type": "string"
+          },
+          "kind": {
+           "type": "string",
+           "enum": [
+            "order",
+            "visit",
+            "walk_in"
+           ]
+          },
+          "orderNumber": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "partId": {
+           "description": "Opaque id (UUID).",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "service": {
+           "type": [
+            "string",
+            "null"
+           ],
+           "enum": [
+            "partner",
+            "pickup",
+            "delivery",
+            null
+           ]
+          },
+          "date": {
+           "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+           "description": "Calendar day in India time, YYYY-MM-DD.",
+           "type": "string"
+          },
+          "slot": {
+           "type": "string"
+          },
+          "status": {
+           "type": "string",
+           "enum": [
+            "scheduled",
+            "checked_in",
+            "awaiting_approval",
+            "in_progress",
+            "completed",
+            "cancelled"
+           ]
+          },
+          "customerName": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "customerPhone": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "vehicle": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "tyres": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "name",
+             "size",
+             "qty",
+             "type",
+             "yours",
+             "state"
+            ],
+            "properties": {
+             "name": {
+              "type": "string"
+             },
+             "size": {
+              "type": "string"
+             },
+             "qty": {
+              "type": "integer"
+             },
+             "type": {
+              "type": "string",
+              "enum": [
+               "tyre",
+               "tube"
+              ]
+             },
+             "yours": {
+              "type": "boolean"
+             },
+             "state": {
+              "type": "string",
+              "enum": [
+               "to_prepare",
+               "ready",
+               "coming",
+               "arrived",
+               "fitted"
+              ]
+             }
+            }
+           }
+          },
+          "work": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "name",
+             "qty",
+             "approval"
+            ],
+            "properties": {
+             "name": {
+              "type": "string"
+             },
+             "qty": {
+              "type": "integer"
+             },
+             "approval": {
+              "type": "string",
+              "enum": [
+               "included",
+               "pending",
+               "approved",
+               "declined"
+              ]
+             }
+            }
+           }
+          },
+          "odometerKm": {
+           "type": [
+            "integer",
+            "null"
+           ]
+          },
+          "notes": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "refusedFitmentReason": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "fitmentVerified": {
+           "type": "boolean"
+          },
+          "next": {
+           "type": [
+            "string",
+            "null"
+           ],
+           "enum": [
+            "accept_order",
+            "mark_ready",
+            "add_invoice",
+            "wait_for_tyres",
+            "check_in",
+            "start",
+            "wait_for_approval",
+            "check_fitment",
+            "finish",
+            null
+           ]
+          },
+          "needsCustomerCode": {
+           "type": "boolean"
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "dealer"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "status": {
+          "type": "string",
+          "enum": [
+           "checked_in",
+           "in_progress",
+           "completed"
+          ]
+         },
+         "fitmentVerified": {
+          "type": "boolean"
+         },
+         "odometerKm": {
+          "minimum": 0,
+          "maximum": 3000000,
+          "type": "integer"
+         },
+         "notes": {
+          "minLength": 0,
+          "maxLength": 1000,
+          "type": "string"
+         },
+         "refusedFitmentReason": {
+          "minLength": 3,
+          "maxLength": 300,
+          "type": "string"
+         },
+         "otp": {
+          "minLength": 4,
+          "maxLength": 8,
+          "type": "string"
+         }
+        },
+        "additionalProperties": false
+       }
+      }
+     }
+    }
    }
   },
   "/v1/partner/profile-change-requests": {
@@ -15035,7 +18080,7 @@
   "/v1/partner/stock/bulk": {
    "post": {
     "operationId": "pStockBulk",
-    "summary": "Bulk quantity update by SKU.",
+    "summary": "Bulk quantity update by SKU. A row with a stale `version` is left alone and listed in errors.",
     "tags": [
      "partner"
     ],
@@ -15128,6 +18173,9 @@
             "onHand": {
              "minimum": 0,
              "maximum": 100000,
+             "type": "integer"
+            },
+            "version": {
              "type": "integer"
             }
            }
@@ -15729,7 +18777,8 @@
           "sellAtMrp",
           "status",
           "stockUpdatedAt",
-          "stale"
+          "stale",
+          "version"
          ],
          "properties": {
           "offerId": {
@@ -15823,6 +18872,9 @@
           },
           "stale": {
            "type": "boolean"
+          },
+          "version": {
+           "type": "integer"
           }
          }
         }

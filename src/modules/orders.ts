@@ -269,6 +269,7 @@ export const orderHandlers: Handlers = {
       await q.query('INSERT INTO jobs (id, visit_id, partner_id, date, slot) VALUES ($1,$2,$3,$4,$5)', [jobId, id, partner.id, b.date, b.slot]);
       for (const x of chosen) await q.query('INSERT INTO job_lines (id, job_id, code, name, qty, price_paise) VALUES ($1,$2,$3,$4,$5,$6)', [uuid(), jobId, x.code, x.name, x.perTyre ? 4 : 1, x.pricePaise]);
       await notify(q, userId, 'visit_booked', `Your service is booked for ${b.date} at ${b.slot}.`);
+      await partnerEvent(q, partner.id, 'booking', `Service booked on ${b.date} at ${b.slot}.`);
       return row;
     });
     const p = await one(db, 'SELECT p.*, l.name AS locality_name FROM partners p JOIN localities l ON l.id = p.locality_id WHERE p.id = $1', [partner.id]);
@@ -280,6 +281,7 @@ export const orderHandlers: Handlers = {
       const v = found(await one(q, "UPDATE visits SET status = 'cancelled' WHERE id = $1 AND user_id = $2 AND status = 'booked' RETURNING *", [id, me(c).id]));
       await freeSlot(q, v.partner_id, v.date, v.slot);
       await q.query("UPDATE jobs SET status = 'cancelled' WHERE visit_id = $1", [id]);
+      await partnerEvent(q, v.partner_id, 'booking', `The service booked on ${v.date} at ${v.slot} was cancelled.`);
     });
     return { ok: true };
   },

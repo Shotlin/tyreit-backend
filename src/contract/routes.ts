@@ -1,6 +1,6 @@
 // Every endpoint of contract v1. The server validates against these, filters responses with them,
 // and contract/openapi.json is generated from them, so the document cannot drift from the code.
-import { AUDIENCES, CHANGE_STATUSES, CHANGE_TYPES, CONDITIONS, EXCEPTION_KINDS, JOB_STATUSES, LANGS, OFFER_STATUSES, ORDER_STATUSES, PARTNER_STATUSES, PRODUCT_TYPES, SEGMENTS, SERVICE_TYPES, SUBORDER_STATUSES, TASK_STATUSES, TASK_TYPES, TICKET_STATUSES, TICKET_TOPICS, COUPON_KINDS, LEDGER_ACCOUNTS, PRIORITIES, RETURN_CONDITIONS, SEVERITIES, ROLES, type Role } from './enums.ts';
+import { AUDIENCES, CHANGE_STATUSES, CHANGE_TYPES, CONDITIONS, EXCEPTION_KINDS, JOB_STATUSES, LANGS, OFFER_STATUSES, ORDER_STATUSES, PARTNER_STATUSES, PRODUCT_TYPES, SEGMENTS, SERVICE_TYPES, SUBORDER_STATUSES, TASK_STATUSES, TASK_TYPES, TICKET_STATUSES, TICKET_TOPICS, COUPON_KINDS, LEDGER_ACCOUNTS, PRIORITIES, RETURN_CONDITIONS, SEVERITIES, ROLES, type Role, PLATFORMS, STOCK_REASONS } from './enums.ts';
 import * as M from './models.ts';
 import { Bool, Day, Id, Int, items, json, Lat, Lng, list, nullable, Num, obj, ok, oneOf, opt, page, pageQuery, Paise, Phone, range, S, text, Time, type TSchema } from './schema.ts';
 
@@ -49,6 +49,7 @@ export const routes = {
     holdMinutes: Int, quoteMinutes: Int, maxQtyPerItem: Int, maxQtyBySegment: json, deliverySlabs: list(obj({ uptoKm: Num, perTyrePaise: Paise })), sameDayBufferMinutes: Int, segments: list(oneOf(SEGMENTS)),
     conditions: list(oneOf(CONDITIONS)), vehicleYearMin: Int, vehicleYearMax: Int, returnPolicy: S, exchangePolicy: S,
     extras: list(M.Extra), banners: list(obj({ title: S, body: S, link: nullable(S) })), grievanceContact: S,
+    vendorApp: obj({ minVersion: S, latestVersion: S, updateUrl: nullable(S) }),
   })),
   brands: get('/v1/brands', 'public', 'Active brands, in display order (MRF first).', items(M.Brand)),
   products: get('/v1/products', 'optional', 'Search and filter the catalogue. `fit` is filled when vehicleId or variantId is given.', page(M.Product), {
@@ -135,7 +136,7 @@ export const routes = {
 
   // ---------------------------------------------------------------- partner (vendor app)
   pProfile: get('/v1/partner/me', D, 'Own business record.', M.PartnerProfile),
-  pToday: get('/v1/partner/today', D, 'What needs doing now.', obj({ toAccept: Int, toConfirmStock: Int, toPrepare: Int, ready: Int, invoicesDue: Int, staleStock: Int, pendingSettlementPaise: Paise, orders: list(M.PartnerOrder) })),
+  pToday: get('/v1/partner/today', D, 'What needs doing now.', obj({ toAccept: Int, toConfirmStock: Int, toPrepare: Int, ready: Int, invoicesDue: Int, staleStock: Int, pendingSettlementPaise: Paise, jobsToday: Int, orders: list(M.PartnerOrder) })),
   pOrders: get('/v1/partner/orders', D, 'Orders assigned to this partner.', page(M.PartnerOrder), { ...pageQuery, status: opt(oneOf(SUBORDER_STATUSES)) }),
   pOrder: get('/v1/partner/orders/:id', D, 'One assigned order. `id` is the part (sub-order) id.', M.PartnerOrder),
   pConfirmStock: post('/v1/partner/orders/:id/confirm-stock', D, 'Answer a stock check before the customer pays.', { available: Bool, reason: opt(text(300)) }, M.PartnerOrder, { idem: true }),
@@ -146,13 +147,26 @@ export const routes = {
   pHandover: post('/v1/partner/orders/:id/handover', D, 'Handed to the customer. Needs the customer\'s code.', { otp: text(8, 4), fileIds: opt(fileIds), serials: opt(list(text(40), 50)) }, M.PartnerOrder, { idem: true }),
   pInvoice: post('/v1/partner/orders/:id/invoice', D, 'Attach the seller\'s own tax invoice for the full customer price.', { fileId: Id, invoiceNumber: text(40, 1), amountPaise: Paise }, M.PartnerOrder, { idem: true }),
   pStock: get('/v1/partner/stock', D, 'Own stock. Retail selling price is not editable here.', page(M.StockItem), { ...pageQuery, q: opt(text(60)) }),
-  pStockUpdate: patch('/v1/partner/stock/:offerId', D, 'Update quantity, damaged units, propose a net price, or choose to sell at MRP.', { onHand: opt(range(0, 100000)), damaged: opt(range(0, 100000)), sellAtMrp: opt(Bool), proposedNetPricePaise: opt({ type: 'integer', minimum: 100 } as any) }, M.StockItem),
+  pStockUpdate: patch('/v1/partner/stock/:offerId', D, 'Full count and price choices. Send `version` with a count: STOCK_CHANGED means someone changed it since.', { version: opt(Int), onHand: opt(range(0, 100000)), damaged: opt(range(0, 100000)), sellAtMrp: opt(Bool), proposedNetPricePaise: opt({ type: 'integer', minimum: 100 } as any) }, M.StockItem),
+  pStockAdjust: post('/v1/partner/stock/:offerId/adjust', D, 'Change the count by +/- n. Safe to queue offline and repeat with the same Idempotency-Key.', { delta: range(-100000, 100000), damagedDelta: opt(range(-100000, 100000)), reason: oneOf(STOCK_REASONS), note: opt(text(200)) }, M.StockItem, { idem: true }),
   pStockConfirm: post('/v1/partner/stock/:offerId/confirm', D, 'The quantity is still correct. Refreshes the stock time.', {}, M.StockItem),
   pEvents: get('/v1/partner/events', D, 'What changed: new, modified and cancelled orders, stock checks, payouts. Poll with the returned cursor; newest last.', page(M.PartnerEvent), { ...pageQuery }),
   pEventAck: post('/v1/partner/events/:id/ack', D, 'Acknowledge a change or cancellation.', {}, ok),
+  pDeviceAdd: post('/v1/partner/devices', D, 'Register this phone for order alerts. Call after every sign-in and when the push token changes.', { token: text(4096, 8), platform: oneOf(PLATFORMS), appVersion: opt(text(30)), model: opt(text(80)) }, obj({ delivery: oneOf(['live', 'simulated', 'off']) })),
+  pDeviceRemove: post('/v1/partner/devices/remove', D, 'Stop alerts to this phone. Call before sign-out.', { token: text(4096, 8) }, ok),
+  pDeviceTest: post('/v1/partner/devices/test', D, 'Ring this partner\'s own phones once, to check the setup.', {}, obj({ delivery: oneOf(['live', 'simulated', 'off']), sent: Int })),
+  pRinging: get('/v1/partner/ringing', D, 'What is waiting for an answer right now. Use after opening from an alert or a restart.', items(M.RingingItem)),
+  pSync: get('/v1/partner/sync', D, 'One small call for everything that changed since the cursor.', M.PartnerSync, { since: opt(text(200)) }),
+  pAvailability: get('/v1/partner/availability', D, 'Open or closed now, weekly hours and holidays.', M.ShopAvailability),
+  pPause: put('/v1/partner/availability/pause', D, 'Close until a time (reopens by itself), or null to reopen now. Orders already accepted stay.', { until: nullable(Time) }, M.ShopAvailability),
+  pWeek: put('/v1/partner/availability/week', D, 'Weekly opening hours, all seven days. day 0 is Sunday.', { days: list(M.WeekDay, 7) }, M.ShopAvailability),
+  pHolidays: put('/v1/partner/availability/holidays', D, 'Planned days off from today onwards. Replaces the list.', { holidays: list(obj({ date: Day, note: opt(text(100)) }), 100) }, M.ShopAvailability),
+  pJobs: get('/v1/partner/jobs', D, 'Fitting and visit bookings at this shop. Without dates: everything unfinished and today.', items(M.PartnerJob), { from: opt(Day), to: opt(Day) }),
+  pJob: get('/v1/partner/jobs/:id', D, 'One booking at this shop.', M.PartnerJob),
+  pJobUpdate: patch('/v1/partner/jobs/:id', D, 'Move the job on. Finishing needs the customer\'s code when needsCustomerCode is true.', { status: opt(oneOf(['checked_in', 'in_progress', 'completed'])), fitmentVerified: opt(Bool), odometerKm: opt(range(0, 3000000)), notes: opt(text(1000)), refusedFitmentReason: opt(text(300, 3)), otp: opt(text(8, 4)) }, M.PartnerJob),
   pProfileChange: post('/v1/partner/profile-change-requests', D, 'Ask the owner to change business details. Opens a ticket.', { message: text(2000, 3) }, M.Ticket),
   pStatement: get('/v1/partner/statement', D, 'CSV statement of own payouts.', json, { from: Day, to: Day }),
-  pStockBulk: post('/v1/partner/stock/bulk', D, 'Bulk quantity update by SKU.', { rows: list(obj({ sku: text(60, 1), onHand: range(0, 100000) }), 2000) }, obj({ updated: Int, errors: list(obj({ row: Int, sku: S, message: S })) })),
+  pStockBulk: post('/v1/partner/stock/bulk', D, 'Bulk quantity update by SKU. A row with a stale `version` is left alone and listed in errors.', { rows: list(obj({ sku: text(60, 1), onHand: range(0, 100000), version: opt(Int) }), 2000) }, obj({ updated: Int, errors: list(obj({ row: Int, sku: S, message: S })) })),
   pCatalog: get('/v1/partner/catalog', D, 'Master products of the assigned brands, to add an offer.', items(obj({ productId: Id, sku: S, name: S, size: S, brandName: S, mrpPaise: Paise, type: oneOf(PRODUCT_TYPES), condition: oneOf(CONDITIONS), offered: Bool })), { q: opt(text(60)) }),
   pChanges: get('/v1/partner/change-requests', D, 'Returns, replacements and exchanges on own items.', items(M.PartnerChange), { status: opt(oneOf(CHANGE_STATUSES)) }),
   pChangeReceived: post('/v1/partner/change-requests/:id/received', D, 'Record the old tyre that came back, and its condition. Only once the request is approved.', { condition: oneOf(RETURN_CONDITIONS), notes: opt(text(500)), fileIds: opt(fileIds) }, M.PartnerChange, { idem: true }),

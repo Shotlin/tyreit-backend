@@ -125,6 +125,7 @@ export const catalogueHandlers: Handlers = {
       sameDayBufferMinutes: s.same_day_buffer_minutes, segments: [...SEGMENTS], conditions: s.conditions_enabled,
       vehicleYearMin: year - s.vehicle_years_back, vehicleYearMax: year, returnPolicy: s.return_policy, exchangePolicy: s.exchange_policy,
       extras: s.extras, banners: s.banners, grievanceContact: s.grievance_contact,
+      vendorApp: { minVersion: s.vendor_app.min_version, latestVersion: s.vendor_app.latest_version, updateUrl: s.vendor_app.update_url || null },
     };
   },
   async brands() {

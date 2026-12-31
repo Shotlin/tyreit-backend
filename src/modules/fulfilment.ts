@@ -1,6 +1,7 @@
 // The work an order creates once it is paid: driver tasks, the workshop job card, runner codes.
 import { one, rows, type Db } from '../lib/db.ts';
 import { digits, uuid } from '../lib/ids.ts';
+import { partnerEvent } from '../lib/records.ts';
 import { settings } from '../lib/settings.ts';
 
 export async function planFulfilment(q: Db, orderId: string): Promise<void> {
@@ -29,6 +30,8 @@ export async function planFulfilment(q: Db, orderId: string): Promise<void> {
   if (o.service !== 'delivery' && !(await one(q, "SELECT 1 FROM jobs WHERE order_id = $1 AND status <> 'cancelled'", [orderId]))) {
     const jobId = uuid();
     await q.query('INSERT INTO jobs (id, order_id, partner_id, date, slot) VALUES ($1,$2,$3,$4,$5)', [jobId, orderId, o.workshop_partner_id, o.date, o.slot]);
+    // A shop that only fits, and supplies none of the tyres, gets no new-order alert, so it is told here.
+    if (!parts.some((p) => p.partner_id === o.workshop_partner_id)) await partnerEvent(q, o.workshop_partner_id, 'booking', `Fitting booked on ${o.date} at ${o.slot}.`, { orderNumber: o.number });
     const lines = await rows(q, "SELECT l.* FROM order_lines l JOIN order_parts p ON p.id = l.part_id WHERE l.order_id = $1 AND p.status <> 'cancelled' AND l.type = 'tyre'", [orderId]);
     const tyres = lines.reduce((n, l) => n + l.qty, 0);
     const add = (code: string, name: string, qty: number, price: number) => q.query('INSERT INTO job_lines (id, job_id, code, name, qty, price_paise) VALUES ($1,$2,$3,$4,$5,$6)', [uuid(), jobId, code, name, qty, price]);
