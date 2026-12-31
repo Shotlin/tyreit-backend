@@ -41,6 +41,13 @@ export const DEFAULTS = {
   /** Off: a closed shop gets one quiet notice and rings at opening time. */
   ring_outside_hours: false,
   vendor_app: { min_version: '1.0.0', latest_version: '1.0.0', update_url: '' },
+  /** HSN code and GST percent printed on dealers' bills, by product and vehicle. A CA must confirm these (docs/GST.md). */
+  gst_codes: {
+    tyre: { two_wheeler: { hsn: '401140', rate: 18 }, three_wheeler: { hsn: '401190', rate: 18 }, passenger_car: { hsn: '401110', rate: 18 }, scv: { hsn: '401120', rate: 18 }, lcv: { hsn: '401120', rate: 18 }, hcv: { hsn: '401120', rate: 18 }, tractor: { hsn: '401170', rate: 5 }, otr: { hsn: '401180', rate: 18 } },
+    retread: { two_wheeler: { hsn: '401219', rate: 18 }, three_wheeler: { hsn: '401219', rate: 18 }, passenger_car: { hsn: '401211', rate: 18 }, scv: { hsn: '401212', rate: 18 }, lcv: { hsn: '401212', rate: 18 }, hcv: { hsn: '401212', rate: 18 }, tractor: { hsn: '401219', rate: 5 }, otr: { hsn: '401219', rate: 18 } },
+    used: { two_wheeler: { hsn: '401220', rate: 18 }, three_wheeler: { hsn: '401220', rate: 18 }, passenger_car: { hsn: '401220', rate: 18 }, scv: { hsn: '401220', rate: 18 }, lcv: { hsn: '401220', rate: 18 }, hcv: { hsn: '401220', rate: 18 }, tractor: { hsn: '401220', rate: 18 }, otr: { hsn: '401220', rate: 18 } },
+    tube: { two_wheeler: { hsn: '401390', rate: 18 }, three_wheeler: { hsn: '401390', rate: 18 }, passenger_car: { hsn: '401310', rate: 18 }, scv: { hsn: '401310', rate: 18 }, lcv: { hsn: '401310', rate: 18 }, hcv: { hsn: '401310', rate: 18 }, tractor: { hsn: '401390', rate: 5 }, otr: { hsn: '401390', rate: 18 } },
+  },
 };
 export type Settings = typeof DEFAULTS;
 export type SettingKey = keyof Settings;

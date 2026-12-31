@@ -4,7 +4,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { config } from '../config.ts';
 import { AppError } from '../contract/errors.ts';
-import { db, one } from '../lib/db.ts';
+import { db, one, type Db } from '../lib/db.ts';
 import { found, me, uuidParam, type Handlers } from '../lib/http.ts';
 import { hmac, safeEqual, sha256, uuid } from '../lib/ids.ts';
 
@@ -21,6 +21,15 @@ const MAGIC: Record<string, (b: Buffer) => boolean> = {
   'image/png': (b) => b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])),
 };
 
+export async function storeFile(q: Db, ownerId: string, partnerId: string | null, purpose: string, type: string, body: Buffer): Promise<string> {
+  const id = uuid();
+  const path = `${purpose}/${id.slice(0, 8)}/${id}`;
+  await mkdir(dirname(resolve(config.fileDir, path)), { recursive: true });
+  await writeFile(resolve(config.fileDir, path), body, { flag: 'wx' });
+  await q.query('INSERT INTO files (id, owner_id, partner_id, purpose, content_type, size, sha256, path) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)', [id, ownerId, partnerId, purpose, type, body.length, sha256(body), path]);
+  return id;
+}
+
 export const fileHandlers: Handlers = {
   async fileUpload(c) {
     const user = me(c);
@@ -29,12 +38,7 @@ export const fileHandlers: Handlers = {
     if (!body?.length || !MAGIC[type]?.(body)) throw new AppError('VALIDATION', 'Send a PDF, JPEG or PNG file as the request body with its Content-Type.');
     const today = (await one(db, "SELECT count(*)::int AS n FROM files WHERE owner_id = $1 AND created_at > now() - interval '1 day'", [user.id]))!.n;
     if (today >= 200) throw new AppError('RATE_LIMITED', 'Too many uploads today.', { retryAfterSeconds: 3600 });
-    const id = uuid();
-    const path = `${c.query.purpose}/${id.slice(0, 8)}/${id}`;
-    await mkdir(dirname(resolve(config.fileDir, path)), { recursive: true });
-    await writeFile(resolve(config.fileDir, path), body, { flag: 'wx' });
-    await db.query('INSERT INTO files (id, owner_id, partner_id, purpose, content_type, size, sha256, path) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)', [id, user.id, user.partnerId, c.query.purpose, type, body.length, sha256(body), path]);
-    return { fileId: id };
+    return { fileId: await storeFile(db, user.id, user.partnerId, c.query.purpose, type, body) };
   },
   async fileGet(c) {
     const id = uuidParam(c);

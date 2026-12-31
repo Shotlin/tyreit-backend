@@ -48,6 +48,7 @@ To switch phone alerts on: create a Firebase project for `com.tyreit.partner`, d
 | `src/modules/` | One file per area: catalogue, quoting, orders, payments, money, fulfilment, partner, admin, finance, ops |
 | `src/jobs.ts` | Outbox (messages, refunds, repricing), timers (stock holds, deadlines), cleanup |
 | `migrations/` | Database schema, applied in order |
+| `docs/GST.md` | How dealers’ GST bills are made, and what a CA must confirm |
 | `docs/SCALE.md` | Load assumptions for 10–15 million users, what was measured, what is only designed |
 
 ## Rules the code keeps

@@ -6,6 +6,7 @@ import { uuid } from '../lib/ids.ts';
 import { audit, enqueue, notify, orderEvent, partnerEvent, raise } from '../lib/records.ts';
 import { lockOrder } from './lifecycle.ts';
 import { post, refundLimit, requestRefund } from './money.ts';
+import { BLOCKING, payoutDates } from './payouts.ts';
 import { changeView } from './orders.ts';
 import { touchStock } from './pricing.ts';
 import { csv } from './partner.ts';
@@ -174,7 +175,8 @@ export const financeHandlers: Handlers = {
   async aSettlements(c) {
     const list = await rows(db, `SELECT s.*, p.legal_name, o.number FROM settlements s JOIN partners p ON p.id = s.partner_id JOIN orders o ON o.id = s.order_id
       WHERE ($1::text IS NULL OR s.status = $1) ORDER BY s.id DESC LIMIT 500`, [c.query.status ?? null]);
-    return { items: list.map((s) => ({ id: s.id, partnerId: s.partner_id, partnerName: s.legal_name, orderNumber: s.number, amountPaise: s.net_paise + s.adjustment_paise, status: s.status, createdAt: s.created_at.toISOString(), reference: s.reference })) };
+    const when = await payoutDates(db, list as any);
+    return { items: list.map((s) => ({ ...when.get(s.id)!, id: s.id, partnerId: s.partner_id, partnerName: s.legal_name, orderNumber: s.number, amountPaise: s.net_paise + s.adjustment_paise, status: s.status, createdAt: s.created_at.toISOString(), reference: s.reference })) };
   },
   async aSettle(c) {
     const id = uuidParam(c);
@@ -183,6 +185,8 @@ export const financeHandlers: Handlers = {
       const s = found(await one(q, 'SELECT s.*, p.payout_account_ref, o.number FROM settlements s JOIN partners p ON p.id = s.partner_id JOIN orders o ON o.id = s.order_id WHERE s.id = $1 FOR UPDATE OF s', [id]));
       if (s.status === 'settled' || s.status === 'reversed') throw new AppError('INVALID_STATE', 'A finished payout is never edited. Post an adjustment instead.');
       if (!s.payout_account_ref) throw new AppError('INVALID_STATE', 'The partner has no payout account on record.');
+      const hold = (await payoutDates(q, [s])).get(s.id)!;
+      if (status !== 'failed' && hold.holdReason && BLOCKING.includes(hold.holdReason)) throw new AppError('INVALID_STATE', `This payout is on hold. ${hold.holdText}`);
       if (status === 'settled' && !reference) throw new AppError('VALIDATION', 'Record the bank or provider reference.');
       await q.query("UPDATE settlements SET status = $2, reference = coalesce($3, reference), settled_at = CASE WHEN $2 = 'settled' THEN now() ELSE settled_at END WHERE id = $1", [id, status, reference ?? null]);
       if (status === 'settled') {

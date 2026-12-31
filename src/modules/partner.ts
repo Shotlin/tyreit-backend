@@ -10,6 +10,7 @@ import { plusMinutes } from '../lib/time.ts';
 import { ownFiles } from './files.ts';
 import { fulfilPart, lockOrder, recompute, setPart } from './lifecycle.ts';
 import { reprice, touchStock } from './pricing.ts';
+import { payoutDates } from './payouts.ts';
 import { answered } from './ringing.ts';
 import { openTicket } from './support.ts';
 
@@ -83,7 +84,7 @@ export async function afterStock(q: Db, offer: any, partner: string) {
   await touchStock(q, [offer.id]);
 }
 
-const settlementView = (s: any) => ({ id: s.id, partId: s.part_id, orderNumber: s.number, netPaise: s.net_paise, adjustmentPaise: s.adjustment_paise, amountPaise: s.net_paise + s.adjustment_paise, status: s.status, createdAt: s.created_at.toISOString(), settledAt: iso(s.settled_at), reference: s.reference });
+const settlementView = (s: any, when: Awaited<ReturnType<typeof payoutDates>>) => ({ ...when.get(s.id)!, id: s.id, partId: s.part_id, orderNumber: s.number, netPaise: s.net_paise, adjustmentPaise: s.adjustment_paise, amountPaise: s.net_paise + s.adjustment_paise, status: s.status, createdAt: s.created_at.toISOString(), settledAt: iso(s.settled_at), reference: s.reference });
 export const csv = (rowsIn: (string | number | null)[][]) =>
   rowsIn.map((r) => r.map((v) => {
     let s = v === null ? '' : String(v);
@@ -354,7 +355,8 @@ export const partnerHandlers: Handlers = {
     const cursor = decodeCursor(c.query.cursor, 1);
     const list = await asPartner(partner, (q) => rows(q, 'SELECT s.*, o.number FROM settlements s JOIN orders o ON o.id = s.order_id WHERE ($1::uuid IS NULL OR s.id < $1) ORDER BY s.id DESC LIMIT $2', [cursor?.[0] ?? null, limit + 1]));
     const p = paged(list, limit, (x) => [x.id]);
-    return { items: p.items.map(settlementView), nextCursor: p.nextCursor };
+    const when = await payoutDates(db, p.items as any);
+    return { items: p.items.map((s) => settlementView(s, when)), nextCursor: p.nextCursor };
   },
   async pStatement(c) {
     const partner = partnerId(c);

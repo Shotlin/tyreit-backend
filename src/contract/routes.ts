@@ -1,6 +1,6 @@
 // Every endpoint of contract v1. The server validates against these, filters responses with them,
 // and contract/openapi.json is generated from them, so the document cannot drift from the code.
-import { AUDIENCES, CHANGE_STATUSES, CHANGE_TYPES, CONDITIONS, EXCEPTION_KINDS, JOB_STATUSES, LANGS, OFFER_STATUSES, ORDER_STATUSES, PARTNER_STATUSES, PRODUCT_TYPES, SEGMENTS, SERVICE_TYPES, SUBORDER_STATUSES, TASK_STATUSES, TASK_TYPES, TICKET_STATUSES, TICKET_TOPICS, COUPON_KINDS, LEDGER_ACCOUNTS, PRIORITIES, RETURN_CONDITIONS, SEVERITIES, ROLES, type Role, PLATFORMS, STOCK_REASONS } from './enums.ts';
+import { AUDIENCES, CHANGE_STATUSES, CHANGE_TYPES, CONDITIONS, EXCEPTION_KINDS, JOB_STATUSES, LANGS, OFFER_STATUSES, ORDER_STATUSES, PARTNER_STATUSES, PRODUCT_TYPES, SEGMENTS, SERVICE_TYPES, SUBORDER_STATUSES, TASK_STATUSES, TASK_TYPES, TICKET_STATUSES, TICKET_TOPICS, COUPON_KINDS, LEDGER_ACCOUNTS, PRIORITIES, RETURN_CONDITIONS, SEVERITIES, ROLES, type Role, PLATFORMS, STOCK_REASONS, PAYOUT_HOLDS } from './enums.ts';
 import * as M from './models.ts';
 import { Bool, Day, Id, Int, items, json, Lat, Lng, list, nullable, Num, obj, ok, oneOf, opt, page, pageQuery, Paise, Phone, range, S, text, Time, type TSchema } from './schema.ts';
 
@@ -171,6 +171,12 @@ export const routes = {
   pChanges: get('/v1/partner/change-requests', D, 'Returns, replacements and exchanges on own items.', items(M.PartnerChange), { status: opt(oneOf(CHANGE_STATUSES)) }),
   pChangeReceived: post('/v1/partner/change-requests/:id/received', D, 'Record the old tyre that came back, and its condition. Only once the request is approved.', { condition: oneOf(RETURN_CONDITIONS), notes: opt(text(500)), fileIds: opt(fileIds) }, M.PartnerChange, { idem: true }),
   pOfferAdd: post('/v1/partner/offers', D, 'Offer a product. Waits for owner approval.', { productId: Id, netPricePaise: { type: 'integer', minimum: 100 } as any, onHand: range(0, 100000), retreader: opt(text(120)), inspectionNote: opt(text(1000)), treadDepthMm: opt({ type: 'number', minimum: 0, maximum: 200 } as any), manufactured: opt(text(10)) }, M.StockItem),
+  pMoney: get('/v1/partner/money', D, 'What is coming, on which day, and what is held.', M.PartnerMoney),
+  pBillSetup: get('/v1/partner/bill-setup', D, 'What your generated bills will carry.', M.BillSetup),
+  pBillSetupSet: put('/v1/partner/bill-setup', D, 'Set up your bills once. Images are JPEG files uploaded with purpose=invoice.', { tradeName: opt(text(120)), address: opt(text(300, 5)), gstin: opt(text(15, 15)), prefix: { type: 'string', pattern: '^[A-Za-z0-9-]{1,4}$' } as any, startNumber: opt(range(1, 90000)), terms: opt(text(300)), signatureFileId: opt(nullable(Id)), stampFileId: opt(nullable(Id)), eInvoiceApplies: Bool, compositionScheme: Bool }, M.BillSetup),
+  pBill: get('/v1/partner/orders/:id/bill', D, 'The bill for your part of an order: what it will say, or what was issued.', M.PartnerBill),
+  pBillDraft: get('/v1/partner/orders/:id/bill/draft', D, 'The same as a PDF marked DRAFT, to check before issuing.', json),
+  pBillIssue: post('/v1/partner/orders/:id/bill', D, 'Give it the next number, make the PDF and attach it to the order. It cannot be edited afterwards.', { buyerName: opt(text(100, 2)), buyerAddress: opt(text(300, 5)) }, M.PartnerBill, { idem: true }),
   pSettlements: get('/v1/partner/settlements', D, 'Own payouts.', page(M.Settlement), { ...pageQuery }),
 
   // ---------------------------------------------------------------- staff (dashboard)
@@ -217,7 +223,7 @@ export const routes = {
   aChanges: get('/v1/admin/change-requests', STAFF, 'Returns, replacements and exchanges.', items(M.ChangeRequest), { status: opt(oneOf(CHANGE_STATUSES)) }),
   aChangeDecide: post('/v1/admin/change-requests/:id/decide', OPS, 'Approve, reject or complete.', { status: oneOf(['approved', 'rejected', 'completed']), note: opt(text(500)) }, M.ChangeRequest, { idem: true }),
   aLedger: get('/v1/admin/finance/ledger', MONEY, 'Append-only double-entry ledger.', page(M.LedgerEntry), { ...pageQuery, orderId: opt(Id), account: opt(S) }),
-  aSettlements: get('/v1/admin/finance/settlements', MONEY, 'Payouts to partners.', items(obj({ id: Id, partnerId: Id, partnerName: S, orderNumber: S, amountPaise: Paise, status: S, createdAt: Time, reference: nullable(S) })), { status: opt(S) }),
+  aSettlements: get('/v1/admin/finance/settlements', MONEY, 'Payouts to partners.', items(obj({ id: Id, partnerId: Id, partnerName: S, orderNumber: S, amountPaise: Paise, status: S, createdAt: Time, reference: nullable(S), expectedOn: nullable(Day), holdReason: nullable(oneOf(PAYOUT_HOLDS)), holdText: nullable(S) })), { status: opt(S) }),
   aSettle: post('/v1/admin/finance/settlements/:id/mark', MONEY, 'Record the provider\'s payout result.', { status: oneOf(['processing', 'settled', 'failed']), reference: opt(text(80)) }, ok),
   aReconcile: post('/v1/admin/finance/reconcile', MONEY, 'Check payments, ledger and payouts agree. Mismatches join the exception queue.', {}, obj({ checkedPayments: Int, issues: list(obj({ kind: S, ref: S, detail: S })) })),
   aCustomers: get('/v1/admin/customers', ['owner', 'ops'], 'Customer list (no bulk export).', page(M.Customer), { ...pageQuery, q: opt(text(40)) }),

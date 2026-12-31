@@ -1,5 +1,5 @@
 // Shapes returned by the API. Customer-facing shapes never carry a partner's name, net price or commission.
-import { AUDIENCES, CHANGE_STATUSES, CHANGE_TYPES, CONDITIONS, COUPON_KINDS, EXCEPTION_KINDS, JOB_NEXT_STEPS, JOB_STATUSES, JOB_TYRE_STATES, LANGS, OFFER_STATUSES, OPEN_REASONS, ORDER_STATUSES, PARTNER_EVENT_KINDS, PARTNER_STATUSES, PAYMENT_STATUSES, PRIORITIES, PRODUCT_TYPES, RETURN_CONDITIONS, ROLES, SEGMENTS, SERVICE_TYPES, SEVERITIES, SUBORDER_STATUSES, TASK_STATUSES, TASK_TYPES, TICKET_STATUSES, TICKET_TOPICS } from './enums.ts';
+import { AUDIENCES, BILL_BLOCKERS, CHANGE_STATUSES, CHANGE_TYPES, CONDITIONS, COUPON_KINDS, EXCEPTION_KINDS, JOB_NEXT_STEPS, JOB_STATUSES, JOB_TYRE_STATES, LANGS, OFFER_STATUSES, OPEN_REASONS, ORDER_STATUSES, PARTNER_EVENT_KINDS, PARTNER_STATUSES, PAYMENT_STATUSES, PAYOUT_HOLDS, PRIORITIES, PRODUCT_TYPES, RETURN_CONDITIONS, ROLES, SEGMENTS, SERVICE_TYPES, SEVERITIES, SUBORDER_STATUSES, TASK_STATUSES, TASK_TYPES, TICKET_STATUSES, TICKET_TOPICS } from './enums.ts';
 import { Bool, Day, Id, Int, json, Lat, Lng, list, nullable, Num, obj, oneOf, opt, Paise, Phone, S, text, Time, HHMM, range } from './schema.ts';
 
 export const User = obj({ id: Id, phone: Phone, name: nullable(S), role: oneOf(ROLES), lang: oneOf(LANGS), partnerId: nullable(Id) });
@@ -122,7 +122,37 @@ export const StockItem = obj({
   version: Int,
 });
 export const PartnerEvent = obj({ id: Id, at: Time, kind: oneOf(PARTNER_EVENT_KINDS), partId: nullable(Id), orderNumber: nullable(S), message: S, needsAck: Bool, ackedAt: nullable(Time) });
-export const Settlement = obj({ id: Id, partId: Id, orderNumber: S, netPaise: Paise, adjustmentPaise: Paise, amountPaise: Paise, status: oneOf(['pending', 'processing', 'settled', 'reversed', 'failed']), createdAt: Time, settledAt: nullable(Time), reference: nullable(S) });
+export const Settlement = obj({ id: Id, partId: Id, orderNumber: S, netPaise: Paise, adjustmentPaise: Paise, amountPaise: Paise, status: oneOf(['pending', 'processing', 'settled', 'reversed', 'failed']), createdAt: Time, settledAt: nullable(Time), reference: nullable(S),
+  /** When an unpaid payout is expected. Null once it is paid or reversed. */
+  expectedOn: nullable(Day), holdReason: nullable(oneOf(PAYOUT_HOLDS)), holdText: nullable(S) });
+export const PartnerMoney = obj({
+  /** Handed over and not yet paid to you. */
+  comingPaise: Paise,
+  /** Part of comingPaise that waits for something. */
+  heldPaise: Paise,
+  /** Accepted orders not yet handed over. */
+  notHandedOverPaise: Paise,
+  paidThisMonthPaise: Paise,
+  dates: list(obj({ date: Day, amountPaise: Paise, orders: Int })),
+  holds: list(obj({ reason: oneOf(PAYOUT_HOLDS), text: S, amountPaise: Paise, orders: Int })),
+});
+export const BillSetup = obj({
+  ready: Bool, missing: list(S),
+  /** From your business record. Ask the office to correct them. */
+  legalName: S, gstin: nullable(S), stateCode: nullable(S), stateName: nullable(S),
+  tradeName: nullable(S), address: S, prefix: nullable(S), nextNumber: nullable(S), terms: nullable(S),
+  signatureUrl: nullable(S), signatureFileId: nullable(Id), stampUrl: nullable(S), stampFileId: nullable(Id),
+  eInvoiceApplies: Bool, compositionScheme: Bool,
+});
+export const PartnerBill = obj({
+  issued: Bool, number: nullable(S), issuedAt: nullable(Time), url: nullable(S), canIssue: Bool,
+  blockers: list(obj({ code: oneOf(BILL_BLOCKERS), text: S })),
+  seller: obj({ name: S, gstin: nullable(S), address: S }),
+  buyer: obj({ name: S, phone: nullable(S), address: nullable(S), gstin: nullable(S) }),
+  placeOfSupply: S, interState: Bool,
+  lines: list(obj({ name: S, hsn: S, qty: Int, unitPricePaise: Paise, taxablePaise: Paise, ratePercent: Num, cgstPaise: Paise, sgstPaise: Paise, igstPaise: Paise, totalPaise: Paise })),
+  totals: obj({ taxablePaise: Paise, cgstPaise: Paise, sgstPaise: Paise, igstPaise: Paise, totalPaise: Paise }),
+});
 
 export const PartnerChange = obj({
   id: Id, orderId: Id, orderNumber: S, subOrderId: Id, type: oneOf(CHANGE_TYPES), status: oneOf(CHANGE_STATUSES), reason: S, createdAt: Time,

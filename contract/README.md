@@ -1,4 +1,4 @@
-# Tyre It contract v1 (1.3)
+# Tyre It contract v1 (1.4)
 
 Owned by the backend chat. Read it; ask for changes in your notes file in `coordination/`.
 
@@ -84,3 +84,13 @@ All under `/v1/partner` unless said. Nothing existing was removed or renamed.
 **Sync.** `GET sync?since=cursor` replaces the polling of eight calls. First call without `since` gives a cursor with `full: true`: then load the lists as before. Later calls return only changed objects (upsert by id; the same object may repeat). Wait `nextPollSeconds` between calls.
 
 **App version.** `GET /v1/config` has `vendorApp` {minVersion, latestVersion, updateUrl}: below minVersion, ask for an update.
+
+## What 1.4 added (vendor app, stage 2)
+
+**Payment dates.** Each payout in `settlements` has `expectedOn`, `holdReason` and `holdText` (plain English; translate by `holdReason`). `GET /v1/partner/money` is the summary: coming, held, not yet handed over, paid this month, amounts by date. A payout with `invoice_missing` or `return_open` really is held: the office cannot mark it paid until it clears.
+
+**Bills.** `GET/PUT /v1/partner/bill-setup` once, then per order `GET orders/{partId}/bill` (what it will say and why it cannot be issued yet, in `blockers`), `GET .../bill/draft` (PDF with auth header) and `POST .../bill` with `Idempotency-Key`. The issued PDF is `url` (valid 10 minutes: download it, then share the file) and counts as the order's invoice, so `invoiceUploaded` turns true. Uploading your own bill (`POST orders/{id}/invoice`) still works. An issued bill cannot be changed.
+
+Bills print English letters only: on `name_not_printable` ask the dealer to type the name in English (`buyerName`, `buyerAddress`). `buyer_address_needed` wants `buyerAddress`. `e_invoice_needed` and `composition_scheme` mean the dealer uploads their own bill.
+
+Tax rates and HSN codes are the setting `gst_codes`. **A CA has not checked them** (see `docs/GST.md`).

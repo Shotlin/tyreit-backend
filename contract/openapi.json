@@ -2,7 +2,7 @@
  "openapi": "3.1.0",
  "info": {
   "title": "Tyre It API",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Contract v1. Money is integer paise. Days are India calendar days. See contract/README.md."
  },
  "servers": [
@@ -18948,6 +18948,1117 @@
     }
    }
   },
+  "/v1/partner/money": {
+   "get": {
+    "operationId": "pMoney",
+    "summary": "What is coming, on which day, and what is held.",
+    "tags": [
+     "partner"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "comingPaise",
+          "heldPaise",
+          "notHandedOverPaise",
+          "paidThisMonthPaise",
+          "dates",
+          "holds"
+         ],
+         "properties": {
+          "comingPaise": {
+           "description": "Money in integer paise (₹1 = 100).",
+           "type": "integer"
+          },
+          "heldPaise": {
+           "description": "Money in integer paise (₹1 = 100).",
+           "type": "integer"
+          },
+          "notHandedOverPaise": {
+           "description": "Money in integer paise (₹1 = 100).",
+           "type": "integer"
+          },
+          "paidThisMonthPaise": {
+           "description": "Money in integer paise (₹1 = 100).",
+           "type": "integer"
+          },
+          "dates": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "date",
+             "amountPaise",
+             "orders"
+            ],
+            "properties": {
+             "date": {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "description": "Calendar day in India time, YYYY-MM-DD.",
+              "type": "string"
+             },
+             "amountPaise": {
+              "description": "Money in integer paise (₹1 = 100).",
+              "type": "integer"
+             },
+             "orders": {
+              "type": "integer"
+             }
+            }
+           }
+          },
+          "holds": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "reason",
+             "text",
+             "amountPaise",
+             "orders"
+            ],
+            "properties": {
+             "reason": {
+              "type": "string",
+              "enum": [
+               "invoice_missing",
+               "return_open",
+               "no_bank_account",
+               "bank_failed",
+               "delayed"
+              ]
+             },
+             "text": {
+              "type": "string"
+             },
+             "amountPaise": {
+              "description": "Money in integer paise (₹1 = 100).",
+              "type": "integer"
+             },
+             "orders": {
+              "type": "integer"
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "dealer"
+    ]
+   }
+  },
+  "/v1/partner/bill-setup": {
+   "get": {
+    "operationId": "pBillSetup",
+    "summary": "What your generated bills will carry.",
+    "tags": [
+     "partner"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "ready",
+          "missing",
+          "legalName",
+          "gstin",
+          "stateCode",
+          "stateName",
+          "tradeName",
+          "address",
+          "prefix",
+          "nextNumber",
+          "terms",
+          "signatureUrl",
+          "signatureFileId",
+          "stampUrl",
+          "stampFileId",
+          "eInvoiceApplies",
+          "compositionScheme"
+         ],
+         "properties": {
+          "ready": {
+           "type": "boolean"
+          },
+          "missing": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          },
+          "legalName": {
+           "type": "string"
+          },
+          "gstin": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "stateCode": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "stateName": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "tradeName": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "address": {
+           "type": "string"
+          },
+          "prefix": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "nextNumber": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "terms": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "signatureUrl": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "signatureFileId": {
+           "description": "Opaque id (UUID).",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "stampUrl": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "stampFileId": {
+           "description": "Opaque id (UUID).",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "eInvoiceApplies": {
+           "type": "boolean"
+          },
+          "compositionScheme": {
+           "type": "boolean"
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "dealer"
+    ]
+   },
+   "put": {
+    "operationId": "pBillSetupSet",
+    "summary": "Set up your bills once. Images are JPEG files uploaded with purpose=invoice.",
+    "tags": [
+     "partner"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "ready",
+          "missing",
+          "legalName",
+          "gstin",
+          "stateCode",
+          "stateName",
+          "tradeName",
+          "address",
+          "prefix",
+          "nextNumber",
+          "terms",
+          "signatureUrl",
+          "signatureFileId",
+          "stampUrl",
+          "stampFileId",
+          "eInvoiceApplies",
+          "compositionScheme"
+         ],
+         "properties": {
+          "ready": {
+           "type": "boolean"
+          },
+          "missing": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          },
+          "legalName": {
+           "type": "string"
+          },
+          "gstin": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "stateCode": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "stateName": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "tradeName": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "address": {
+           "type": "string"
+          },
+          "prefix": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "nextNumber": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "terms": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "signatureUrl": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "signatureFileId": {
+           "description": "Opaque id (UUID).",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "stampUrl": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "stampFileId": {
+           "description": "Opaque id (UUID).",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "eInvoiceApplies": {
+           "type": "boolean"
+          },
+          "compositionScheme": {
+           "type": "boolean"
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "dealer"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "tradeName": {
+          "minLength": 0,
+          "maxLength": 120,
+          "type": "string"
+         },
+         "address": {
+          "minLength": 5,
+          "maxLength": 300,
+          "type": "string"
+         },
+         "gstin": {
+          "minLength": 15,
+          "maxLength": 15,
+          "type": "string"
+         },
+         "prefix": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9-]{1,4}$"
+         },
+         "startNumber": {
+          "minimum": 1,
+          "maximum": 90000,
+          "type": "integer"
+         },
+         "terms": {
+          "minLength": 0,
+          "maxLength": 300,
+          "type": "string"
+         },
+         "signatureFileId": {
+          "description": "Opaque id (UUID).",
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "stampFileId": {
+          "description": "Opaque id (UUID).",
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "eInvoiceApplies": {
+          "type": "boolean"
+         },
+         "compositionScheme": {
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "prefix",
+         "eInvoiceApplies",
+         "compositionScheme"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/partner/orders/{id}/bill": {
+   "get": {
+    "operationId": "pBill",
+    "summary": "The bill for your part of an order: what it will say, or what was issued.",
+    "tags": [
+     "partner"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "issued",
+          "number",
+          "issuedAt",
+          "url",
+          "canIssue",
+          "blockers",
+          "seller",
+          "buyer",
+          "placeOfSupply",
+          "interState",
+          "lines",
+          "totals"
+         ],
+         "properties": {
+          "issued": {
+           "type": "boolean"
+          },
+          "number": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "issuedAt": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "url": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "canIssue": {
+           "type": "boolean"
+          },
+          "blockers": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "code",
+             "text"
+            ],
+            "properties": {
+             "code": {
+              "type": "string",
+              "enum": [
+               "setup_needed",
+               "composition_scheme",
+               "e_invoice_needed",
+               "not_ready_for_bill",
+               "already_billed",
+               "buyer_address_needed",
+               "name_not_printable"
+              ]
+             },
+             "text": {
+              "type": "string"
+             }
+            }
+           }
+          },
+          "seller": {
+           "additionalProperties": false,
+           "type": "object",
+           "required": [
+            "name",
+            "gstin",
+            "address"
+           ],
+           "properties": {
+            "name": {
+             "type": "string"
+            },
+            "gstin": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "address": {
+             "type": "string"
+            }
+           }
+          },
+          "buyer": {
+           "additionalProperties": false,
+           "type": "object",
+           "required": [
+            "name",
+            "phone",
+            "address",
+            "gstin"
+           ],
+           "properties": {
+            "name": {
+             "type": "string"
+            },
+            "phone": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "address": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "gstin": {
+             "type": [
+              "string",
+              "null"
+             ]
+            }
+           }
+          },
+          "placeOfSupply": {
+           "type": "string"
+          },
+          "interState": {
+           "type": "boolean"
+          },
+          "lines": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "name",
+             "hsn",
+             "qty",
+             "unitPricePaise",
+             "taxablePaise",
+             "ratePercent",
+             "cgstPaise",
+             "sgstPaise",
+             "igstPaise",
+             "totalPaise"
+            ],
+            "properties": {
+             "name": {
+              "type": "string"
+             },
+             "hsn": {
+              "type": "string"
+             },
+             "qty": {
+              "type": "integer"
+             },
+             "unitPricePaise": {
+              "description": "Money in integer paise (₹1 = 100).",
+              "type": "integer"
+             },
+             "taxablePaise": {
+              "description": "Money in integer paise (₹1 = 100).",
+              "type": "integer"
+             },
+             "ratePercent": {
+              "type": "number"
+             },
+             "cgstPaise": {
+              "description": "Money in integer paise (₹1 = 100).",
+              "type": "integer"
+             },
+             "sgstPaise": {
+              "description": "Money in integer paise (₹1 = 100).",
+              "type": "integer"
+             },
+             "igstPaise": {
+              "description": "Money in integer paise (₹1 = 100).",
+              "type": "integer"
+             },
+             "totalPaise": {
+              "description": "Money in integer paise (₹1 = 100).",
+              "type": "integer"
+             }
+            }
+           }
+          },
+          "totals": {
+           "additionalProperties": false,
+           "type": "object",
+           "required": [
+            "taxablePaise",
+            "cgstPaise",
+            "sgstPaise",
+            "igstPaise",
+            "totalPaise"
+           ],
+           "properties": {
+            "taxablePaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": "integer"
+            },
+            "cgstPaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": "integer"
+            },
+            "sgstPaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": "integer"
+            },
+            "igstPaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": "integer"
+            },
+            "totalPaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": "integer"
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "dealer"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   },
+   "post": {
+    "operationId": "pBillIssue",
+    "summary": "Give it the next number, make the PDF and attach it to the order. It cannot be edited afterwards.",
+    "tags": [
+     "partner"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "issued",
+          "number",
+          "issuedAt",
+          "url",
+          "canIssue",
+          "blockers",
+          "seller",
+          "buyer",
+          "placeOfSupply",
+          "interState",
+          "lines",
+          "totals"
+         ],
+         "properties": {
+          "issued": {
+           "type": "boolean"
+          },
+          "number": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "issuedAt": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "url": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "canIssue": {
+           "type": "boolean"
+          },
+          "blockers": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "code",
+             "text"
+            ],
+            "properties": {
+             "code": {
+              "type": "string",
+              "enum": [
+               "setup_needed",
+               "composition_scheme",
+               "e_invoice_needed",
+               "not_ready_for_bill",
+               "already_billed",
+               "buyer_address_needed",
+               "name_not_printable"
+              ]
+             },
+             "text": {
+              "type": "string"
+             }
+            }
+           }
+          },
+          "seller": {
+           "additionalProperties": false,
+           "type": "object",
+           "required": [
+            "name",
+            "gstin",
+            "address"
+           ],
+           "properties": {
+            "name": {
+             "type": "string"
+            },
+            "gstin": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "address": {
+             "type": "string"
+            }
+           }
+          },
+          "buyer": {
+           "additionalProperties": false,
+           "type": "object",
+           "required": [
+            "name",
+            "phone",
+            "address",
+            "gstin"
+           ],
+           "properties": {
+            "name": {
+             "type": "string"
+            },
+            "phone": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "address": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "gstin": {
+             "type": [
+              "string",
+              "null"
+             ]
+            }
+           }
+          },
+          "placeOfSupply": {
+           "type": "string"
+          },
+          "interState": {
+           "type": "boolean"
+          },
+          "lines": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "name",
+             "hsn",
+             "qty",
+             "unitPricePaise",
+             "taxablePaise",
+             "ratePercent",
+             "cgstPaise",
+             "sgstPaise",
+             "igstPaise",
+             "totalPaise"
+            ],
+            "properties": {
+             "name": {
+              "type": "string"
+             },
+             "hsn": {
+              "type": "string"
+             },
+             "qty": {
+              "type": "integer"
+             },
+             "unitPricePaise": {
+              "description": "Money in integer paise (₹1 = 100).",
+              "type": "integer"
+             },
+             "taxablePaise": {
+              "description": "Money in integer paise (₹1 = 100).",
+              "type": "integer"
+             },
+             "ratePercent": {
+              "type": "number"
+             },
+             "cgstPaise": {
+              "description": "Money in integer paise (₹1 = 100).",
+              "type": "integer"
+             },
+             "sgstPaise": {
+              "description": "Money in integer paise (₹1 = 100).",
+              "type": "integer"
+             },
+             "igstPaise": {
+              "description": "Money in integer paise (₹1 = 100).",
+              "type": "integer"
+             },
+             "totalPaise": {
+              "description": "Money in integer paise (₹1 = 100).",
+              "type": "integer"
+             }
+            }
+           }
+          },
+          "totals": {
+           "additionalProperties": false,
+           "type": "object",
+           "required": [
+            "taxablePaise",
+            "cgstPaise",
+            "sgstPaise",
+            "igstPaise",
+            "totalPaise"
+           ],
+           "properties": {
+            "taxablePaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": "integer"
+            },
+            "cgstPaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": "integer"
+            },
+            "sgstPaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": "integer"
+            },
+            "igstPaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": "integer"
+            },
+            "totalPaise": {
+             "description": "Money in integer paise (₹1 = 100).",
+             "type": "integer"
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "dealer"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "buyerName": {
+          "minLength": 2,
+          "maxLength": 100,
+          "type": "string"
+         },
+         "buyerAddress": {
+          "minLength": 5,
+          "maxLength": 300,
+          "type": "string"
+         }
+        },
+        "additionalProperties": false
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/partner/orders/{id}/bill/draft": {
+   "get": {
+    "operationId": "pBillDraft",
+    "summary": "The same as a PDF marked DRAFT, to check before issuing.",
+    "tags": [
+     "partner"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "dealer"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   }
+  },
   "/v1/partner/settlements": {
    "get": {
     "operationId": "pSettlements",
@@ -18988,7 +20099,10 @@
              "status",
              "createdAt",
              "settledAt",
-             "reference"
+             "reference",
+             "expectedOn",
+             "holdReason",
+             "holdText"
             ],
             "properties": {
              "id": {
@@ -19036,6 +20150,34 @@
               ]
              },
              "reference": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "expectedOn": {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "description": "Calendar day in India time, YYYY-MM-DD.",
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "holdReason": {
+              "type": [
+               "string",
+               "null"
+              ],
+              "enum": [
+               "invoice_missing",
+               "return_open",
+               "no_bank_account",
+               "bank_failed",
+               "delayed",
+               null
+              ]
+             },
+             "holdText": {
               "type": [
                "string",
                "null"
@@ -27939,7 +29081,10 @@
              "amountPaise",
              "status",
              "createdAt",
-             "reference"
+             "reference",
+             "expectedOn",
+             "holdReason",
+             "holdText"
             ],
             "properties": {
              "id": {
@@ -27968,6 +29113,34 @@
               "type": "string"
              },
              "reference": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "expectedOn": {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "description": "Calendar day in India time, YYYY-MM-DD.",
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "holdReason": {
+              "type": [
+               "string",
+               "null"
+              ],
+              "enum": [
+               "invoice_missing",
+               "return_open",
+               "no_bank_account",
+               "bank_failed",
+               "delayed",
+               null
+              ]
+             },
+             "holdText": {
               "type": [
                "string",
                "null"
