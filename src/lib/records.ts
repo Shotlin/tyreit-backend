@@ -44,4 +44,5 @@ export async function partnerEvent(q: Db, partnerId: string, kind: string, messa
   await q.query('INSERT INTO partner_events (id, partner_id, kind, part_id, order_number, message, needs_ack, next_ring_at, ring_open) VALUES ($1,$2,$3,$4,$5,$6,$7, now(), $8)', [
     uuid(), partnerId, kind, opts.partId ?? null, opts.orderNumber ?? null, message, opts.needsAck ?? false, kind === 'new_order' || (opts.needsAck ?? false),
   ]);
+  if (kind === 'new_order') await enqueue(q, 'partner_alert', { partnerId, partId: opts.partId, template: 'tyreit_new_order' });
 }

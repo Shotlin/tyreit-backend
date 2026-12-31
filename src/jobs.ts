@@ -11,6 +11,7 @@ import { ringPhones } from './modules/ringing.ts';
 import { repriceBatch, repriceMany, ruleFilter, touchStock } from './modules/pricing.ts';
 import { provider } from './providers/payment.ts';
 import { sendMessage } from './providers/sms.ts';
+import { whatsappShop } from './modules/growth.ts';
 
 const MAX_ATTEMPTS = 10;
 // Jobs mostly wait on a provider, so several run at once; otherwise one slow message holds up the rest past their lease.
@@ -27,6 +28,16 @@ const TOPICS: Record<string, (id: number, payload: any) => Promise<void>> = {
       for (const [channel, status] of sent) await q.query('INSERT INTO notifications (id, user_id, channel, template, body, status) VALUES ($1,$2,$3,$4,$5,$6)', [uuid(), userId, channel, template, body, status]);
       await done(q, id);
     });
+  },
+  /** A WhatsApp to a shop that asked for them, while the order still waits for its answer. */
+  async partner_alert(id, { partnerId, partId, template }) {
+    const w = await one(db, `SELECT s.whatsapp_alerts, coalesce(s.alert_whatsapp, s.phone) AS number, p.status, p.accept_by, o.number AS order_number
+      FROM order_parts p JOIN orders o ON o.id = p.order_id JOIN partners s ON s.id = p.partner_id WHERE p.id = $1 AND p.partner_id = $2`, [partId, partnerId]);
+    if (w?.whatsapp_alerts && w.status === 'placed') {
+      const by = w.accept_by?.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) ?? 'soon';
+      await whatsappShop(partnerId, w.number, template, template === 'tyreit_new_order' ? [w.order_number, by] : [w.order_number]);
+    }
+    await done(db, id);
   },
   async refund(id, { refundId }) {
     const r = await one(db, "SELECT r.*, p.provider_payment_id FROM refunds r LEFT JOIN payments p ON p.id = r.payment_id WHERE r.id = $1 AND r.status = 'processing'", [refundId]);

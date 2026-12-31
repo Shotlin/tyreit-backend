@@ -24,10 +24,11 @@ import { supportHandlers } from './modules/support.ts';
 import { vendorHandlers } from './modules/vendor.ts';
 import { billingHandlers } from './modules/billing.ts';
 import { shopworkHandlers } from './modules/shopwork.ts';
+import { growthHandlers } from './modules/growth.ts';
 
 export const handlers: Handlers = {
   ...authHandlers, ...catalogueHandlers, ...customerHandlers, ...orderHandlers, ...paymentHandlers, ...fileHandlers,
-  ...partnerHandlers, ...adminHandlers, ...backofficeHandlers, ...financeHandlers, ...opsHandlers, ...supportHandlers, ...vendorHandlers, ...billingHandlers, ...shopworkHandlers,
+  ...partnerHandlers, ...adminHandlers, ...backofficeHandlers, ...financeHandlers, ...opsHandlers, ...supportHandlers, ...vendorHandlers, ...billingHandlers, ...shopworkHandlers, ...growthHandlers,
 };
 
 declare module 'fastify' {

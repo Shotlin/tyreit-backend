@@ -9,6 +9,7 @@ import { audit, notify, orderEvent, raise } from '../lib/records.ts';
 import { istDay } from '../lib/time.ts';
 import { setPart } from './lifecycle.ts';
 import { refreshBill } from './money.ts';
+import { recordMiss } from './growth.ts';
 import { act, afterStock, stockItem } from './partner.ts';
 import { touchStock } from './pricing.ts';
 
@@ -184,6 +185,7 @@ export const shopworkHandlers: Handlers = {
       const keep = given.get(l.id)!;
       const missing = l.qty - keep;
       if (!missing) continue;
+      await recordMiss(q, part.partner_id, order.id, l.product_id, missing);
       if (!keep) await q.query('UPDATE order_lines SET part_id = $2 WHERE id = $1', [l.id, rest]);
       else {
         await q.query('UPDATE order_lines SET qty = $2 WHERE id = $1', [l.id, keep]);

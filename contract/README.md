@@ -1,4 +1,4 @@
-# Tyre It contract v1 (1.5)
+# Tyre It contract v1 (1.6)
 
 Owned by the backend chat. Read it; ask for changes in your notes file in `coordination/`.
 
@@ -104,3 +104,11 @@ Tax rates and HSN codes are the setting `gst_codes`. **A CA has not checked them
 **Barcodes.** `GET /v1/partner/barcodes/{code}`; on `NOT_FOUND` let the dealer pick the item and `PUT` it (letters, digits, `.`, `_`, `-`; 4 to 64). Size and week code reading stays in the app.
 
 **Partial accept.** Order lines now have `id`. `POST orders/{partId}/accept-partial` with `have` for every line (not all full, not all zero). The part keeps what you have; the rest appears as a `rejected` part of the same order number. Your shelf count for those items drops to what is already promised. Not possible once the bill is attached.
+
+## What 1.6 added (vendor app, stage 4)
+
+**My shop's numbers.** `GET /v1/partner/insights?days=30`. Show `sentences` first (translate by `code` with `values`), the lists below them. No money, only this shop.
+
+**WhatsApp alerts.** Owner only: `GET/PUT /v1/partner/alerts`, `POST .../alerts/test`. A message goes for each new paid order and again if nobody answers in time. `delivery` is `simulated` until the user has a WhatsApp Business account: say so on screen.
+
+**Warranty claims.** `/v1/partner/warranty-claims`: photos (upload with `purpose=claim`, 1 to 6 images), `weekCode` as on the sidewall (week then year, `3525`), `damage`, status. New event kind `warranty` when the office moves a claim. Office calls: `/v1/admin/warranty-claims`.

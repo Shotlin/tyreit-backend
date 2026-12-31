@@ -49,7 +49,7 @@ test('a helper does the shop work and never sees money, prices or bank details',
 
   // Every other partner call is refused, and the list is spelled out so one cannot be opened by accident.
   const closed = Object.entries(routes).filter(([, r]) => r.path.startsWith('/v1/partner') && Array.isArray(r.auth) && !r.auth.includes('helper'));
-  assert.deepEqual(closed.map(([id]) => id).sort(), ['pBillDraft', 'pBillSetup', 'pBillSetupSet', 'pCatalog', 'pHelperAdd', 'pHelperRemove', 'pHelpers', 'pHolidays', 'pInvoice', 'pMoney', 'pOfferAdd', 'pPause', 'pProfileChange', 'pSettlements', 'pStatement', 'pWeek']);
+  assert.deepEqual(closed.map(([id]) => id).sort(), ['pAlerts', 'pAlertsSet', 'pAlertsTest', 'pBillDraft', 'pBillSetup', 'pBillSetupSet', 'pCatalog', 'pHelperAdd', 'pHelperRemove', 'pHelpers', 'pHolidays', 'pInvoice', 'pMoney', 'pOfferAdd', 'pPause', 'pProfileChange', 'pSettlements', 'pStatement', 'pWeek']);
   for (const [, r] of closed) await fails('FORBIDDEN', r.method, r.path.replace(/:\w+/g, part.id), { token: h.token });
 
   // A helper can make the bill so the tyres may leave, without seeing it.

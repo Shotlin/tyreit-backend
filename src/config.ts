@@ -26,6 +26,10 @@ export const config = {
   /** 'simulated', 'fcm' (needs FIREBASE_SERVICE_ACCOUNT_FILE) or 'off'. */
   pushProvider: env.PUSH_PROVIDER ?? 'simulated',
   firebaseAccountFile: env.FIREBASE_SERVICE_ACCOUNT_FILE ?? '',
+  whatsappProvider: env.WHATSAPP_PROVIDER ?? 'simulated',
+  whatsappToken: env.WHATSAPP_TOKEN ?? '',
+  whatsappPhoneId: env.WHATSAPP_PHONE_NUMBER_ID ?? '',
+  whatsappApiVersion: env.WHATSAPP_API_VERSION ?? '',
   fileDir: env.FILE_DIR ?? 'var/files',
   publicUrl: env.PUBLIC_URL ?? `http://localhost:${env.PORT ?? 4400}`,
   corsOrigins: (env.CORS_ORIGINS ?? [5173, 5180, 5190, 5200, 5300, 4173].flatMap((p) => [`http://localhost:${p}`, `http://127.0.0.1:${p}`]).join(',')).split(','),
@@ -44,6 +48,8 @@ if (production) {
   if (!config.publicUrl.startsWith('https://')) throw new Error('PUBLIC_URL must be https in production');
   if (config.corsOrigins.some((o) => /localhost|127\.0\.0\.1|\*/.test(o))) throw new Error('CORS_ORIGINS must list the real web addresses in production');
   if (!['fcm', 'off'].includes(config.pushProvider)) throw new Error('PUSH_PROVIDER must be fcm or off in production');
+  if (!['cloud', 'off'].includes(config.whatsappProvider)) throw new Error('WHATSAPP_PROVIDER must be cloud or off in production');
 }
 if (config.pushProvider === 'fcm' && !config.firebaseAccountFile) throw new Error('PUSH_PROVIDER=fcm needs FIREBASE_SERVICE_ACCOUNT_FILE');
+if (config.whatsappProvider === 'cloud' && !(config.whatsappToken && config.whatsappPhoneId && config.whatsappApiVersion)) throw new Error('WHATSAPP_PROVIDER=cloud needs WHATSAPP_TOKEN, WHATSAPP_PHONE_NUMBER_ID and WHATSAPP_API_VERSION');
 export const devProviders = { payment: config.paymentProvider === 'simulated', sms: config.smsProvider === 'console' };

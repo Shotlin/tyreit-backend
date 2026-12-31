@@ -1,6 +1,6 @@
 // Every endpoint of contract v1. The server validates against these, filters responses with them,
 // and contract/openapi.json is generated from them, so the document cannot drift from the code.
-import { AUDIENCES, CHANGE_STATUSES, CHANGE_TYPES, CONDITIONS, EXCEPTION_KINDS, JOB_STATUSES, LANGS, OFFER_STATUSES, ORDER_STATUSES, PARTNER_STATUSES, PRODUCT_TYPES, SEGMENTS, SERVICE_TYPES, SUBORDER_STATUSES, TASK_STATUSES, TASK_TYPES, TICKET_STATUSES, TICKET_TOPICS, COUPON_KINDS, LEDGER_ACCOUNTS, PRIORITIES, RETURN_CONDITIONS, SEVERITIES, ROLES, type Role, PLATFORMS, STOCK_REASONS, PAYOUT_HOLDS } from './enums.ts';
+import { AUDIENCES, CHANGE_STATUSES, CHANGE_TYPES, CONDITIONS, EXCEPTION_KINDS, JOB_STATUSES, LANGS, OFFER_STATUSES, ORDER_STATUSES, PARTNER_STATUSES, PRODUCT_TYPES, SEGMENTS, SERVICE_TYPES, SUBORDER_STATUSES, TASK_STATUSES, TASK_TYPES, TICKET_STATUSES, TICKET_TOPICS, COUPON_KINDS, LEDGER_ACCOUNTS, PRIORITIES, RETURN_CONDITIONS, SEVERITIES, ROLES, type Role, PLATFORMS, STOCK_REASONS, PAYOUT_HOLDS, WARRANTY_DAMAGE, WARRANTY_STATUSES } from './enums.ts';
 import * as M from './models.ts';
 import { Bool, Day, Id, Int, items, json, Lat, Lng, list, nullable, Num, obj, ok, oneOf, opt, page, pageQuery, Paise, Phone, range, S, text, Time, type TSchema } from './schema.ts';
 
@@ -188,6 +188,16 @@ export const routes = {
   pCounterSaleUndo: post('/v1/partner/counter-sales/:id/undo', H, 'Put the tyres back. Within 24 hours.', {}, M.CounterSale, { idem: true }),
   pBarcode: get('/v1/partner/barcodes/:code', H, 'Which of your items carries this barcode. NOT_FOUND if not learnt yet.', M.StockItem),
   pBarcodeSet: put('/v1/partner/barcodes/:code', H, 'Remember a barcode for an item, after the first scan.', { offerId: Id }, M.StockItem),
+  pInsights: get('/v1/partner/insights', H, 'This shop\'s own numbers: what sells, what is running out, what was asked for, how fast orders are answered.', M.ShopInsights, { days: opt(range(7, 90)) }),
+  pAlerts: get('/v1/partner/alerts', D, 'WhatsApp alert choices.', M.AlertSettings),
+  pAlertsSet: put('/v1/partner/alerts', D, 'Turn WhatsApp alerts on or off. Turning them on is the dealer\'s consent to receive them.', { whatsapp: Bool, number: opt(Phone) }, M.AlertSettings),
+  pAlertsTest: post('/v1/partner/alerts/test', D, 'Send one test message.', {}, obj({ delivery: oneOf(['live', 'simulated', 'off']), status: oneOf(['sent', 'failed']) })),
+  pWarrantyClaims: get('/v1/partner/warranty-claims', H, 'Own warranty claims, newest first.', items(M.WarrantyClaim), { status: opt(oneOf(WARRANTY_STATUSES)) }),
+  pWarrantyClaim: get('/v1/partner/warranty-claims/:id', H, 'One claim.', M.WarrantyClaim),
+  pWarrantyAdd: post('/v1/partner/warranty-claims', H, 'Send a claim to the office with photos (upload with purpose=claim).', { tyreName: text(120, 2), size: opt(text(40)), weekCode: opt({ type: 'string', pattern: '^(0[1-9]|[1-4]\\d|5[0-3])\\d\\d$' } as any), serial: opt(text(40)), damage: oneOf(WARRANTY_DAMAGE), notes: opt(text(1000)), orderNumber: opt(text(40)), customerName: opt(text(80)), customerPhone: opt(Phone), fileIds: list(Id, 6) }, M.WarrantyClaim, { idem: true }),
+  pWarrantyPhotos: post('/v1/partner/warranty-claims/:id/photos', H, 'Add photos the office asked for.', { fileIds: list(Id, 6) }, M.WarrantyClaim),
+  aWarrantyClaims: get('/v1/admin/warranty-claims', OPS, 'Warranty claims from dealers.', items(M.AdminWarrantyClaim), { status: opt(oneOf(WARRANTY_STATUSES)) }),
+  aWarrantyUpdate: post('/v1/admin/warranty-claims/:id/status', OPS, 'Move a claim on. The dealer is told. A note is needed to reject.', { status: oneOf(WARRANTY_STATUSES), note: opt(text(500)) }, M.AdminWarrantyClaim),
   pSettlements: get('/v1/partner/settlements', D, 'Own payouts.', page(M.Settlement), { ...pageQuery }),
 
   // ---------------------------------------------------------------- staff (dashboard)

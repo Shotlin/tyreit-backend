@@ -10,6 +10,7 @@ import { plusMinutes } from '../lib/time.ts';
 import { ownFiles } from './files.ts';
 import { fulfilPart, lockOrder, recompute, setPart } from './lifecycle.ts';
 import { reprice, touchStock } from './pricing.ts';
+import { recordMiss } from './growth.ts';
 import { payoutDates } from './payouts.ts';
 import { answered } from './ringing.ts';
 import { openTicket } from './support.ts';
@@ -103,6 +104,7 @@ const partnerChangeView = (x: any) => ({
 export async function answerStock(q: Db, part: any, order: any, available: boolean, reason: string | undefined, who: ReturnType<typeof actor>) {
   if (part.status !== 'awaiting_confirmation') throw new AppError('INVALID_STATE', 'No stock check is waiting on this order.');
   if (!available) {
+    for (const l of await rows(q, 'SELECT product_id, qty FROM order_lines WHERE part_id = $1', [part.id])) await recordMiss(q, part.partner_id, order.id, l.product_id, l.qty);
     await q.query('UPDATE partners SET rejected_count = rejected_count + 1 WHERE id = $1', [part.partner_id]);
     await q.query('UPDATE order_parts SET reject_reason = $2 WHERE id = $1', [part.id, reason ?? 'Not in stock']);
     await raise(q, 'partner_rejected', `Stock not available: ${reason ?? 'no reason given'}`, order.id, part.id);
@@ -201,6 +203,7 @@ export const partnerHandlers: Handlers = {
   pReject: (c) => act(c, async (q, part, order) => {
     if (part.status !== 'placed' && part.status !== 'accepted') throw new AppError('INVALID_STATE');
     await setPart(q, part, 'rejected', actor(c));
+    for (const l of await rows(q, 'SELECT product_id, qty FROM order_lines WHERE part_id = $1', [part.id])) await recordMiss(q, part.partner_id, order.id, l.product_id, l.qty);
     await q.query('UPDATE order_parts SET reject_reason = $2 WHERE id = $1', [part.id, c.body.reason]);
     await raise(q, 'partner_rejected', c.body.reason, order.id, part.id);
     await orderEvent(q, order.id, 'sourcing', 'We are arranging these tyres for you.', actor(c), { partId: part.id });

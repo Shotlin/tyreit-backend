@@ -2,7 +2,7 @@
  "openapi": "3.1.0",
  "info": {
   "title": "Tyre It API",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "Contract v1. Money is integer paise. Days are India calendar days. See contract/README.md."
  },
  "servers": [
@@ -15174,7 +15174,8 @@
                "stock_check",
                "payment_received",
                "payout",
-               "booking"
+               "booking",
+               "warranty"
               ]
              },
              "partId": {
@@ -15590,7 +15591,8 @@
                "stock_check",
                "payment_received",
                "payout",
-               "booking"
+               "booking",
+               "warranty"
               ]
              },
              "partId": {
@@ -16382,7 +16384,8 @@
                "stock_check",
                "payment_received",
                "payout",
-               "booking"
+               "booking",
+               "warranty"
               ]
              },
              "partId": {
@@ -16550,7 +16553,8 @@
                "stock_check",
                "payment_received",
                "payout",
-               "booking"
+               "booking",
+               "warranty"
               ]
              },
              "partId": {
@@ -21827,6 +21831,1992 @@
         },
         "required": [
          "offerId"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/partner/insights": {
+   "get": {
+    "operationId": "pInsights",
+    "summary": "This shop's own numbers: what sells, what is running out, what was asked for, how fast orders are answered.",
+    "tags": [
+     "partner"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "days",
+          "since",
+          "sentences",
+          "topSellers",
+          "runningOut",
+          "missed",
+          "answers"
+         ],
+         "properties": {
+          "days": {
+           "type": "integer"
+          },
+          "since": {
+           "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+           "description": "Calendar day in India time, YYYY-MM-DD.",
+           "type": "string"
+          },
+          "sentences": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "code",
+             "tone",
+             "text",
+             "values"
+            ],
+            "properties": {
+             "code": {
+              "type": "string",
+              "enum": [
+               "top_seller",
+               "running_out",
+               "asked_but_none",
+               "could_not_supply",
+               "answer_time",
+               "on_time",
+               "nothing_yet"
+              ]
+             },
+             "tone": {
+              "type": "string",
+              "enum": [
+               "good",
+               "warn",
+               "info"
+              ]
+             },
+             "text": {
+              "type": "string"
+             },
+             "values": {}
+            }
+           }
+          },
+          "topSellers": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "offerId",
+             "name",
+             "size",
+             "sold",
+             "online",
+             "counter",
+             "free"
+            ],
+            "properties": {
+             "offerId": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
+             "name": {
+              "type": "string"
+             },
+             "size": {
+              "type": "string"
+             },
+             "sold": {
+              "type": "integer"
+             },
+             "online": {
+              "type": "integer"
+             },
+             "counter": {
+              "type": "integer"
+             },
+             "free": {
+              "type": "integer"
+             }
+            }
+           }
+          },
+          "runningOut": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "offerId",
+             "name",
+             "size",
+             "free",
+             "soldPerWeek",
+             "daysLeft"
+            ],
+            "properties": {
+             "offerId": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
+             "name": {
+              "type": "string"
+             },
+             "size": {
+              "type": "string"
+             },
+             "free": {
+              "type": "integer"
+             },
+             "soldPerWeek": {
+              "type": "number"
+             },
+             "daysLeft": {
+              "type": [
+               "integer",
+               "null"
+              ]
+             }
+            }
+           }
+          },
+          "missed": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "productId",
+             "name",
+             "size",
+             "waiting",
+             "refused"
+            ],
+            "properties": {
+             "productId": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
+             "name": {
+              "type": "string"
+             },
+             "size": {
+              "type": "string"
+             },
+             "waiting": {
+              "type": "integer"
+             },
+             "refused": {
+              "type": "integer"
+             }
+            }
+           }
+          },
+          "answers": {
+           "additionalProperties": false,
+           "type": "object",
+           "required": [
+            "orders",
+            "medianMinutes",
+            "onTimePercent",
+            "late"
+           ],
+           "properties": {
+            "orders": {
+             "type": "integer"
+            },
+            "medianMinutes": {
+             "type": [
+              "integer",
+              "null"
+             ]
+            },
+            "onTimePercent": {
+             "type": [
+              "integer",
+              "null"
+             ]
+            },
+            "late": {
+             "type": "integer"
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "dealer",
+     "helper"
+    ],
+    "parameters": [
+     {
+      "name": "days",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "minimum": 7,
+       "maximum": 90,
+       "type": "integer"
+      }
+     }
+    ]
+   }
+  },
+  "/v1/partner/alerts": {
+   "get": {
+    "operationId": "pAlerts",
+    "summary": "WhatsApp alert choices.",
+    "tags": [
+     "partner"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "whatsapp",
+          "number",
+          "delivery",
+          "lastSentAt",
+          "lastStatus"
+         ],
+         "properties": {
+          "whatsapp": {
+           "type": "boolean"
+          },
+          "number": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "delivery": {
+           "type": "string",
+           "enum": [
+            "live",
+            "simulated",
+            "off"
+           ]
+          },
+          "lastSentAt": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "lastStatus": {
+           "type": [
+            "string",
+            "null"
+           ]
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "dealer"
+    ]
+   },
+   "put": {
+    "operationId": "pAlertsSet",
+    "summary": "Turn WhatsApp alerts on or off. Turning them on is the dealer's consent to receive them.",
+    "tags": [
+     "partner"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "whatsapp",
+          "number",
+          "delivery",
+          "lastSentAt",
+          "lastStatus"
+         ],
+         "properties": {
+          "whatsapp": {
+           "type": "boolean"
+          },
+          "number": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "delivery": {
+           "type": "string",
+           "enum": [
+            "live",
+            "simulated",
+            "off"
+           ]
+          },
+          "lastSentAt": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "lastStatus": {
+           "type": [
+            "string",
+            "null"
+           ]
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "dealer"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "whatsapp": {
+          "type": "boolean"
+         },
+         "number": {
+          "pattern": "^\\+91[6-9]\\d{9}$",
+          "description": "Indian mobile as +91XXXXXXXXXX.",
+          "type": "string"
+         }
+        },
+        "required": [
+         "whatsapp"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/partner/alerts/test": {
+   "post": {
+    "operationId": "pAlertsTest",
+    "summary": "Send one test message.",
+    "tags": [
+     "partner"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "delivery",
+          "status"
+         ],
+         "properties": {
+          "delivery": {
+           "type": "string",
+           "enum": [
+            "live",
+            "simulated",
+            "off"
+           ]
+          },
+          "status": {
+           "type": "string",
+           "enum": [
+            "sent",
+            "failed"
+           ]
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "dealer"
+    ]
+   }
+  },
+  "/v1/partner/warranty-claims": {
+   "get": {
+    "operationId": "pWarrantyClaims",
+    "summary": "Own warranty claims, newest first.",
+    "tags": [
+     "partner"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "items"
+         ],
+         "properties": {
+          "items": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "id",
+             "number",
+             "at",
+             "updatedAt",
+             "status",
+             "tyreName",
+             "size",
+             "weekCode",
+             "serial",
+             "damage",
+             "notes",
+             "orderNumber",
+             "customerName",
+             "customerPhone",
+             "officeNote",
+             "photos",
+             "history"
+            ],
+            "properties": {
+             "id": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
+             "number": {
+              "type": "string"
+             },
+             "at": {
+              "description": "ISO 8601 timestamp, UTC.",
+              "type": "string"
+             },
+             "updatedAt": {
+              "description": "ISO 8601 timestamp, UTC.",
+              "type": "string"
+             },
+             "status": {
+              "type": "string",
+              "enum": [
+               "submitted",
+               "reviewing",
+               "sent_to_maker",
+               "approved",
+               "rejected",
+               "closed"
+              ]
+             },
+             "tyreName": {
+              "type": "string"
+             },
+             "size": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "weekCode": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "serial": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "damage": {
+              "type": "string",
+              "enum": [
+               "manufacturing_defect",
+               "sidewall_cut",
+               "bulge",
+               "tread_separation",
+               "uneven_wear",
+               "bead_damage",
+               "crack",
+               "other"
+              ]
+             },
+             "notes": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "orderNumber": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "customerName": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "customerPhone": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "officeNote": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "photos": {
+              "type": "array",
+              "items": {
+               "additionalProperties": false,
+               "type": "object",
+               "required": [
+                "fileId",
+                "url"
+               ],
+               "properties": {
+                "fileId": {
+                 "description": "Opaque id (UUID).",
+                 "type": "string"
+                },
+                "url": {
+                 "type": "string"
+                }
+               }
+              }
+             },
+             "history": {
+              "type": "array",
+              "items": {
+               "additionalProperties": false,
+               "type": "object",
+               "required": [
+                "at",
+                "status",
+                "note"
+               ],
+               "properties": {
+                "at": {
+                 "description": "ISO 8601 timestamp, UTC.",
+                 "type": "string"
+                },
+                "status": {
+                 "type": "string",
+                 "enum": [
+                  "submitted",
+                  "reviewing",
+                  "sent_to_maker",
+                  "approved",
+                  "rejected",
+                  "closed"
+                 ]
+                },
+                "note": {
+                 "type": [
+                  "string",
+                  "null"
+                 ]
+                }
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "dealer",
+     "helper"
+    ],
+    "parameters": [
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "submitted",
+        "reviewing",
+        "sent_to_maker",
+        "approved",
+        "rejected",
+        "closed"
+       ]
+      }
+     }
+    ]
+   },
+   "post": {
+    "operationId": "pWarrantyAdd",
+    "summary": "Send a claim to the office with photos (upload with purpose=claim).",
+    "tags": [
+     "partner"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "id",
+          "number",
+          "at",
+          "updatedAt",
+          "status",
+          "tyreName",
+          "size",
+          "weekCode",
+          "serial",
+          "damage",
+          "notes",
+          "orderNumber",
+          "customerName",
+          "customerPhone",
+          "officeNote",
+          "photos",
+          "history"
+         ],
+         "properties": {
+          "id": {
+           "description": "Opaque id (UUID).",
+           "type": "string"
+          },
+          "number": {
+           "type": "string"
+          },
+          "at": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": "string"
+          },
+          "updatedAt": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": "string"
+          },
+          "status": {
+           "type": "string",
+           "enum": [
+            "submitted",
+            "reviewing",
+            "sent_to_maker",
+            "approved",
+            "rejected",
+            "closed"
+           ]
+          },
+          "tyreName": {
+           "type": "string"
+          },
+          "size": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "weekCode": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "serial": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "damage": {
+           "type": "string",
+           "enum": [
+            "manufacturing_defect",
+            "sidewall_cut",
+            "bulge",
+            "tread_separation",
+            "uneven_wear",
+            "bead_damage",
+            "crack",
+            "other"
+           ]
+          },
+          "notes": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "orderNumber": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "customerName": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "customerPhone": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "officeNote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "photos": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "fileId",
+             "url"
+            ],
+            "properties": {
+             "fileId": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
+             "url": {
+              "type": "string"
+             }
+            }
+           }
+          },
+          "history": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "at",
+             "status",
+             "note"
+            ],
+            "properties": {
+             "at": {
+              "description": "ISO 8601 timestamp, UTC.",
+              "type": "string"
+             },
+             "status": {
+              "type": "string",
+              "enum": [
+               "submitted",
+               "reviewing",
+               "sent_to_maker",
+               "approved",
+               "rejected",
+               "closed"
+              ]
+             },
+             "note": {
+              "type": [
+               "string",
+               "null"
+              ]
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "dealer",
+     "helper"
+    ],
+    "parameters": [
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "tyreName": {
+          "minLength": 2,
+          "maxLength": 120,
+          "type": "string"
+         },
+         "size": {
+          "minLength": 0,
+          "maxLength": 40,
+          "type": "string"
+         },
+         "weekCode": {
+          "type": "string",
+          "pattern": "^(0[1-9]|[1-4]\\d|5[0-3])\\d\\d$"
+         },
+         "serial": {
+          "minLength": 0,
+          "maxLength": 40,
+          "type": "string"
+         },
+         "damage": {
+          "type": "string",
+          "enum": [
+           "manufacturing_defect",
+           "sidewall_cut",
+           "bulge",
+           "tread_separation",
+           "uneven_wear",
+           "bead_damage",
+           "crack",
+           "other"
+          ]
+         },
+         "notes": {
+          "minLength": 0,
+          "maxLength": 1000,
+          "type": "string"
+         },
+         "orderNumber": {
+          "minLength": 0,
+          "maxLength": 40,
+          "type": "string"
+         },
+         "customerName": {
+          "minLength": 0,
+          "maxLength": 80,
+          "type": "string"
+         },
+         "customerPhone": {
+          "pattern": "^\\+91[6-9]\\d{9}$",
+          "description": "Indian mobile as +91XXXXXXXXXX.",
+          "type": "string"
+         },
+         "fileIds": {
+          "maxItems": 6,
+          "type": "array",
+          "items": {
+           "description": "Opaque id (UUID).",
+           "type": "string"
+          }
+         }
+        },
+        "required": [
+         "tyreName",
+         "damage",
+         "fileIds"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/partner/warranty-claims/{id}": {
+   "get": {
+    "operationId": "pWarrantyClaim",
+    "summary": "One claim.",
+    "tags": [
+     "partner"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "id",
+          "number",
+          "at",
+          "updatedAt",
+          "status",
+          "tyreName",
+          "size",
+          "weekCode",
+          "serial",
+          "damage",
+          "notes",
+          "orderNumber",
+          "customerName",
+          "customerPhone",
+          "officeNote",
+          "photos",
+          "history"
+         ],
+         "properties": {
+          "id": {
+           "description": "Opaque id (UUID).",
+           "type": "string"
+          },
+          "number": {
+           "type": "string"
+          },
+          "at": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": "string"
+          },
+          "updatedAt": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": "string"
+          },
+          "status": {
+           "type": "string",
+           "enum": [
+            "submitted",
+            "reviewing",
+            "sent_to_maker",
+            "approved",
+            "rejected",
+            "closed"
+           ]
+          },
+          "tyreName": {
+           "type": "string"
+          },
+          "size": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "weekCode": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "serial": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "damage": {
+           "type": "string",
+           "enum": [
+            "manufacturing_defect",
+            "sidewall_cut",
+            "bulge",
+            "tread_separation",
+            "uneven_wear",
+            "bead_damage",
+            "crack",
+            "other"
+           ]
+          },
+          "notes": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "orderNumber": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "customerName": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "customerPhone": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "officeNote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "photos": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "fileId",
+             "url"
+            ],
+            "properties": {
+             "fileId": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
+             "url": {
+              "type": "string"
+             }
+            }
+           }
+          },
+          "history": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "at",
+             "status",
+             "note"
+            ],
+            "properties": {
+             "at": {
+              "description": "ISO 8601 timestamp, UTC.",
+              "type": "string"
+             },
+             "status": {
+              "type": "string",
+              "enum": [
+               "submitted",
+               "reviewing",
+               "sent_to_maker",
+               "approved",
+               "rejected",
+               "closed"
+              ]
+             },
+             "note": {
+              "type": [
+               "string",
+               "null"
+              ]
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "dealer",
+     "helper"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   }
+  },
+  "/v1/partner/warranty-claims/{id}/photos": {
+   "post": {
+    "operationId": "pWarrantyPhotos",
+    "summary": "Add photos the office asked for.",
+    "tags": [
+     "partner"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "id",
+          "number",
+          "at",
+          "updatedAt",
+          "status",
+          "tyreName",
+          "size",
+          "weekCode",
+          "serial",
+          "damage",
+          "notes",
+          "orderNumber",
+          "customerName",
+          "customerPhone",
+          "officeNote",
+          "photos",
+          "history"
+         ],
+         "properties": {
+          "id": {
+           "description": "Opaque id (UUID).",
+           "type": "string"
+          },
+          "number": {
+           "type": "string"
+          },
+          "at": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": "string"
+          },
+          "updatedAt": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": "string"
+          },
+          "status": {
+           "type": "string",
+           "enum": [
+            "submitted",
+            "reviewing",
+            "sent_to_maker",
+            "approved",
+            "rejected",
+            "closed"
+           ]
+          },
+          "tyreName": {
+           "type": "string"
+          },
+          "size": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "weekCode": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "serial": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "damage": {
+           "type": "string",
+           "enum": [
+            "manufacturing_defect",
+            "sidewall_cut",
+            "bulge",
+            "tread_separation",
+            "uneven_wear",
+            "bead_damage",
+            "crack",
+            "other"
+           ]
+          },
+          "notes": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "orderNumber": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "customerName": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "customerPhone": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "officeNote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "photos": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "fileId",
+             "url"
+            ],
+            "properties": {
+             "fileId": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
+             "url": {
+              "type": "string"
+             }
+            }
+           }
+          },
+          "history": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "at",
+             "status",
+             "note"
+            ],
+            "properties": {
+             "at": {
+              "description": "ISO 8601 timestamp, UTC.",
+              "type": "string"
+             },
+             "status": {
+              "type": "string",
+              "enum": [
+               "submitted",
+               "reviewing",
+               "sent_to_maker",
+               "approved",
+               "rejected",
+               "closed"
+              ]
+             },
+             "note": {
+              "type": [
+               "string",
+               "null"
+              ]
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "dealer",
+     "helper"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "fileIds": {
+          "maxItems": 6,
+          "type": "array",
+          "items": {
+           "description": "Opaque id (UUID).",
+           "type": "string"
+          }
+         }
+        },
+        "required": [
+         "fileIds"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/admin/warranty-claims": {
+   "get": {
+    "operationId": "aWarrantyClaims",
+    "summary": "Warranty claims from dealers.",
+    "tags": [
+     "admin"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "items"
+         ],
+         "properties": {
+          "items": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "id",
+             "number",
+             "at",
+             "updatedAt",
+             "status",
+             "tyreName",
+             "size",
+             "weekCode",
+             "serial",
+             "damage",
+             "notes",
+             "orderNumber",
+             "customerName",
+             "customerPhone",
+             "officeNote",
+             "photos",
+             "history",
+             "partnerId",
+             "partnerName"
+            ],
+            "properties": {
+             "id": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
+             "number": {
+              "type": "string"
+             },
+             "at": {
+              "description": "ISO 8601 timestamp, UTC.",
+              "type": "string"
+             },
+             "updatedAt": {
+              "description": "ISO 8601 timestamp, UTC.",
+              "type": "string"
+             },
+             "status": {
+              "type": "string",
+              "enum": [
+               "submitted",
+               "reviewing",
+               "sent_to_maker",
+               "approved",
+               "rejected",
+               "closed"
+              ]
+             },
+             "tyreName": {
+              "type": "string"
+             },
+             "size": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "weekCode": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "serial": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "damage": {
+              "type": "string",
+              "enum": [
+               "manufacturing_defect",
+               "sidewall_cut",
+               "bulge",
+               "tread_separation",
+               "uneven_wear",
+               "bead_damage",
+               "crack",
+               "other"
+              ]
+             },
+             "notes": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "orderNumber": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "customerName": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "customerPhone": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "officeNote": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "photos": {
+              "type": "array",
+              "items": {
+               "additionalProperties": false,
+               "type": "object",
+               "required": [
+                "fileId",
+                "url"
+               ],
+               "properties": {
+                "fileId": {
+                 "description": "Opaque id (UUID).",
+                 "type": "string"
+                },
+                "url": {
+                 "type": "string"
+                }
+               }
+              }
+             },
+             "history": {
+              "type": "array",
+              "items": {
+               "additionalProperties": false,
+               "type": "object",
+               "required": [
+                "at",
+                "status",
+                "note"
+               ],
+               "properties": {
+                "at": {
+                 "description": "ISO 8601 timestamp, UTC.",
+                 "type": "string"
+                },
+                "status": {
+                 "type": "string",
+                 "enum": [
+                  "submitted",
+                  "reviewing",
+                  "sent_to_maker",
+                  "approved",
+                  "rejected",
+                  "closed"
+                 ]
+                },
+                "note": {
+                 "type": [
+                  "string",
+                  "null"
+                 ]
+                }
+               }
+              }
+             },
+             "partnerId": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
+             "partnerName": {
+              "type": "string"
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "owner",
+     "ops"
+    ],
+    "parameters": [
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "submitted",
+        "reviewing",
+        "sent_to_maker",
+        "approved",
+        "rejected",
+        "closed"
+       ]
+      }
+     }
+    ]
+   }
+  },
+  "/v1/admin/warranty-claims/{id}/status": {
+   "post": {
+    "operationId": "aWarrantyUpdate",
+    "summary": "Move a claim on. The dealer is told. A note is needed to reject.",
+    "tags": [
+     "admin"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "id",
+          "number",
+          "at",
+          "updatedAt",
+          "status",
+          "tyreName",
+          "size",
+          "weekCode",
+          "serial",
+          "damage",
+          "notes",
+          "orderNumber",
+          "customerName",
+          "customerPhone",
+          "officeNote",
+          "photos",
+          "history",
+          "partnerId",
+          "partnerName"
+         ],
+         "properties": {
+          "id": {
+           "description": "Opaque id (UUID).",
+           "type": "string"
+          },
+          "number": {
+           "type": "string"
+          },
+          "at": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": "string"
+          },
+          "updatedAt": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": "string"
+          },
+          "status": {
+           "type": "string",
+           "enum": [
+            "submitted",
+            "reviewing",
+            "sent_to_maker",
+            "approved",
+            "rejected",
+            "closed"
+           ]
+          },
+          "tyreName": {
+           "type": "string"
+          },
+          "size": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "weekCode": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "serial": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "damage": {
+           "type": "string",
+           "enum": [
+            "manufacturing_defect",
+            "sidewall_cut",
+            "bulge",
+            "tread_separation",
+            "uneven_wear",
+            "bead_damage",
+            "crack",
+            "other"
+           ]
+          },
+          "notes": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "orderNumber": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "customerName": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "customerPhone": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "officeNote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "photos": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "fileId",
+             "url"
+            ],
+            "properties": {
+             "fileId": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
+             "url": {
+              "type": "string"
+             }
+            }
+           }
+          },
+          "history": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "at",
+             "status",
+             "note"
+            ],
+            "properties": {
+             "at": {
+              "description": "ISO 8601 timestamp, UTC.",
+              "type": "string"
+             },
+             "status": {
+              "type": "string",
+              "enum": [
+               "submitted",
+               "reviewing",
+               "sent_to_maker",
+               "approved",
+               "rejected",
+               "closed"
+              ]
+             },
+             "note": {
+              "type": [
+               "string",
+               "null"
+              ]
+             }
+            }
+           }
+          },
+          "partnerId": {
+           "description": "Opaque id (UUID).",
+           "type": "string"
+          },
+          "partnerName": {
+           "type": "string"
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "owner",
+     "ops"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "status": {
+          "type": "string",
+          "enum": [
+           "submitted",
+           "reviewing",
+           "sent_to_maker",
+           "approved",
+           "rejected",
+           "closed"
+          ]
+         },
+         "note": {
+          "minLength": 0,
+          "maxLength": 500,
+          "type": "string"
+         }
+        },
+        "required": [
+         "status"
         ],
         "additionalProperties": false
        }

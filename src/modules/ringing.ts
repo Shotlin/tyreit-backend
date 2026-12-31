@@ -1,7 +1,7 @@
 // Order alerts: ring the shop's phones until someone answers, then tell the office. Runs in the worker;
 // any number of workers may run it, because each event is leased before anything is sent.
 import { db, one, rows } from '../lib/db.ts';
-import { raise } from '../lib/records.ts';
+import { enqueue, raise } from '../lib/records.ts';
 import { settings } from '../lib/settings.ts';
 import { plusMinutes } from '../lib/time.ts';
 import { sendPush } from '../providers/push.ts';
@@ -66,6 +66,7 @@ async function step(e: any, now: Date) {
   const since: Date = e.rings ? e.ring_from : now;
   if (!e.escalated_at && state.order_id && now >= plusMinutes(since, s.ring_escalate_after_seconds / 60)) {
     await raise(db, 'missed_sla', `No answer from the service partner after ${Math.round(s.ring_escalate_after_seconds / 60)} minutes. Please phone them.`, state.order_id, e.part_id);
+    if (e.kind === 'new_order' && e.part_id) await enqueue(db, 'partner_alert', { partnerId: e.partner_id, partId: e.part_id, template: 'tyreit_answer_now' });
     await db.query('UPDATE partner_events SET escalated_at = $2 WHERE id = $1', [e.id, now]);
   }
   if ((answerBy && now >= answerBy) || now >= plusMinutes(since, s.ring_max_minutes)) return finish(e.id, false);

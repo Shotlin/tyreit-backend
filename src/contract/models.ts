@@ -1,5 +1,5 @@
 // Shapes returned by the API. Customer-facing shapes never carry a partner's name, net price or commission.
-import { AUDIENCES, BILL_BLOCKERS, CHANGE_STATUSES, CHANGE_TYPES, CONDITIONS, COUPON_KINDS, EXCEPTION_KINDS, JOB_NEXT_STEPS, JOB_STATUSES, JOB_TYRE_STATES, LANGS, OFFER_STATUSES, OPEN_REASONS, ORDER_STATUSES, PARTNER_EVENT_KINDS, PARTNER_STATUSES, PAYMENT_STATUSES, PAYOUT_HOLDS, PRIORITIES, PRODUCT_TYPES, RETURN_CONDITIONS, ROLES, SEGMENTS, SERVICE_TYPES, SEVERITIES, SUBORDER_STATUSES, TASK_STATUSES, TASK_TYPES, TICKET_STATUSES, TICKET_TOPICS } from './enums.ts';
+import { AUDIENCES, BILL_BLOCKERS, CHANGE_STATUSES, CHANGE_TYPES, CONDITIONS, COUPON_KINDS, EXCEPTION_KINDS, JOB_NEXT_STEPS, JOB_STATUSES, JOB_TYRE_STATES, LANGS, OFFER_STATUSES, OPEN_REASONS, ORDER_STATUSES, PARTNER_EVENT_KINDS, PARTNER_STATUSES, PAYMENT_STATUSES, PAYOUT_HOLDS, PRIORITIES, PRODUCT_TYPES, RETURN_CONDITIONS, ROLES, SEGMENTS, SERVICE_TYPES, SEVERITIES, SUBORDER_STATUSES, TASK_STATUSES, TASK_TYPES, TICKET_STATUSES, TICKET_TOPICS, INSIGHT_CODES, WARRANTY_DAMAGE, WARRANTY_STATUSES } from './enums.ts';
 import { Bool, Day, Id, Int, json, Lat, Lng, list, nullable, Num, obj, oneOf, opt, Paise, Phone, S, text, Time, HHMM, range } from './schema.ts';
 
 export const User = obj({ id: Id, phone: Phone, name: nullable(S), role: oneOf(ROLES), lang: oneOf(LANGS), partnerId: nullable(Id) });
@@ -269,3 +269,21 @@ export const CounterSale = obj({
   /** True when fewer tyres are left than are promised to online orders. */
   shortForOrders: Bool,
 });
+
+export const ShopInsights = obj({
+  days: Int, since: Day,
+  /** What to tell the dealer first, in order. Translate by `code` with `values`. */
+  sentences: list(obj({ code: oneOf(INSIGHT_CODES), tone: oneOf(['good', 'warn', 'info']), text: S, values: json })),
+  topSellers: list(obj({ offerId: Id, name: S, size: S, sold: Int, online: Int, counter: Int, free: Int })),
+  runningOut: list(obj({ offerId: Id, name: S, size: S, free: Int, soldPerWeek: Num, daysLeft: nullable(Int) })),
+  missed: list(obj({ productId: Id, name: S, size: S, waiting: Int, refused: Int })),
+  answers: obj({ orders: Int, medianMinutes: nullable(Int), onTimePercent: nullable(Int), late: Int }),
+});
+export const AlertSettings = obj({ whatsapp: Bool, number: nullable(S), delivery: oneOf(['live', 'simulated', 'off']), lastSentAt: nullable(Time), lastStatus: nullable(S) });
+const claim = {
+  id: Id, number: S, at: Time, updatedAt: Time, status: oneOf(WARRANTY_STATUSES), tyreName: S, size: nullable(S), weekCode: nullable(S), serial: nullable(S),
+  damage: oneOf(WARRANTY_DAMAGE), notes: nullable(S), orderNumber: nullable(S), customerName: nullable(S), customerPhone: nullable(S), officeNote: nullable(S),
+  photos: list(obj({ fileId: Id, url: S })), history: list(obj({ at: Time, status: oneOf(WARRANTY_STATUSES), note: nullable(S) })),
+};
+export const WarrantyClaim = obj(claim);
+export const AdminWarrantyClaim = obj({ ...claim, partnerId: Id, partnerName: S });
