@@ -107,9 +107,11 @@ export async function cancelParts(q: Db, order: any, reason: string, actor: Acto
   if (!chosen.length) throw new AppError(partId ? 'NOT_FOUND' : 'INVALID_STATE');
   if (chosen.some((p) => ['in_transit', 'fulfilled', 'completed'].includes(p.status))) throw new AppError('INVALID_STATE', 'This is already on its way or handed over. Raise a return or replacement instead.');
   for (const p of chosen) {
+    const refused = p.status === 'rejected';
     await releaseStock(q, p.id);
     await setPart(q, p, 'cancelled', actor);
-    if (p.status === 'cancelled' && order.paid_paise && !p.held) await partnerEvent(q, p.partner_id, 'order_cancelled', `Order ${order.number} was cancelled. Do not prepare it.`, { partId: p.id, orderNumber: order.number, needsAck: true });
+    // A partner who already said no is not rung to be told not to prepare it.
+    if (!refused && order.paid_paise && !p.held) await partnerEvent(q, p.partner_id, 'order_cancelled', `Order ${order.number} was cancelled. Do not prepare it.`, { partId: p.id, orderNumber: order.number, needsAck: true });
   }
   const remaining = parts.filter((p) => p.status !== 'cancelled');
   if (!remaining.length) {

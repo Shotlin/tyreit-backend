@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { config } from '../config.ts';
 import { AppError } from '../contract/errors.ts';
 import { asPartner, db, one, rows, tx, type Db } from '../lib/db.ts';
-import { actor, found, me, partnerId, uuidParam, type Handlers } from '../lib/http.ts';
+import { actor, found, me, partnerId, uuidParam, type Ctx, type Handlers } from '../lib/http.ts';
 import { uuid } from '../lib/ids.ts';
 import { jpegSize, Pdf, printable, wrap } from '../lib/pdf.ts';
 import { audit, notify } from '../lib/records.ts';
@@ -208,6 +208,9 @@ async function billFor(partner: string, partId: string) {
   return { ...view, seller, buyer, placeOfSupply, interState, lines, totals };
 }
 
+/** The PDF shows prices, so a helper is not given the link to it. */
+const forRole = <T extends { url: string | null }>(c: Ctx, view: T): T => (me(c).role === 'helper' ? { ...view, url: null } : view);
+
 // ---------------------------------------------------------------- handlers
 export const billingHandlers: Handlers = {
   async pMoney(c) {
@@ -270,7 +273,7 @@ export const billingHandlers: Handlers = {
     return setupView(partner);
   },
 
-  pBill: (c) => billFor(partnerId(c), uuidParam(c)),
+  pBill: async (c) => forRole(c, await billFor(partnerId(c), uuidParam(c))),
   async pBillDraft(c) {
     const bill = await compose(db, partnerId(c), uuidParam(c));
     if (!bill.setup) throw new AppError('INVALID_STATE', 'Set up your bill first.');
@@ -301,6 +304,6 @@ export const billingHandlers: Handlers = {
       await audit(q, actor(c), 'invoice.generated', 'order_part', partId, { number, amountPaise: bill.view.totals.totalPaise });
       await notify(q, bill.part.user_id, 'invoice', `The tyre invoice for order ${bill.part.order_number} is in the app.`);
     });
-    return billFor(partner, partId);
+    return forRole(c, await billFor(partner, partId));
   },
 };

@@ -109,14 +109,15 @@ export const PartnerProfile = obj({
 });
 export const PartnerOrder = obj({
   id: Id, orderId: Id, orderNumber: S, createdAt: Time, status: oneOf(SUBORDER_STATUSES), paid: Bool, service: oneOf(SERVICE_TYPES), date: Day, slot: S,
-  acceptBy: nullable(Time), readyBy: nullable(Time), collectCodeRequired: Bool, lines: list(obj({ sku: S, name: S, size: S, type: oneOf(PRODUCT_TYPES), qty: Int, unitNetPaise: Paise, unitPricePaise: Paise })),
-  netPayablePaise: Paise, invoiceAmountPaise: Paise, invoiceUploaded: Bool,
+  acceptBy: nullable(Time), readyBy: nullable(Time), collectCodeRequired: Bool, lines: list(obj({ id: Id, sku: S, name: S, size: S, type: oneOf(PRODUCT_TYPES), qty: Int, unitNetPaise: nullable(Paise), unitPricePaise: nullable(Paise) })),
+  /** Money is null for a helper, here and everywhere. */
+  netPayablePaise: nullable(Paise), invoiceAmountPaise: nullable(Paise), invoiceUploaded: Bool,
   destination: obj({ type: oneOf(['at_partner', 'collect_by_runner', 'deliver_to_customer']), address: nullable(S), locality: nullable(S), lat: nullable(Lat), lng: nullable(Lng) }),
   billing: nullable(obj({ name: S, phone: S, address: nullable(S), gstin: nullable(S) })),
 });
 export const StockItem = obj({
   offerId: Id, productId: Id, sku: S, brandName: S, name: S, size: S, segment: oneOf(SEGMENTS), type: oneOf(PRODUCT_TYPES), condition: oneOf(CONDITIONS),
-  onHand: Int, reserved: Int, damaged: Int, netPricePaise: Paise, proposedNetPricePaise: nullable(Paise), mrpPaise: Paise,
+  onHand: Int, reserved: Int, damaged: Int, netPricePaise: nullable(Paise), proposedNetPricePaise: nullable(Paise), mrpPaise: nullable(Paise),
   sellAtMrp: Bool, status: oneOf(OFFER_STATUSES), stockUpdatedAt: Time, stale: Bool,
   /** Goes up whenever onHand or damaged changes, by anyone. Send it back with a full count. */
   version: Int,
@@ -150,8 +151,8 @@ export const PartnerBill = obj({
   seller: obj({ name: S, gstin: nullable(S), address: S }),
   buyer: obj({ name: S, phone: nullable(S), address: nullable(S), gstin: nullable(S) }),
   placeOfSupply: S, interState: Bool,
-  lines: list(obj({ name: S, hsn: S, qty: Int, unitPricePaise: Paise, taxablePaise: Paise, ratePercent: Num, cgstPaise: Paise, sgstPaise: Paise, igstPaise: Paise, totalPaise: Paise })),
-  totals: obj({ taxablePaise: Paise, cgstPaise: Paise, sgstPaise: Paise, igstPaise: Paise, totalPaise: Paise }),
+  lines: list(obj({ name: S, hsn: S, qty: Int, unitPricePaise: nullable(Paise), taxablePaise: nullable(Paise), ratePercent: Num, cgstPaise: nullable(Paise), sgstPaise: nullable(Paise), igstPaise: nullable(Paise), totalPaise: nullable(Paise) })),
+  totals: obj({ taxablePaise: nullable(Paise), cgstPaise: nullable(Paise), sgstPaise: nullable(Paise), igstPaise: nullable(Paise), totalPaise: nullable(Paise) }),
 });
 
 export const PartnerChange = obj({
@@ -174,7 +175,7 @@ export const PartnerJob = obj({
   odometerKm: nullable(Int), notes: nullable(S), refusedFitmentReason: nullable(S), fitmentVerified: Bool,
   next: nullable(oneOf(JOB_NEXT_STEPS)), needsCustomerCode: Bool,
 });
-export const PartnerCounts = obj({ toAccept: Int, toConfirmStock: Int, toPrepare: Int, ready: Int, invoicesDue: Int, staleStock: Int, jobsToday: Int, pendingSettlementPaise: Paise });
+export const PartnerCounts = obj({ toAccept: Int, toConfirmStock: Int, toPrepare: Int, ready: Int, invoicesDue: Int, staleStock: Int, jobsToday: Int, pendingSettlementPaise: nullable(Paise) });
 export const PartnerSync = obj({
   cursor: S, changed: Bool,
   /** True on the first call, or when too much changed: read the lists again with the normal calls. */
@@ -259,3 +260,12 @@ export const Overview = obj({
 });
 export const Customer = obj({ id: Id, name: nullable(S), phone: S, createdAt: Time, orders: Int, spentPaise: Paise, consentWhatsapp: Bool });
 export const Staff = obj({ id: Id, phone: Phone, name: nullable(S), role: oneOf(['owner', 'ops', 'accounts', 'driver', 'technician']), active: Bool, refundLimitPaise: nullable(Paise) });
+
+export const Helper = obj({ id: Id, name: nullable(S), phone: S, role: oneOf(['dealer', 'helper']), you: Bool, addedAt: Time, lastSignInAt: nullable(Time) });
+export const CounterSale = obj({
+  id: Id, at: Time, by: nullable(S), note: nullable(S),
+  items: list(obj({ offerId: Id, sku: S, name: S, size: S, qty: Int, onHand: Int })),
+  undone: Bool, canUndo: Bool,
+  /** True when fewer tyres are left than are promised to online orders. */
+  shortForOrders: Bool,
+});

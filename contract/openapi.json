@@ -2,7 +2,7 @@
  "openapi": "3.1.0",
  "info": {
   "title": "Tyre It API",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Contract v1. Money is integer paise. Days are India calendar days. See contract/README.md."
  },
  "servers": [
@@ -2296,7 +2296,8 @@
               "ops",
               "accounts",
               "driver",
-              "technician"
+              "technician",
+              "helper"
              ]
             },
             "lang": {
@@ -2532,7 +2533,8 @@
               "ops",
               "accounts",
               "driver",
-              "technician"
+              "technician",
+              "helper"
              ]
             },
             "lang": {
@@ -2672,7 +2674,8 @@
               "ops",
               "accounts",
               "driver",
-              "technician"
+              "technician",
+              "helper"
              ]
             },
             "lang": {
@@ -2776,6 +2779,7 @@
     "x-roles": [
      "customer",
      "dealer",
+     "helper",
      "owner",
      "ops",
      "accounts",
@@ -2837,7 +2841,8 @@
             "ops",
             "accounts",
             "driver",
-            "technician"
+            "technician",
+            "helper"
            ]
           },
           "lang": {
@@ -2873,6 +2878,7 @@
     "x-roles": [
      "customer",
      "dealer",
+     "helper",
      "owner",
      "ops",
      "accounts",
@@ -2945,7 +2951,8 @@
               "ops",
               "accounts",
               "driver",
-              "technician"
+              "technician",
+              "helper"
              ]
             },
             "lang": {
@@ -10674,6 +10681,7 @@
     "x-roles": [
      "customer",
      "dealer",
+     "helper",
      "owner",
      "ops",
      "accounts",
@@ -11003,7 +11011,8 @@
      }
     },
     "x-roles": [
-     "dealer"
+     "dealer",
+     "helper"
     ]
    }
   },
@@ -11059,7 +11068,10 @@
           },
           "pendingSettlementPaise": {
            "description": "Money in integer paise (₹1 = 100).",
-           "type": "integer"
+           "type": [
+            "integer",
+            "null"
+           ]
           },
           "jobsToday": {
            "type": "integer"
@@ -11162,6 +11174,7 @@
                "additionalProperties": false,
                "type": "object",
                "required": [
+                "id",
                 "sku",
                 "name",
                 "size",
@@ -11171,6 +11184,10 @@
                 "unitPricePaise"
                ],
                "properties": {
+                "id": {
+                 "description": "Opaque id (UUID).",
+                 "type": "string"
+                },
                 "sku": {
                  "type": "string"
                 },
@@ -11192,22 +11209,34 @@
                 },
                 "unitNetPaise": {
                  "description": "Money in integer paise (₹1 = 100).",
-                 "type": "integer"
+                 "type": [
+                  "integer",
+                  "null"
+                 ]
                 },
                 "unitPricePaise": {
                  "description": "Money in integer paise (₹1 = 100).",
-                 "type": "integer"
+                 "type": [
+                  "integer",
+                  "null"
+                 ]
                 }
                }
               }
              },
              "netPayablePaise": {
               "description": "Money in integer paise (₹1 = 100).",
-              "type": "integer"
+              "type": [
+               "integer",
+               "null"
+              ]
              },
              "invoiceAmountPaise": {
               "description": "Money in integer paise (₹1 = 100).",
-              "type": "integer"
+              "type": [
+               "integer",
+               "null"
+              ]
              },
              "invoiceUploaded": {
               "type": "boolean"
@@ -11314,7 +11343,8 @@
      }
     },
     "x-roles": [
-     "dealer"
+     "dealer",
+     "helper"
     ]
    }
   },
@@ -11441,6 +11471,7 @@
                "additionalProperties": false,
                "type": "object",
                "required": [
+                "id",
                 "sku",
                 "name",
                 "size",
@@ -11450,6 +11481,10 @@
                 "unitPricePaise"
                ],
                "properties": {
+                "id": {
+                 "description": "Opaque id (UUID).",
+                 "type": "string"
+                },
                 "sku": {
                  "type": "string"
                 },
@@ -11471,22 +11506,34 @@
                 },
                 "unitNetPaise": {
                  "description": "Money in integer paise (₹1 = 100).",
-                 "type": "integer"
+                 "type": [
+                  "integer",
+                  "null"
+                 ]
                 },
                 "unitPricePaise": {
                  "description": "Money in integer paise (₹1 = 100).",
-                 "type": "integer"
+                 "type": [
+                  "integer",
+                  "null"
+                 ]
                 }
                }
               }
              },
              "netPayablePaise": {
               "description": "Money in integer paise (₹1 = 100).",
-              "type": "integer"
+              "type": [
+               "integer",
+               "null"
+              ]
              },
              "invoiceAmountPaise": {
               "description": "Money in integer paise (₹1 = 100).",
-              "type": "integer"
+              "type": [
+               "integer",
+               "null"
+              ]
              },
              "invoiceUploaded": {
               "type": "boolean"
@@ -11599,7 +11646,8 @@
      }
     },
     "x-roles": [
-     "dealer"
+     "dealer",
+     "helper"
     ],
     "parameters": [
      {
@@ -11758,6 +11806,7 @@
             "additionalProperties": false,
             "type": "object",
             "required": [
+             "id",
              "sku",
              "name",
              "size",
@@ -11767,6 +11816,10 @@
              "unitPricePaise"
             ],
             "properties": {
+             "id": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
              "sku": {
               "type": "string"
              },
@@ -11788,22 +11841,34 @@
              },
              "unitNetPaise": {
               "description": "Money in integer paise (₹1 = 100).",
-              "type": "integer"
+              "type": [
+               "integer",
+               "null"
+              ]
              },
              "unitPricePaise": {
               "description": "Money in integer paise (₹1 = 100).",
-              "type": "integer"
+              "type": [
+               "integer",
+               "null"
+              ]
              }
             }
            }
           },
           "netPayablePaise": {
            "description": "Money in integer paise (₹1 = 100).",
-           "type": "integer"
+           "type": [
+            "integer",
+            "null"
+           ]
           },
           "invoiceAmountPaise": {
            "description": "Money in integer paise (₹1 = 100).",
-           "type": "integer"
+           "type": [
+            "integer",
+            "null"
+           ]
           },
           "invoiceUploaded": {
            "type": "boolean"
@@ -11907,7 +11972,8 @@
      }
     },
     "x-roles": [
-     "dealer"
+     "dealer",
+     "helper"
     ],
     "parameters": [
      {
@@ -12034,6 +12100,7 @@
             "additionalProperties": false,
             "type": "object",
             "required": [
+             "id",
              "sku",
              "name",
              "size",
@@ -12043,6 +12110,10 @@
              "unitPricePaise"
             ],
             "properties": {
+             "id": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
              "sku": {
               "type": "string"
              },
@@ -12064,22 +12135,34 @@
              },
              "unitNetPaise": {
               "description": "Money in integer paise (₹1 = 100).",
-              "type": "integer"
+              "type": [
+               "integer",
+               "null"
+              ]
              },
              "unitPricePaise": {
               "description": "Money in integer paise (₹1 = 100).",
-              "type": "integer"
+              "type": [
+               "integer",
+               "null"
+              ]
              }
             }
            }
           },
           "netPayablePaise": {
            "description": "Money in integer paise (₹1 = 100).",
-           "type": "integer"
+           "type": [
+            "integer",
+            "null"
+           ]
           },
           "invoiceAmountPaise": {
            "description": "Money in integer paise (₹1 = 100).",
-           "type": "integer"
+           "type": [
+            "integer",
+            "null"
+           ]
           },
           "invoiceUploaded": {
            "type": "boolean"
@@ -12183,7 +12266,8 @@
      }
     },
     "x-roles": [
-     "dealer"
+     "dealer",
+     "helper"
     ],
     "parameters": [
      {
@@ -12343,6 +12427,7 @@
             "additionalProperties": false,
             "type": "object",
             "required": [
+             "id",
              "sku",
              "name",
              "size",
@@ -12352,6 +12437,10 @@
              "unitPricePaise"
             ],
             "properties": {
+             "id": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
              "sku": {
               "type": "string"
              },
@@ -12373,22 +12462,34 @@
              },
              "unitNetPaise": {
               "description": "Money in integer paise (₹1 = 100).",
-              "type": "integer"
+              "type": [
+               "integer",
+               "null"
+              ]
              },
              "unitPricePaise": {
               "description": "Money in integer paise (₹1 = 100).",
-              "type": "integer"
+              "type": [
+               "integer",
+               "null"
+              ]
              }
             }
            }
           },
           "netPayablePaise": {
            "description": "Money in integer paise (₹1 = 100).",
-           "type": "integer"
+           "type": [
+            "integer",
+            "null"
+           ]
           },
           "invoiceAmountPaise": {
            "description": "Money in integer paise (₹1 = 100).",
-           "type": "integer"
+           "type": [
+            "integer",
+            "null"
+           ]
           },
           "invoiceUploaded": {
            "type": "boolean"
@@ -12492,7 +12593,8 @@
      }
     },
     "x-roles": [
-     "dealer"
+     "dealer",
+     "helper"
     ],
     "parameters": [
      {
@@ -12628,6 +12730,7 @@
             "additionalProperties": false,
             "type": "object",
             "required": [
+             "id",
              "sku",
              "name",
              "size",
@@ -12637,6 +12740,10 @@
              "unitPricePaise"
             ],
             "properties": {
+             "id": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
              "sku": {
               "type": "string"
              },
@@ -12658,22 +12765,34 @@
              },
              "unitNetPaise": {
               "description": "Money in integer paise (₹1 = 100).",
-              "type": "integer"
+              "type": [
+               "integer",
+               "null"
+              ]
              },
              "unitPricePaise": {
               "description": "Money in integer paise (₹1 = 100).",
-              "type": "integer"
+              "type": [
+               "integer",
+               "null"
+              ]
              }
             }
            }
           },
           "netPayablePaise": {
            "description": "Money in integer paise (₹1 = 100).",
-           "type": "integer"
+           "type": [
+            "integer",
+            "null"
+           ]
           },
           "invoiceAmountPaise": {
            "description": "Money in integer paise (₹1 = 100).",
-           "type": "integer"
+           "type": [
+            "integer",
+            "null"
+           ]
           },
           "invoiceUploaded": {
            "type": "boolean"
@@ -12777,7 +12896,8 @@
      }
     },
     "x-roles": [
-     "dealer"
+     "dealer",
+     "helper"
     ],
     "parameters": [
      {
@@ -12934,6 +13054,7 @@
             "additionalProperties": false,
             "type": "object",
             "required": [
+             "id",
              "sku",
              "name",
              "size",
@@ -12943,6 +13064,10 @@
              "unitPricePaise"
             ],
             "properties": {
+             "id": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
              "sku": {
               "type": "string"
              },
@@ -12964,22 +13089,34 @@
              },
              "unitNetPaise": {
               "description": "Money in integer paise (₹1 = 100).",
-              "type": "integer"
+              "type": [
+               "integer",
+               "null"
+              ]
              },
              "unitPricePaise": {
               "description": "Money in integer paise (₹1 = 100).",
-              "type": "integer"
+              "type": [
+               "integer",
+               "null"
+              ]
              }
             }
            }
           },
           "netPayablePaise": {
            "description": "Money in integer paise (₹1 = 100).",
-           "type": "integer"
+           "type": [
+            "integer",
+            "null"
+           ]
           },
           "invoiceAmountPaise": {
            "description": "Money in integer paise (₹1 = 100).",
-           "type": "integer"
+           "type": [
+            "integer",
+            "null"
+           ]
           },
           "invoiceUploaded": {
            "type": "boolean"
@@ -13083,7 +13220,8 @@
      }
     },
     "x-roles": [
-     "dealer"
+     "dealer",
+     "helper"
     ],
     "parameters": [
      {
@@ -13249,6 +13387,7 @@
             "additionalProperties": false,
             "type": "object",
             "required": [
+             "id",
              "sku",
              "name",
              "size",
@@ -13258,6 +13397,10 @@
              "unitPricePaise"
             ],
             "properties": {
+             "id": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
              "sku": {
               "type": "string"
              },
@@ -13279,22 +13422,34 @@
              },
              "unitNetPaise": {
               "description": "Money in integer paise (₹1 = 100).",
-              "type": "integer"
+              "type": [
+               "integer",
+               "null"
+              ]
              },
              "unitPricePaise": {
               "description": "Money in integer paise (₹1 = 100).",
-              "type": "integer"
+              "type": [
+               "integer",
+               "null"
+              ]
              }
             }
            }
           },
           "netPayablePaise": {
            "description": "Money in integer paise (₹1 = 100).",
-           "type": "integer"
+           "type": [
+            "integer",
+            "null"
+           ]
           },
           "invoiceAmountPaise": {
            "description": "Money in integer paise (₹1 = 100).",
-           "type": "integer"
+           "type": [
+            "integer",
+            "null"
+           ]
           },
           "invoiceUploaded": {
            "type": "boolean"
@@ -13398,7 +13553,8 @@
      }
     },
     "x-roles": [
-     "dealer"
+     "dealer",
+     "helper"
     ],
     "parameters": [
      {
@@ -13569,6 +13725,7 @@
             "additionalProperties": false,
             "type": "object",
             "required": [
+             "id",
              "sku",
              "name",
              "size",
@@ -13578,6 +13735,10 @@
              "unitPricePaise"
             ],
             "properties": {
+             "id": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
              "sku": {
               "type": "string"
              },
@@ -13599,22 +13760,34 @@
              },
              "unitNetPaise": {
               "description": "Money in integer paise (₹1 = 100).",
-              "type": "integer"
+              "type": [
+               "integer",
+               "null"
+              ]
              },
              "unitPricePaise": {
               "description": "Money in integer paise (₹1 = 100).",
-              "type": "integer"
+              "type": [
+               "integer",
+               "null"
+              ]
              }
             }
            }
           },
           "netPayablePaise": {
            "description": "Money in integer paise (₹1 = 100).",
-           "type": "integer"
+           "type": [
+            "integer",
+            "null"
+           ]
           },
           "invoiceAmountPaise": {
            "description": "Money in integer paise (₹1 = 100).",
-           "type": "integer"
+           "type": [
+            "integer",
+            "null"
+           ]
           },
           "invoiceUploaded": {
            "type": "boolean"
@@ -13718,7 +13891,8 @@
      }
     },
     "x-roles": [
-     "dealer"
+     "dealer",
+     "helper"
     ],
     "parameters": [
      {
@@ -13892,6 +14066,7 @@
             "additionalProperties": false,
             "type": "object",
             "required": [
+             "id",
              "sku",
              "name",
              "size",
@@ -13901,6 +14076,10 @@
              "unitPricePaise"
             ],
             "properties": {
+             "id": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
              "sku": {
               "type": "string"
              },
@@ -13922,22 +14101,34 @@
              },
              "unitNetPaise": {
               "description": "Money in integer paise (₹1 = 100).",
-              "type": "integer"
+              "type": [
+               "integer",
+               "null"
+              ]
              },
              "unitPricePaise": {
               "description": "Money in integer paise (₹1 = 100).",
-              "type": "integer"
+              "type": [
+               "integer",
+               "null"
+              ]
              }
             }
            }
           },
           "netPayablePaise": {
            "description": "Money in integer paise (₹1 = 100).",
-           "type": "integer"
+           "type": [
+            "integer",
+            "null"
+           ]
           },
           "invoiceAmountPaise": {
            "description": "Money in integer paise (₹1 = 100).",
-           "type": "integer"
+           "type": [
+            "integer",
+            "null"
+           ]
           },
           "invoiceUploaded": {
            "type": "boolean"
@@ -14208,7 +14399,10 @@
              },
              "netPricePaise": {
               "description": "Money in integer paise (₹1 = 100).",
-              "type": "integer"
+              "type": [
+               "integer",
+               "null"
+              ]
              },
              "proposedNetPricePaise": {
               "description": "Money in integer paise (₹1 = 100).",
@@ -14219,7 +14413,10 @@
              },
              "mrpPaise": {
               "description": "Money in integer paise (₹1 = 100).",
-              "type": "integer"
+              "type": [
+               "integer",
+               "null"
+              ]
              },
              "sellAtMrp": {
               "type": "boolean"
@@ -14269,7 +14466,8 @@
      }
     },
     "x-roles": [
-     "dealer"
+     "dealer",
+     "helper"
     ],
     "parameters": [
      {
@@ -14408,7 +14606,10 @@
           },
           "netPricePaise": {
            "description": "Money in integer paise (₹1 = 100).",
-           "type": "integer"
+           "type": [
+            "integer",
+            "null"
+           ]
           },
           "proposedNetPricePaise": {
            "description": "Money in integer paise (₹1 = 100).",
@@ -14419,7 +14620,10 @@
           },
           "mrpPaise": {
            "description": "Money in integer paise (₹1 = 100).",
-           "type": "integer"
+           "type": [
+            "integer",
+            "null"
+           ]
           },
           "sellAtMrp": {
            "type": "boolean"
@@ -14460,7 +14664,8 @@
      }
     },
     "x-roles": [
-     "dealer"
+     "dealer",
+     "helper"
     ],
     "parameters": [
      {
@@ -14610,7 +14815,10 @@
           },
           "netPricePaise": {
            "description": "Money in integer paise (₹1 = 100).",
-           "type": "integer"
+           "type": [
+            "integer",
+            "null"
+           ]
           },
           "proposedNetPricePaise": {
            "description": "Money in integer paise (₹1 = 100).",
@@ -14621,7 +14829,10 @@
           },
           "mrpPaise": {
            "description": "Money in integer paise (₹1 = 100).",
-           "type": "integer"
+           "type": [
+            "integer",
+            "null"
+           ]
           },
           "sellAtMrp": {
            "type": "boolean"
@@ -14662,7 +14873,8 @@
      }
     },
     "x-roles": [
-     "dealer"
+     "dealer",
+     "helper"
     ],
     "parameters": [
      {
@@ -14830,7 +15042,10 @@
           },
           "netPricePaise": {
            "description": "Money in integer paise (₹1 = 100).",
-           "type": "integer"
+           "type": [
+            "integer",
+            "null"
+           ]
           },
           "proposedNetPricePaise": {
            "description": "Money in integer paise (₹1 = 100).",
@@ -14841,7 +15056,10 @@
           },
           "mrpPaise": {
            "description": "Money in integer paise (₹1 = 100).",
-           "type": "integer"
+           "type": [
+            "integer",
+            "null"
+           ]
           },
           "sellAtMrp": {
            "type": "boolean"
@@ -14882,7 +15100,8 @@
      }
     },
     "x-roles": [
-     "dealer"
+     "dealer",
+     "helper"
     ],
     "parameters": [
      {
@@ -15010,7 +15229,8 @@
      }
     },
     "x-roles": [
-     "dealer"
+     "dealer",
+     "helper"
     ],
     "parameters": [
      {
@@ -15080,7 +15300,8 @@
      }
     },
     "x-roles": [
-     "dealer"
+     "dealer",
+     "helper"
     ],
     "parameters": [
      {
@@ -15143,7 +15364,8 @@
      }
     },
     "x-roles": [
-     "dealer"
+     "dealer",
+     "helper"
     ],
     "requestBody": {
      "required": true,
@@ -15231,7 +15453,8 @@
      }
     },
     "x-roles": [
-     "dealer"
+     "dealer",
+     "helper"
     ],
     "requestBody": {
      "required": true,
@@ -15309,7 +15532,8 @@
      }
     },
     "x-roles": [
-     "dealer"
+     "dealer",
+     "helper"
     ]
    }
   },
@@ -15416,7 +15640,8 @@
      }
     },
     "x-roles": [
-     "dealer"
+     "dealer",
+     "helper"
     ]
    }
   },
@@ -15506,7 +15731,10 @@
             },
             "pendingSettlementPaise": {
              "description": "Money in integer paise (₹1 = 100).",
-             "type": "integer"
+             "type": [
+              "integer",
+              "null"
+             ]
             }
            }
           },
@@ -15608,6 +15836,7 @@
                "additionalProperties": false,
                "type": "object",
                "required": [
+                "id",
                 "sku",
                 "name",
                 "size",
@@ -15617,6 +15846,10 @@
                 "unitPricePaise"
                ],
                "properties": {
+                "id": {
+                 "description": "Opaque id (UUID).",
+                 "type": "string"
+                },
                 "sku": {
                  "type": "string"
                 },
@@ -15638,22 +15871,34 @@
                 },
                 "unitNetPaise": {
                  "description": "Money in integer paise (₹1 = 100).",
-                 "type": "integer"
+                 "type": [
+                  "integer",
+                  "null"
+                 ]
                 },
                 "unitPricePaise": {
                  "description": "Money in integer paise (₹1 = 100).",
-                 "type": "integer"
+                 "type": [
+                  "integer",
+                  "null"
+                 ]
                 }
                }
               }
              },
              "netPayablePaise": {
               "description": "Money in integer paise (₹1 = 100).",
-              "type": "integer"
+              "type": [
+               "integer",
+               "null"
+              ]
              },
              "invoiceAmountPaise": {
               "description": "Money in integer paise (₹1 = 100).",
-              "type": "integer"
+              "type": [
+               "integer",
+               "null"
+              ]
              },
              "invoiceUploaded": {
               "type": "boolean"
@@ -15838,7 +16083,10 @@
              },
              "netPricePaise": {
               "description": "Money in integer paise (₹1 = 100).",
-              "type": "integer"
+              "type": [
+               "integer",
+               "null"
+              ]
              },
              "proposedNetPricePaise": {
               "description": "Money in integer paise (₹1 = 100).",
@@ -15849,7 +16097,10 @@
              },
              "mrpPaise": {
               "description": "Money in integer paise (₹1 = 100).",
-              "type": "integer"
+              "type": [
+               "integer",
+               "null"
+              ]
              },
              "sellAtMrp": {
               "type": "boolean"
@@ -16352,7 +16603,8 @@
      }
     },
     "x-roles": [
-     "dealer"
+     "dealer",
+     "helper"
     ],
     "parameters": [
      {
@@ -16498,7 +16750,8 @@
      }
     },
     "x-roles": [
-     "dealer"
+     "dealer",
+     "helper"
     ]
    }
   },
@@ -17278,7 +17531,8 @@
      }
     },
     "x-roles": [
-     "dealer"
+     "dealer",
+     "helper"
     ],
     "parameters": [
      {
@@ -17554,7 +17808,8 @@
      }
     },
     "x-roles": [
-     "dealer"
+     "dealer",
+     "helper"
     ],
     "parameters": [
      {
@@ -17816,7 +18071,8 @@
      }
     },
     "x-roles": [
-     "dealer"
+     "dealer",
+     "helper"
     ],
     "parameters": [
      {
@@ -18145,7 +18401,8 @@
      }
     },
     "x-roles": [
-     "dealer"
+     "dealer",
+     "helper"
     ],
     "requestBody": {
      "required": true,
@@ -18489,7 +18746,8 @@
      }
     },
     "x-roles": [
-     "dealer"
+     "dealer",
+     "helper"
     ],
     "parameters": [
      {
@@ -18678,7 +18936,8 @@
      }
     },
     "x-roles": [
-     "dealer"
+     "dealer",
+     "helper"
     ],
     "parameters": [
      {
@@ -18841,7 +19100,10 @@
           },
           "netPricePaise": {
            "description": "Money in integer paise (₹1 = 100).",
-           "type": "integer"
+           "type": [
+            "integer",
+            "null"
+           ]
           },
           "proposedNetPricePaise": {
            "description": "Money in integer paise (₹1 = 100).",
@@ -18852,7 +19114,10 @@
           },
           "mrpPaise": {
            "description": "Money in integer paise (₹1 = 100).",
-           "type": "integer"
+           "type": [
+            "integer",
+            "null"
+           ]
           },
           "sellAtMrp": {
            "type": "boolean"
@@ -19619,30 +19884,48 @@
              },
              "unitPricePaise": {
               "description": "Money in integer paise (₹1 = 100).",
-              "type": "integer"
+              "type": [
+               "integer",
+               "null"
+              ]
              },
              "taxablePaise": {
               "description": "Money in integer paise (₹1 = 100).",
-              "type": "integer"
+              "type": [
+               "integer",
+               "null"
+              ]
              },
              "ratePercent": {
               "type": "number"
              },
              "cgstPaise": {
               "description": "Money in integer paise (₹1 = 100).",
-              "type": "integer"
+              "type": [
+               "integer",
+               "null"
+              ]
              },
              "sgstPaise": {
               "description": "Money in integer paise (₹1 = 100).",
-              "type": "integer"
+              "type": [
+               "integer",
+               "null"
+              ]
              },
              "igstPaise": {
               "description": "Money in integer paise (₹1 = 100).",
-              "type": "integer"
+              "type": [
+               "integer",
+               "null"
+              ]
              },
              "totalPaise": {
               "description": "Money in integer paise (₹1 = 100).",
-              "type": "integer"
+              "type": [
+               "integer",
+               "null"
+              ]
              }
             }
            }
@@ -19660,23 +19943,38 @@
            "properties": {
             "taxablePaise": {
              "description": "Money in integer paise (₹1 = 100).",
-             "type": "integer"
+             "type": [
+              "integer",
+              "null"
+             ]
             },
             "cgstPaise": {
              "description": "Money in integer paise (₹1 = 100).",
-             "type": "integer"
+             "type": [
+              "integer",
+              "null"
+             ]
             },
             "sgstPaise": {
              "description": "Money in integer paise (₹1 = 100).",
-             "type": "integer"
+             "type": [
+              "integer",
+              "null"
+             ]
             },
             "igstPaise": {
              "description": "Money in integer paise (₹1 = 100).",
-             "type": "integer"
+             "type": [
+              "integer",
+              "null"
+             ]
             },
             "totalPaise": {
              "description": "Money in integer paise (₹1 = 100).",
-             "type": "integer"
+             "type": [
+              "integer",
+              "null"
+             ]
             }
            }
           }
@@ -19697,7 +19995,8 @@
      }
     },
     "x-roles": [
-     "dealer"
+     "dealer",
+     "helper"
     ],
     "parameters": [
      {
@@ -19888,30 +20187,48 @@
              },
              "unitPricePaise": {
               "description": "Money in integer paise (₹1 = 100).",
-              "type": "integer"
+              "type": [
+               "integer",
+               "null"
+              ]
              },
              "taxablePaise": {
               "description": "Money in integer paise (₹1 = 100).",
-              "type": "integer"
+              "type": [
+               "integer",
+               "null"
+              ]
              },
              "ratePercent": {
               "type": "number"
              },
              "cgstPaise": {
               "description": "Money in integer paise (₹1 = 100).",
-              "type": "integer"
+              "type": [
+               "integer",
+               "null"
+              ]
              },
              "sgstPaise": {
               "description": "Money in integer paise (₹1 = 100).",
-              "type": "integer"
+              "type": [
+               "integer",
+               "null"
+              ]
              },
              "igstPaise": {
               "description": "Money in integer paise (₹1 = 100).",
-              "type": "integer"
+              "type": [
+               "integer",
+               "null"
+              ]
              },
              "totalPaise": {
               "description": "Money in integer paise (₹1 = 100).",
-              "type": "integer"
+              "type": [
+               "integer",
+               "null"
+              ]
              }
             }
            }
@@ -19929,23 +20246,38 @@
            "properties": {
             "taxablePaise": {
              "description": "Money in integer paise (₹1 = 100).",
-             "type": "integer"
+             "type": [
+              "integer",
+              "null"
+             ]
             },
             "cgstPaise": {
              "description": "Money in integer paise (₹1 = 100).",
-             "type": "integer"
+             "type": [
+              "integer",
+              "null"
+             ]
             },
             "sgstPaise": {
              "description": "Money in integer paise (₹1 = 100).",
-             "type": "integer"
+             "type": [
+              "integer",
+              "null"
+             ]
             },
             "igstPaise": {
              "description": "Money in integer paise (₹1 = 100).",
-             "type": "integer"
+             "type": [
+              "integer",
+              "null"
+             ]
             },
             "totalPaise": {
              "description": "Money in integer paise (₹1 = 100).",
-             "type": "integer"
+             "type": [
+              "integer",
+              "null"
+             ]
             }
            }
           }
@@ -19966,7 +20298,8 @@
      }
     },
     "x-roles": [
-     "dealer"
+     "dealer",
+     "helper"
     ],
     "parameters": [
      {
@@ -20057,6 +20390,1449 @@
       }
      }
     ]
+   }
+  },
+  "/v1/partner/orders/{id}/accept-partial": {
+   "post": {
+    "operationId": "pAcceptPartial",
+    "summary": "\"I have 2 of the 4.\" Accept what you have; the rest goes back to the office and the customer is told. Say for every line how many you have.",
+    "tags": [
+     "partner"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "id",
+          "orderId",
+          "orderNumber",
+          "createdAt",
+          "status",
+          "paid",
+          "service",
+          "date",
+          "slot",
+          "acceptBy",
+          "readyBy",
+          "collectCodeRequired",
+          "lines",
+          "netPayablePaise",
+          "invoiceAmountPaise",
+          "invoiceUploaded",
+          "destination",
+          "billing"
+         ],
+         "properties": {
+          "id": {
+           "description": "Opaque id (UUID).",
+           "type": "string"
+          },
+          "orderId": {
+           "description": "Opaque id (UUID).",
+           "type": "string"
+          },
+          "orderNumber": {
+           "type": "string"
+          },
+          "createdAt": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": "string"
+          },
+          "status": {
+           "type": "string",
+           "enum": [
+            "awaiting_confirmation",
+            "reserved",
+            "placed",
+            "accepted",
+            "ready",
+            "in_transit",
+            "fulfilled",
+            "completed",
+            "rejected",
+            "cancelled"
+           ]
+          },
+          "paid": {
+           "type": "boolean"
+          },
+          "service": {
+           "type": "string",
+           "enum": [
+            "partner",
+            "pickup",
+            "delivery"
+           ]
+          },
+          "date": {
+           "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+           "description": "Calendar day in India time, YYYY-MM-DD.",
+           "type": "string"
+          },
+          "slot": {
+           "type": "string"
+          },
+          "acceptBy": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "readyBy": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "collectCodeRequired": {
+           "type": "boolean"
+          },
+          "lines": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "id",
+             "sku",
+             "name",
+             "size",
+             "type",
+             "qty",
+             "unitNetPaise",
+             "unitPricePaise"
+            ],
+            "properties": {
+             "id": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
+             "sku": {
+              "type": "string"
+             },
+             "name": {
+              "type": "string"
+             },
+             "size": {
+              "type": "string"
+             },
+             "type": {
+              "type": "string",
+              "enum": [
+               "tyre",
+               "tube"
+              ]
+             },
+             "qty": {
+              "type": "integer"
+             },
+             "unitNetPaise": {
+              "description": "Money in integer paise (₹1 = 100).",
+              "type": [
+               "integer",
+               "null"
+              ]
+             },
+             "unitPricePaise": {
+              "description": "Money in integer paise (₹1 = 100).",
+              "type": [
+               "integer",
+               "null"
+              ]
+             }
+            }
+           }
+          },
+          "netPayablePaise": {
+           "description": "Money in integer paise (₹1 = 100).",
+           "type": [
+            "integer",
+            "null"
+           ]
+          },
+          "invoiceAmountPaise": {
+           "description": "Money in integer paise (₹1 = 100).",
+           "type": [
+            "integer",
+            "null"
+           ]
+          },
+          "invoiceUploaded": {
+           "type": "boolean"
+          },
+          "destination": {
+           "additionalProperties": false,
+           "type": "object",
+           "required": [
+            "type",
+            "address",
+            "locality",
+            "lat",
+            "lng"
+           ],
+           "properties": {
+            "type": {
+             "type": "string",
+             "enum": [
+              "at_partner",
+              "collect_by_runner",
+              "deliver_to_customer"
+             ]
+            },
+            "address": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "locality": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "lat": {
+             "minimum": -90,
+             "maximum": 90,
+             "type": [
+              "number",
+              "null"
+             ]
+            },
+            "lng": {
+             "minimum": -180,
+             "maximum": 180,
+             "type": [
+              "number",
+              "null"
+             ]
+            }
+           }
+          },
+          "billing": {
+           "additionalProperties": false,
+           "type": [
+            "object",
+            "null"
+           ],
+           "required": [
+            "name",
+            "phone",
+            "address",
+            "gstin"
+           ],
+           "properties": {
+            "name": {
+             "type": "string"
+            },
+            "phone": {
+             "type": "string"
+            },
+            "address": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "gstin": {
+             "type": [
+              "string",
+              "null"
+             ]
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "dealer",
+     "helper"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "lines": {
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+           "additionalProperties": false,
+           "type": "object",
+           "required": [
+            "lineId",
+            "have"
+           ],
+           "properties": {
+            "lineId": {
+             "description": "Opaque id (UUID).",
+             "type": "string"
+            },
+            "have": {
+             "minimum": 0,
+             "maximum": 1000,
+             "type": "integer"
+            }
+           }
+          }
+         },
+         "reason": {
+          "minLength": 0,
+          "maxLength": 300,
+          "type": "string"
+         }
+        },
+        "required": [
+         "lines"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/partner/helpers": {
+   "get": {
+    "operationId": "pHelpers",
+    "summary": "Who can sign in to this shop.",
+    "tags": [
+     "partner"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "items"
+         ],
+         "properties": {
+          "items": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "id",
+             "name",
+             "phone",
+             "role",
+             "you",
+             "addedAt",
+             "lastSignInAt"
+            ],
+            "properties": {
+             "id": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
+             "name": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "phone": {
+              "type": "string"
+             },
+             "role": {
+              "type": "string",
+              "enum": [
+               "dealer",
+               "helper"
+              ]
+             },
+             "you": {
+              "type": "boolean"
+             },
+             "addedAt": {
+              "description": "ISO 8601 timestamp, UTC.",
+              "type": "string"
+             },
+             "lastSignInAt": {
+              "description": "ISO 8601 timestamp, UTC.",
+              "type": [
+               "string",
+               "null"
+              ]
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "dealer"
+    ]
+   },
+   "post": {
+    "operationId": "pHelperAdd",
+    "summary": "Add a helper. They sign in with this number like you do.",
+    "tags": [
+     "partner"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "id",
+          "name",
+          "phone",
+          "role",
+          "you",
+          "addedAt",
+          "lastSignInAt"
+         ],
+         "properties": {
+          "id": {
+           "description": "Opaque id (UUID).",
+           "type": "string"
+          },
+          "name": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "phone": {
+           "type": "string"
+          },
+          "role": {
+           "type": "string",
+           "enum": [
+            "dealer",
+            "helper"
+           ]
+          },
+          "you": {
+           "type": "boolean"
+          },
+          "addedAt": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": "string"
+          },
+          "lastSignInAt": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": [
+            "string",
+            "null"
+           ]
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "dealer"
+    ],
+    "parameters": [
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "name": {
+          "minLength": 2,
+          "maxLength": 80,
+          "type": "string"
+         },
+         "phone": {
+          "pattern": "^\\+91[6-9]\\d{9}$",
+          "description": "Indian mobile as +91XXXXXXXXXX.",
+          "type": "string"
+         }
+        },
+        "required": [
+         "name",
+         "phone"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/partner/helpers/{id}/remove": {
+   "post": {
+    "operationId": "pHelperRemove",
+    "summary": "Remove a helper. They are signed out at once.",
+    "tags": [
+     "partner"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "ok"
+         ],
+         "properties": {
+          "ok": {
+           "type": "boolean"
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "dealer"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   }
+  },
+  "/v1/partner/counter-sales": {
+   "post": {
+    "operationId": "pCounterSale",
+    "summary": "A walk-in sale: takes the tyres off your stock at once. Safe to queue offline and repeat with the same Idempotency-Key.",
+    "tags": [
+     "partner"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "id",
+          "at",
+          "by",
+          "note",
+          "items",
+          "undone",
+          "canUndo",
+          "shortForOrders"
+         ],
+         "properties": {
+          "id": {
+           "description": "Opaque id (UUID).",
+           "type": "string"
+          },
+          "at": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": "string"
+          },
+          "by": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "note": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "items": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "offerId",
+             "sku",
+             "name",
+             "size",
+             "qty",
+             "onHand"
+            ],
+            "properties": {
+             "offerId": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
+             "sku": {
+              "type": "string"
+             },
+             "name": {
+              "type": "string"
+             },
+             "size": {
+              "type": "string"
+             },
+             "qty": {
+              "type": "integer"
+             },
+             "onHand": {
+              "type": "integer"
+             }
+            }
+           }
+          },
+          "undone": {
+           "type": "boolean"
+          },
+          "canUndo": {
+           "type": "boolean"
+          },
+          "shortForOrders": {
+           "type": "boolean"
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "dealer",
+     "helper"
+    ],
+    "parameters": [
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "items": {
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+           "additionalProperties": false,
+           "type": "object",
+           "required": [
+            "offerId",
+            "qty"
+           ],
+           "properties": {
+            "offerId": {
+             "description": "Opaque id (UUID).",
+             "type": "string"
+            },
+            "qty": {
+             "minimum": 1,
+             "maximum": 500,
+             "type": "integer"
+            }
+           }
+          }
+         },
+         "note": {
+          "minLength": 0,
+          "maxLength": 200,
+          "type": "string"
+         }
+        },
+        "required": [
+         "items"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "operationId": "pCounterSales",
+    "summary": "Walk-in sales of one day (today unless given).",
+    "tags": [
+     "partner"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "items"
+         ],
+         "properties": {
+          "items": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "id",
+             "at",
+             "by",
+             "note",
+             "items",
+             "undone",
+             "canUndo",
+             "shortForOrders"
+            ],
+            "properties": {
+             "id": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
+             "at": {
+              "description": "ISO 8601 timestamp, UTC.",
+              "type": "string"
+             },
+             "by": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "note": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "items": {
+              "type": "array",
+              "items": {
+               "additionalProperties": false,
+               "type": "object",
+               "required": [
+                "offerId",
+                "sku",
+                "name",
+                "size",
+                "qty",
+                "onHand"
+               ],
+               "properties": {
+                "offerId": {
+                 "description": "Opaque id (UUID).",
+                 "type": "string"
+                },
+                "sku": {
+                 "type": "string"
+                },
+                "name": {
+                 "type": "string"
+                },
+                "size": {
+                 "type": "string"
+                },
+                "qty": {
+                 "type": "integer"
+                },
+                "onHand": {
+                 "type": "integer"
+                }
+               }
+              }
+             },
+             "undone": {
+              "type": "boolean"
+             },
+             "canUndo": {
+              "type": "boolean"
+             },
+             "shortForOrders": {
+              "type": "boolean"
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "dealer",
+     "helper"
+    ],
+    "parameters": [
+     {
+      "name": "day",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+       "description": "Calendar day in India time, YYYY-MM-DD.",
+       "type": "string"
+      }
+     }
+    ]
+   }
+  },
+  "/v1/partner/counter-sales/{id}/undo": {
+   "post": {
+    "operationId": "pCounterSaleUndo",
+    "summary": "Put the tyres back. Within 24 hours.",
+    "tags": [
+     "partner"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "id",
+          "at",
+          "by",
+          "note",
+          "items",
+          "undone",
+          "canUndo",
+          "shortForOrders"
+         ],
+         "properties": {
+          "id": {
+           "description": "Opaque id (UUID).",
+           "type": "string"
+          },
+          "at": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": "string"
+          },
+          "by": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "note": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "items": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "offerId",
+             "sku",
+             "name",
+             "size",
+             "qty",
+             "onHand"
+            ],
+            "properties": {
+             "offerId": {
+              "description": "Opaque id (UUID).",
+              "type": "string"
+             },
+             "sku": {
+              "type": "string"
+             },
+             "name": {
+              "type": "string"
+             },
+             "size": {
+              "type": "string"
+             },
+             "qty": {
+              "type": "integer"
+             },
+             "onHand": {
+              "type": "integer"
+             }
+            }
+           }
+          },
+          "undone": {
+           "type": "boolean"
+          },
+          "canUndo": {
+           "type": "boolean"
+          },
+          "shortForOrders": {
+           "type": "boolean"
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "dealer",
+     "helper"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid"
+      }
+     }
+    ]
+   }
+  },
+  "/v1/partner/barcodes/{code}": {
+   "get": {
+    "operationId": "pBarcode",
+    "summary": "Which of your items carries this barcode. NOT_FOUND if not learnt yet.",
+    "tags": [
+     "partner"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "offerId",
+          "productId",
+          "sku",
+          "brandName",
+          "name",
+          "size",
+          "segment",
+          "type",
+          "condition",
+          "onHand",
+          "reserved",
+          "damaged",
+          "netPricePaise",
+          "proposedNetPricePaise",
+          "mrpPaise",
+          "sellAtMrp",
+          "status",
+          "stockUpdatedAt",
+          "stale",
+          "version"
+         ],
+         "properties": {
+          "offerId": {
+           "description": "Opaque id (UUID).",
+           "type": "string"
+          },
+          "productId": {
+           "description": "Opaque id (UUID).",
+           "type": "string"
+          },
+          "sku": {
+           "type": "string"
+          },
+          "brandName": {
+           "type": "string"
+          },
+          "name": {
+           "type": "string"
+          },
+          "size": {
+           "type": "string"
+          },
+          "segment": {
+           "type": "string",
+           "enum": [
+            "two_wheeler",
+            "three_wheeler",
+            "passenger_car",
+            "scv",
+            "lcv",
+            "hcv",
+            "tractor",
+            "otr"
+           ]
+          },
+          "type": {
+           "type": "string",
+           "enum": [
+            "tyre",
+            "tube"
+           ]
+          },
+          "condition": {
+           "type": "string",
+           "enum": [
+            "new",
+            "retread",
+            "refurbished",
+            "used"
+           ]
+          },
+          "onHand": {
+           "type": "integer"
+          },
+          "reserved": {
+           "type": "integer"
+          },
+          "damaged": {
+           "type": "integer"
+          },
+          "netPricePaise": {
+           "description": "Money in integer paise (₹1 = 100).",
+           "type": [
+            "integer",
+            "null"
+           ]
+          },
+          "proposedNetPricePaise": {
+           "description": "Money in integer paise (₹1 = 100).",
+           "type": [
+            "integer",
+            "null"
+           ]
+          },
+          "mrpPaise": {
+           "description": "Money in integer paise (₹1 = 100).",
+           "type": [
+            "integer",
+            "null"
+           ]
+          },
+          "sellAtMrp": {
+           "type": "boolean"
+          },
+          "status": {
+           "type": "string",
+           "enum": [
+            "pending_approval",
+            "active",
+            "paused",
+            "rejected"
+           ]
+          },
+          "stockUpdatedAt": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": "string"
+          },
+          "stale": {
+           "type": "boolean"
+          },
+          "version": {
+           "type": "integer"
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "dealer",
+     "helper"
+    ],
+    "parameters": [
+     {
+      "name": "code",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   },
+   "put": {
+    "operationId": "pBarcodeSet",
+    "summary": "Remember a barcode for an item, after the first scan.",
+    "tags": [
+     "partner"
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "offerId",
+          "productId",
+          "sku",
+          "brandName",
+          "name",
+          "size",
+          "segment",
+          "type",
+          "condition",
+          "onHand",
+          "reserved",
+          "damaged",
+          "netPricePaise",
+          "proposedNetPricePaise",
+          "mrpPaise",
+          "sellAtMrp",
+          "status",
+          "stockUpdatedAt",
+          "stale",
+          "version"
+         ],
+         "properties": {
+          "offerId": {
+           "description": "Opaque id (UUID).",
+           "type": "string"
+          },
+          "productId": {
+           "description": "Opaque id (UUID).",
+           "type": "string"
+          },
+          "sku": {
+           "type": "string"
+          },
+          "brandName": {
+           "type": "string"
+          },
+          "name": {
+           "type": "string"
+          },
+          "size": {
+           "type": "string"
+          },
+          "segment": {
+           "type": "string",
+           "enum": [
+            "two_wheeler",
+            "three_wheeler",
+            "passenger_car",
+            "scv",
+            "lcv",
+            "hcv",
+            "tractor",
+            "otr"
+           ]
+          },
+          "type": {
+           "type": "string",
+           "enum": [
+            "tyre",
+            "tube"
+           ]
+          },
+          "condition": {
+           "type": "string",
+           "enum": [
+            "new",
+            "retread",
+            "refurbished",
+            "used"
+           ]
+          },
+          "onHand": {
+           "type": "integer"
+          },
+          "reserved": {
+           "type": "integer"
+          },
+          "damaged": {
+           "type": "integer"
+          },
+          "netPricePaise": {
+           "description": "Money in integer paise (₹1 = 100).",
+           "type": [
+            "integer",
+            "null"
+           ]
+          },
+          "proposedNetPricePaise": {
+           "description": "Money in integer paise (₹1 = 100).",
+           "type": [
+            "integer",
+            "null"
+           ]
+          },
+          "mrpPaise": {
+           "description": "Money in integer paise (₹1 = 100).",
+           "type": [
+            "integer",
+            "null"
+           ]
+          },
+          "sellAtMrp": {
+           "type": "boolean"
+          },
+          "status": {
+           "type": "string",
+           "enum": [
+            "pending_approval",
+            "active",
+            "paused",
+            "rejected"
+           ]
+          },
+          "stockUpdatedAt": {
+           "description": "ISO 8601 timestamp, UTC.",
+           "type": "string"
+          },
+          "stale": {
+           "type": "boolean"
+          },
+          "version": {
+           "type": "integer"
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-roles": [
+     "dealer",
+     "helper"
+    ],
+    "parameters": [
+     {
+      "name": "code",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "offerId": {
+          "description": "Opaque id (UUID).",
+          "type": "string"
+         }
+        },
+        "required": [
+         "offerId"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    }
    }
   },
   "/v1/partner/settlements": {
@@ -30316,7 +32092,8 @@
                "ops",
                "accounts",
                "driver",
-               "technician"
+               "technician",
+               "helper"
               ]
              },
              "active": {

@@ -23,10 +23,11 @@ import { paymentHandlers } from './modules/payments.ts';
 import { supportHandlers } from './modules/support.ts';
 import { vendorHandlers } from './modules/vendor.ts';
 import { billingHandlers } from './modules/billing.ts';
+import { shopworkHandlers } from './modules/shopwork.ts';
 
 export const handlers: Handlers = {
   ...authHandlers, ...catalogueHandlers, ...customerHandlers, ...orderHandlers, ...paymentHandlers, ...fileHandlers,
-  ...partnerHandlers, ...adminHandlers, ...backofficeHandlers, ...financeHandlers, ...opsHandlers, ...supportHandlers, ...vendorHandlers, ...billingHandlers,
+  ...partnerHandlers, ...adminHandlers, ...backofficeHandlers, ...financeHandlers, ...opsHandlers, ...supportHandlers, ...vendorHandlers, ...billingHandlers, ...shopworkHandlers,
 };
 
 declare module 'fastify' {
@@ -66,6 +67,13 @@ async function authenticate(req: FastifyRequest, route: Route): Promise<Identity
   if (await cacheGet(`revoked:${identity.sessionId}`)) throw new AppError('UNAUTHENTICATED');
   if (route.auth !== 'optional' && !route.auth.includes(identity.role)) throw new AppError('FORBIDDEN');
   return identity;
+}
+
+/** A helper works the shop and never sees money. Done for every answer, so that no new field can slip through. */
+function hideMoney(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(hideMoney);
+  if (!v || typeof v !== 'object' || Object.getPrototypeOf(v) !== Object.prototype) return v; // replies already sent, dates
+  return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, /Paise$|^payoutAccountMasked$/.test(k) && typeof x !== 'object' ? null : hideMoney(x)]));
 }
 
 /** Same user, same key, same request: the first answer is returned again and nothing is done twice. */
@@ -174,7 +182,8 @@ export async function buildApp(): Promise<FastifyInstance> {
       },
       handler: async (req, reply) => {
         const c: Ctx = { req, reply, user: req.identity, params: req.params as any, query: req.query, body: req.body ?? {} };
-        return route.idem ? idempotent(c, run) : run(c);
+        const out = await (route.idem ? idempotent(c, run) : run(c));
+        return req.identity?.role === 'helper' ? hideMoney(out) : out;
       },
     });
   }

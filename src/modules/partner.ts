@@ -35,7 +35,7 @@ export async function partViews(partner: string, ids: string[]) {
     return {
       id: p.id, orderId: p.order_ref, orderNumber: p.number, createdAt: p.created_at.toISOString(), status: p.status, paid: p.paid_paise > 0, service: p.service, date: p.date, slot: p.slot,
       acceptBy: iso(p.accept_by), readyBy: iso(p.ready_by), collectCodeRequired: data.drivers.some((d) => d.part_id === p.id),
-      lines: data.lines.filter((l) => l.part_id === p.id).map((l) => ({ sku: l.sku, name: `${l.brand_name} ${l.name}`, size: l.size, type: l.type, qty: l.qty, unitNetPaise: l.unit_net_paise, unitPricePaise: l.unit_price_paise })),
+      lines: data.lines.filter((l) => l.part_id === p.id).map((l) => ({ id: l.id, sku: l.sku, name: `${l.brand_name} ${l.name}`, size: l.size, type: l.type, qty: l.qty, unitNetPaise: l.unit_net_paise, unitPricePaise: l.unit_price_paise })),
       netPayablePaise: p.net_paise, invoiceAmountPaise: p.items_paise, invoiceUploaded: data.invoices.some((i) => i.part_id === p.id),
       destination: delivery
         ? { type: 'deliver_to_customer', address: p.address ? `${p.address.line}, ${p.address.pin}` : null, locality: p.address?.localityId ?? null, lat: p.lat, lng: p.lng }
@@ -51,7 +51,7 @@ async function partView(partner: string, id: string) {
 }
 
 /** One partner action on one of their parts, with the order locked. Someone else's part is simply not found. */
-async function act(c: Ctx, fn: (q: Db, part: any, order: any) => Promise<void>) {
+export async function act(c: Ctx, fn: (q: Db, part: any, order: any) => Promise<void>) {
   const partner = partnerId(c);
   const id = uuidParam(c);
   await tx(async (q) => {
@@ -265,6 +265,7 @@ export const partnerHandlers: Handlers = {
     const partner = partnerId(c);
     const offerId = uuidParam(c, 'offerId');
     const b = c.body;
+    if (me(c).role === 'helper' && (b.sellAtMrp !== undefined || b.proposedNetPricePaise !== undefined)) throw new AppError('FORBIDDEN', 'Only the shop owner changes prices.');
     await tx(async (q) => {
       if (b.version !== undefined && (b.onHand !== undefined || b.damaged !== undefined)) {
         const now = found(await one(q, 'SELECT on_hand, damaged, version FROM offers WHERE id = $1 AND partner_id = $2 FOR UPDATE', [offerId, partner]));
@@ -333,9 +334,10 @@ export const partnerHandlers: Handlers = {
     const partner = partnerId(c);
     const limit = c.query.limit ?? 50;
     const cursor = decodeCursor(c.query.cursor, 1);
+    const hidden = me(c).role === 'helper' ? 'payout' : '';
     const list = await asPartner(partner, (q) => cursor && isUuid(String(cursor[0]))
-      ? rows(q, 'SELECT * FROM partner_events WHERE id > $1 ORDER BY id LIMIT $2', [cursor[0], limit])
-      : rows(q, 'SELECT * FROM (SELECT * FROM partner_events ORDER BY id DESC LIMIT $1) e ORDER BY id', [limit]));
+      ? rows(q, 'SELECT * FROM partner_events WHERE id > $1 AND kind <> $3 ORDER BY id LIMIT $2', [cursor[0], limit, hidden])
+      : rows(q, 'SELECT * FROM (SELECT * FROM partner_events WHERE kind <> $2 ORDER BY id DESC LIMIT $1) e ORDER BY id', [limit, hidden]));
     const last = list.at(-1)?.id ?? cursor?.[0];
     return {
       items: list.map((e) => ({ id: e.id, at: e.created_at.toISOString(), kind: e.kind, partId: e.part_id, orderNumber: e.order_number, message: e.message, needsAck: e.needs_ack, ackedAt: iso(e.acked_at) })),

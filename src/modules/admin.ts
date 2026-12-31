@@ -270,7 +270,7 @@ async function reassign(c: Ctx, q: Db, orderId: string, partId: string) {
   if (paid) {
     await planFulfilment(q, orderId);
     await allocate(q, orderId, 'reassigned');
-    await partnerEvent(q, part.partner_id, 'order_cancelled', `Order ${order.number} was moved. Do not prepare it.`, { partId, orderNumber: order.number, needsAck: true });
+    if (part.status !== 'rejected') await partnerEvent(q, part.partner_id, 'order_cancelled', `Order ${order.number} was moved. Do not prepare it.`, { partId, orderNumber: order.number, needsAck: true });
     await partnerEvent(q, next.id, 'new_order', `New paid order ${order.number}. Accept it.`, { partId, orderNumber: order.number });
   } else if (after === 'awaiting_payment' && before !== 'awaiting_payment') {
     await q.query('UPDATE orders SET hold_expires_at = $2 WHERE id = $1', [orderId, plusMinutes(new Date(), s.hold_minutes)]);
@@ -392,7 +392,7 @@ export const adminHandlers: Handlers = {
       found(await one(q, 'SELECT 1 FROM partners WHERE id = $1', [id]));
       const existing = await one(q, "SELECT * FROM users WHERE phone = $1 AND audience = 'partner' AND deleted_at IS NULL", [phone]);
       if (existing && existing.partner_id !== id) throw new AppError('CONFLICT', 'That phone already belongs to another partner.');
-      if (existing) await q.query('UPDATE users SET active = true, name = $2 WHERE id = $1', [existing.id, name]);
+      if (existing) await q.query("UPDATE users SET active = true, role = 'dealer', name = $2 WHERE id = $1", [existing.id, name]);
       else await q.query("INSERT INTO users (id, phone, audience, role, partner_id, name) VALUES ($1,$2,'partner','dealer',$3,$4)", [uuid(), phone, id, name]);
       await audit(q, actor(c), 'partner.user_invited', 'partner', id, { phone, name });
     });

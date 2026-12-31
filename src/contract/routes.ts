@@ -21,12 +21,14 @@ export interface Route {
 
 const C: readonly Role[] = ['customer'];
 const D: readonly Role[] = ['dealer'];
+/** Work at the shop: the dealer and the helpers they added. Helpers get null for all money. */
+const H: readonly Role[] = ['dealer', 'helper'];
 const OWNER: readonly Role[] = ['owner'];
 const OPS: readonly Role[] = ['owner', 'ops'];
 const MONEY: readonly Role[] = ['owner', 'accounts'];
 const STAFF: readonly Role[] = ['owner', 'ops', 'accounts'];
 const DRIVER: readonly Role[] = ['driver', 'owner', 'ops'];
-const ANYONE: readonly Role[] = ['customer', 'dealer', 'owner', 'ops', 'accounts', 'driver', 'technician'];
+const ANYONE: readonly Role[] = ['customer', 'dealer', 'helper', 'owner', 'ops', 'accounts', 'driver', 'technician'];
 const WORKSHOP: readonly Role[] = ['owner', 'ops', 'technician'];
 
 const r = <R extends Route>(x: R) => x;
@@ -135,48 +137,57 @@ export const routes = {
   devPay: post('/v1/dev/payments/:providerOrderId/complete', 'public', 'Development only: pretend the customer paid. Sends a signed webhook to this server.', { outcome: oneOf(['success', 'failed']) }, ok),
 
   // ---------------------------------------------------------------- partner (vendor app)
-  pProfile: get('/v1/partner/me', D, 'Own business record.', M.PartnerProfile),
-  pToday: get('/v1/partner/today', D, 'What needs doing now.', obj({ toAccept: Int, toConfirmStock: Int, toPrepare: Int, ready: Int, invoicesDue: Int, staleStock: Int, pendingSettlementPaise: Paise, jobsToday: Int, orders: list(M.PartnerOrder) })),
-  pOrders: get('/v1/partner/orders', D, 'Orders assigned to this partner.', page(M.PartnerOrder), { ...pageQuery, status: opt(oneOf(SUBORDER_STATUSES)) }),
-  pOrder: get('/v1/partner/orders/:id', D, 'One assigned order. `id` is the part (sub-order) id.', M.PartnerOrder),
-  pConfirmStock: post('/v1/partner/orders/:id/confirm-stock', D, 'Answer a stock check before the customer pays.', { available: Bool, reason: opt(text(300)) }, M.PartnerOrder, { idem: true }),
-  pAccept: post('/v1/partner/orders/:id/accept', D, 'Accept a paid order.', {}, M.PartnerOrder, { idem: true }),
-  pReject: post('/v1/partner/orders/:id/reject', D, 'Reject with a reason. Goes to the operations queue.', { reason }, M.PartnerOrder, { idem: true }),
-  pReady: post('/v1/partner/orders/:id/ready', D, 'Tyres are ready. Attach a photo and the DOT week codes where possible.', { fileIds: opt(fileIds), dotCodes: opt(list(text(20), 50)) }, M.PartnerOrder, { idem: true }),
-  pDispatch: post('/v1/partner/orders/:id/dispatch', D, 'Handed to a runner (needs the runner\'s 4-digit code when collectCodeRequired) or sent out.', { otp: opt(text(8, 4)), fileIds: opt(fileIds), serials: opt(list(text(40), 50)) }, M.PartnerOrder, { idem: true }),
-  pHandover: post('/v1/partner/orders/:id/handover', D, 'Handed to the customer. Needs the customer\'s code.', { otp: text(8, 4), fileIds: opt(fileIds), serials: opt(list(text(40), 50)) }, M.PartnerOrder, { idem: true }),
+  pProfile: get('/v1/partner/me', H, 'Own business record.', M.PartnerProfile),
+  pToday: get('/v1/partner/today', H, 'What needs doing now.', obj({ toAccept: Int, toConfirmStock: Int, toPrepare: Int, ready: Int, invoicesDue: Int, staleStock: Int, pendingSettlementPaise: nullable(Paise), jobsToday: Int, orders: list(M.PartnerOrder) })),
+  pOrders: get('/v1/partner/orders', H, 'Orders assigned to this partner.', page(M.PartnerOrder), { ...pageQuery, status: opt(oneOf(SUBORDER_STATUSES)) }),
+  pOrder: get('/v1/partner/orders/:id', H, 'One assigned order. `id` is the part (sub-order) id.', M.PartnerOrder),
+  pConfirmStock: post('/v1/partner/orders/:id/confirm-stock', H, 'Answer a stock check before the customer pays.', { available: Bool, reason: opt(text(300)) }, M.PartnerOrder, { idem: true }),
+  pAccept: post('/v1/partner/orders/:id/accept', H, 'Accept a paid order.', {}, M.PartnerOrder, { idem: true }),
+  pReject: post('/v1/partner/orders/:id/reject', H, 'Reject with a reason. Goes to the operations queue.', { reason }, M.PartnerOrder, { idem: true }),
+  pReady: post('/v1/partner/orders/:id/ready', H, 'Tyres are ready. Attach a photo and the DOT week codes where possible.', { fileIds: opt(fileIds), dotCodes: opt(list(text(20), 50)) }, M.PartnerOrder, { idem: true }),
+  pDispatch: post('/v1/partner/orders/:id/dispatch', H, 'Handed to a runner (needs the runner\'s 4-digit code when collectCodeRequired) or sent out.', { otp: opt(text(8, 4)), fileIds: opt(fileIds), serials: opt(list(text(40), 50)) }, M.PartnerOrder, { idem: true }),
+  pHandover: post('/v1/partner/orders/:id/handover', H, 'Handed to the customer. Needs the customer\'s code.', { otp: text(8, 4), fileIds: opt(fileIds), serials: opt(list(text(40), 50)) }, M.PartnerOrder, { idem: true }),
   pInvoice: post('/v1/partner/orders/:id/invoice', D, 'Attach the seller\'s own tax invoice for the full customer price.', { fileId: Id, invoiceNumber: text(40, 1), amountPaise: Paise }, M.PartnerOrder, { idem: true }),
-  pStock: get('/v1/partner/stock', D, 'Own stock. Retail selling price is not editable here.', page(M.StockItem), { ...pageQuery, q: opt(text(60)) }),
-  pStockUpdate: patch('/v1/partner/stock/:offerId', D, 'Full count and price choices. Send `version` with a count: STOCK_CHANGED means someone changed it since.', { version: opt(Int), onHand: opt(range(0, 100000)), damaged: opt(range(0, 100000)), sellAtMrp: opt(Bool), proposedNetPricePaise: opt({ type: 'integer', minimum: 100 } as any) }, M.StockItem),
-  pStockAdjust: post('/v1/partner/stock/:offerId/adjust', D, 'Change the count by +/- n. Safe to queue offline and repeat with the same Idempotency-Key.', { delta: range(-100000, 100000), damagedDelta: opt(range(-100000, 100000)), reason: oneOf(STOCK_REASONS), note: opt(text(200)) }, M.StockItem, { idem: true }),
-  pStockConfirm: post('/v1/partner/stock/:offerId/confirm', D, 'The quantity is still correct. Refreshes the stock time.', {}, M.StockItem),
-  pEvents: get('/v1/partner/events', D, 'What changed: new, modified and cancelled orders, stock checks, payouts. Poll with the returned cursor; newest last.', page(M.PartnerEvent), { ...pageQuery }),
-  pEventAck: post('/v1/partner/events/:id/ack', D, 'Acknowledge a change or cancellation.', {}, ok),
-  pDeviceAdd: post('/v1/partner/devices', D, 'Register this phone for order alerts. Call after every sign-in and when the push token changes.', { token: text(4096, 8), platform: oneOf(PLATFORMS), appVersion: opt(text(30)), model: opt(text(80)) }, obj({ delivery: oneOf(['live', 'simulated', 'off']) })),
-  pDeviceRemove: post('/v1/partner/devices/remove', D, 'Stop alerts to this phone. Call before sign-out.', { token: text(4096, 8) }, ok),
-  pDeviceTest: post('/v1/partner/devices/test', D, 'Ring this partner\'s own phones once, to check the setup.', {}, obj({ delivery: oneOf(['live', 'simulated', 'off']), sent: Int })),
-  pRinging: get('/v1/partner/ringing', D, 'What is waiting for an answer right now. Use after opening from an alert or a restart.', items(M.RingingItem)),
-  pSync: get('/v1/partner/sync', D, 'One small call for everything that changed since the cursor.', M.PartnerSync, { since: opt(text(200)) }),
-  pAvailability: get('/v1/partner/availability', D, 'Open or closed now, weekly hours and holidays.', M.ShopAvailability),
+  pStock: get('/v1/partner/stock', H, 'Own stock. Retail selling price is not editable here.', page(M.StockItem), { ...pageQuery, q: opt(text(60)) }),
+  pStockUpdate: patch('/v1/partner/stock/:offerId', H, 'Full count and price choices. Send `version` with a count: STOCK_CHANGED means someone changed it since.', { version: opt(Int), onHand: opt(range(0, 100000)), damaged: opt(range(0, 100000)), sellAtMrp: opt(Bool), proposedNetPricePaise: opt({ type: 'integer', minimum: 100 } as any) }, M.StockItem),
+  pStockAdjust: post('/v1/partner/stock/:offerId/adjust', H, 'Change the count by +/- n. Safe to queue offline and repeat with the same Idempotency-Key.', { delta: range(-100000, 100000), damagedDelta: opt(range(-100000, 100000)), reason: oneOf(STOCK_REASONS), note: opt(text(200)) }, M.StockItem, { idem: true }),
+  pStockConfirm: post('/v1/partner/stock/:offerId/confirm', H, 'The quantity is still correct. Refreshes the stock time.', {}, M.StockItem),
+  pEvents: get('/v1/partner/events', H, 'What changed: new, modified and cancelled orders, stock checks, payouts. Poll with the returned cursor; newest last.', page(M.PartnerEvent), { ...pageQuery }),
+  pEventAck: post('/v1/partner/events/:id/ack', H, 'Acknowledge a change or cancellation.', {}, ok),
+  pDeviceAdd: post('/v1/partner/devices', H, 'Register this phone for order alerts. Call after every sign-in and when the push token changes.', { token: text(4096, 8), platform: oneOf(PLATFORMS), appVersion: opt(text(30)), model: opt(text(80)) }, obj({ delivery: oneOf(['live', 'simulated', 'off']) })),
+  pDeviceRemove: post('/v1/partner/devices/remove', H, 'Stop alerts to this phone. Call before sign-out.', { token: text(4096, 8) }, ok),
+  pDeviceTest: post('/v1/partner/devices/test', H, 'Ring this partner\'s own phones once, to check the setup.', {}, obj({ delivery: oneOf(['live', 'simulated', 'off']), sent: Int })),
+  pRinging: get('/v1/partner/ringing', H, 'What is waiting for an answer right now. Use after opening from an alert or a restart.', items(M.RingingItem)),
+  pSync: get('/v1/partner/sync', H, 'One small call for everything that changed since the cursor.', M.PartnerSync, { since: opt(text(200)) }),
+  pAvailability: get('/v1/partner/availability', H, 'Open or closed now, weekly hours and holidays.', M.ShopAvailability),
   pPause: put('/v1/partner/availability/pause', D, 'Close until a time (reopens by itself), or null to reopen now. Orders already accepted stay.', { until: nullable(Time) }, M.ShopAvailability),
   pWeek: put('/v1/partner/availability/week', D, 'Weekly opening hours, all seven days. day 0 is Sunday.', { days: list(M.WeekDay, 7) }, M.ShopAvailability),
   pHolidays: put('/v1/partner/availability/holidays', D, 'Planned days off from today onwards. Replaces the list.', { holidays: list(obj({ date: Day, note: opt(text(100)) }), 100) }, M.ShopAvailability),
-  pJobs: get('/v1/partner/jobs', D, 'Fitting and visit bookings at this shop. Without dates: everything unfinished and today.', items(M.PartnerJob), { from: opt(Day), to: opt(Day) }),
-  pJob: get('/v1/partner/jobs/:id', D, 'One booking at this shop.', M.PartnerJob),
-  pJobUpdate: patch('/v1/partner/jobs/:id', D, 'Move the job on. Finishing needs the customer\'s code when needsCustomerCode is true.', { status: opt(oneOf(['checked_in', 'in_progress', 'completed'])), fitmentVerified: opt(Bool), odometerKm: opt(range(0, 3000000)), notes: opt(text(1000)), refusedFitmentReason: opt(text(300, 3)), otp: opt(text(8, 4)) }, M.PartnerJob),
+  pJobs: get('/v1/partner/jobs', H, 'Fitting and visit bookings at this shop. Without dates: everything unfinished and today.', items(M.PartnerJob), { from: opt(Day), to: opt(Day) }),
+  pJob: get('/v1/partner/jobs/:id', H, 'One booking at this shop.', M.PartnerJob),
+  pJobUpdate: patch('/v1/partner/jobs/:id', H, 'Move the job on. Finishing needs the customer\'s code when needsCustomerCode is true.', { status: opt(oneOf(['checked_in', 'in_progress', 'completed'])), fitmentVerified: opt(Bool), odometerKm: opt(range(0, 3000000)), notes: opt(text(1000)), refusedFitmentReason: opt(text(300, 3)), otp: opt(text(8, 4)) }, M.PartnerJob),
   pProfileChange: post('/v1/partner/profile-change-requests', D, 'Ask the owner to change business details. Opens a ticket.', { message: text(2000, 3) }, M.Ticket),
   pStatement: get('/v1/partner/statement', D, 'CSV statement of own payouts.', json, { from: Day, to: Day }),
-  pStockBulk: post('/v1/partner/stock/bulk', D, 'Bulk quantity update by SKU. A row with a stale `version` is left alone and listed in errors.', { rows: list(obj({ sku: text(60, 1), onHand: range(0, 100000), version: opt(Int) }), 2000) }, obj({ updated: Int, errors: list(obj({ row: Int, sku: S, message: S })) })),
+  pStockBulk: post('/v1/partner/stock/bulk', H, 'Bulk quantity update by SKU. A row with a stale `version` is left alone and listed in errors.', { rows: list(obj({ sku: text(60, 1), onHand: range(0, 100000), version: opt(Int) }), 2000) }, obj({ updated: Int, errors: list(obj({ row: Int, sku: S, message: S })) })),
   pCatalog: get('/v1/partner/catalog', D, 'Master products of the assigned brands, to add an offer.', items(obj({ productId: Id, sku: S, name: S, size: S, brandName: S, mrpPaise: Paise, type: oneOf(PRODUCT_TYPES), condition: oneOf(CONDITIONS), offered: Bool })), { q: opt(text(60)) }),
-  pChanges: get('/v1/partner/change-requests', D, 'Returns, replacements and exchanges on own items.', items(M.PartnerChange), { status: opt(oneOf(CHANGE_STATUSES)) }),
-  pChangeReceived: post('/v1/partner/change-requests/:id/received', D, 'Record the old tyre that came back, and its condition. Only once the request is approved.', { condition: oneOf(RETURN_CONDITIONS), notes: opt(text(500)), fileIds: opt(fileIds) }, M.PartnerChange, { idem: true }),
+  pChanges: get('/v1/partner/change-requests', H, 'Returns, replacements and exchanges on own items.', items(M.PartnerChange), { status: opt(oneOf(CHANGE_STATUSES)) }),
+  pChangeReceived: post('/v1/partner/change-requests/:id/received', H, 'Record the old tyre that came back, and its condition. Only once the request is approved.', { condition: oneOf(RETURN_CONDITIONS), notes: opt(text(500)), fileIds: opt(fileIds) }, M.PartnerChange, { idem: true }),
   pOfferAdd: post('/v1/partner/offers', D, 'Offer a product. Waits for owner approval.', { productId: Id, netPricePaise: { type: 'integer', minimum: 100 } as any, onHand: range(0, 100000), retreader: opt(text(120)), inspectionNote: opt(text(1000)), treadDepthMm: opt({ type: 'number', minimum: 0, maximum: 200 } as any), manufactured: opt(text(10)) }, M.StockItem),
   pMoney: get('/v1/partner/money', D, 'What is coming, on which day, and what is held.', M.PartnerMoney),
   pBillSetup: get('/v1/partner/bill-setup', D, 'What your generated bills will carry.', M.BillSetup),
   pBillSetupSet: put('/v1/partner/bill-setup', D, 'Set up your bills once. Images are JPEG files uploaded with purpose=invoice.', { tradeName: opt(text(120)), address: opt(text(300, 5)), gstin: opt(text(15, 15)), prefix: { type: 'string', pattern: '^[A-Za-z0-9-]{1,4}$' } as any, startNumber: opt(range(1, 90000)), terms: opt(text(300)), signatureFileId: opt(nullable(Id)), stampFileId: opt(nullable(Id)), eInvoiceApplies: Bool, compositionScheme: Bool }, M.BillSetup),
-  pBill: get('/v1/partner/orders/:id/bill', D, 'The bill for your part of an order: what it will say, or what was issued.', M.PartnerBill),
+  pBill: get('/v1/partner/orders/:id/bill', H, 'The bill for your part of an order: what it will say, or what was issued.', M.PartnerBill),
   pBillDraft: get('/v1/partner/orders/:id/bill/draft', D, 'The same as a PDF marked DRAFT, to check before issuing.', json),
-  pBillIssue: post('/v1/partner/orders/:id/bill', D, 'Give it the next number, make the PDF and attach it to the order. It cannot be edited afterwards.', { buyerName: opt(text(100, 2)), buyerAddress: opt(text(300, 5)) }, M.PartnerBill, { idem: true }),
+  pBillIssue: post('/v1/partner/orders/:id/bill', H, 'Give it the next number, make the PDF and attach it to the order. It cannot be edited afterwards.', { buyerName: opt(text(100, 2)), buyerAddress: opt(text(300, 5)) }, M.PartnerBill, { idem: true }),
+  pAcceptPartial: post('/v1/partner/orders/:id/accept-partial', H, '"I have 2 of the 4." Accept what you have; the rest goes back to the office and the customer is told. Say for every line how many you have.', { lines: list(obj({ lineId: Id, have: range(0, 1000) }), 50), reason: opt(text(300)) }, M.PartnerOrder, { idem: true }),
+  pHelpers: get('/v1/partner/helpers', D, 'Who can sign in to this shop.', items(M.Helper)),
+  pHelperAdd: post('/v1/partner/helpers', D, 'Add a helper. They sign in with this number like you do.', { name: text(80, 2), phone: Phone }, M.Helper, { idem: true }),
+  pHelperRemove: post('/v1/partner/helpers/:id/remove', D, 'Remove a helper. They are signed out at once.', {}, ok),
+  pCounterSale: post('/v1/partner/counter-sales', H, 'A walk-in sale: takes the tyres off your stock at once. Safe to queue offline and repeat with the same Idempotency-Key.', { items: list(obj({ offerId: Id, qty: range(1, 500) }), 20), note: opt(text(200)) }, M.CounterSale, { idem: true }),
+  pCounterSales: get('/v1/partner/counter-sales', H, 'Walk-in sales of one day (today unless given).', items(M.CounterSale), { day: opt(Day) }),
+  pCounterSaleUndo: post('/v1/partner/counter-sales/:id/undo', H, 'Put the tyres back. Within 24 hours.', {}, M.CounterSale, { idem: true }),
+  pBarcode: get('/v1/partner/barcodes/:code', H, 'Which of your items carries this barcode. NOT_FOUND if not learnt yet.', M.StockItem),
+  pBarcodeSet: put('/v1/partner/barcodes/:code', H, 'Remember a barcode for an item, after the first scan.', { offerId: Id }, M.StockItem),
   pSettlements: get('/v1/partner/settlements', D, 'Own payouts.', page(M.Settlement), { ...pageQuery }),
 
   // ---------------------------------------------------------------- staff (dashboard)

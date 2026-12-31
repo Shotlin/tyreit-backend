@@ -11,7 +11,8 @@ export const SUBORDER_STATUSES = [
   'awaiting_confirmation', 'reserved', 'placed', 'accepted', 'ready', 'in_transit', 'fulfilled', 'completed', 'rejected', 'cancelled',
 ] as const;
 export const PAYMENT_STATUSES = ['none', 'pending', 'paid', 'failed', 'refund_pending', 'part_refunded', 'refunded'] as const;
-export const ROLES = ['customer', 'dealer', 'owner', 'ops', 'accounts', 'driver', 'technician'] as const;
+/** `helper` is a shop worker added by the dealer: orders and stock, never money. */
+export const ROLES = ['customer', 'dealer', 'owner', 'ops', 'accounts', 'driver', 'technician', 'helper'] as const;
 export const AUDIENCES = ['customer', 'partner', 'staff'] as const;
 export const OFFER_STATUSES = ['pending_approval', 'active', 'paused', 'rejected'] as const;
 export const PARTNER_STATUSES = ['draft', 'pending_review', 'active', 'suspended'] as const;

@@ -37,7 +37,7 @@ export function buildOpenApi(): string {
   return JSON.stringify(
     {
       openapi: '3.1.0',
-      info: { title: 'Tyre It API', version: '1.4.0', description: 'Contract v1. Money is integer paise. Days are India calendar days. See contract/README.md.' },
+      info: { title: 'Tyre It API', version: '1.5.0', description: 'Contract v1. Money is integer paise. Days are India calendar days. See contract/README.md.' },
       servers: [{ url: 'http://localhost:4400', description: 'Local development' }],
       components: {
         securitySchemes: { bearer: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } },

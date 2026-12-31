@@ -1,4 +1,4 @@
-# Tyre It contract v1 (1.4)
+# Tyre It contract v1 (1.5)
 
 Owned by the backend chat. Read it; ask for changes in your notes file in `coordination/`.
 
@@ -94,3 +94,13 @@ All under `/v1/partner` unless said. Nothing existing was removed or renamed.
 Bills print English letters only: on `name_not_printable` ask the dealer to type the name in English (`buyerName`, `buyerAddress`). `buyer_address_needed` wants `buyerAddress`. `e_invoice_needed` and `composition_scheme` mean the dealer uploads their own bill.
 
 Tax rates and HSN codes are the setting `gst_codes`. **A CA has not checked them** (see `docs/GST.md`).
+
+## What 1.5 added (vendor app, stage 3)
+
+**Helpers.** The dealer manages `/v1/partner/helpers`. A helper signs in with audience `partner` like the dealer; `user.role` is `helper`. For a helper every money field is `null` (also in `today`, `sync`, orders, stock, bill), payout events are not sent, and these answer `FORBIDDEN`: money, payouts, statement, prices and new offers, catalogue, bill setup and draft, uploading an invoice, opening hours / pause / holidays, profile change, helpers. Hide those screens from a helper. A helper may make the app's bill (`POST .../bill`) so tyres can leave, but gets no PDF link.
+
+**Counter sales.** `POST /v1/partner/counter-sales` with `Idempotency-Key`; `CONFLICT` with `details.items[].onHand` if you do not have that many. `.../{id}/undo` within 24 hours.
+
+**Barcodes.** `GET /v1/partner/barcodes/{code}`; on `NOT_FOUND` let the dealer pick the item and `PUT` it (letters, digits, `.`, `_`, `-`; 4 to 64). Size and week code reading stays in the app.
+
+**Partial accept.** Order lines now have `id`. `POST orders/{partId}/accept-partial` with `have` for every line (not all full, not all zero). The part keeps what you have; the rest appears as a `rejected` part of the same order number. Your shelf count for those items drops to what is already promised. Not possible once the bill is attached.

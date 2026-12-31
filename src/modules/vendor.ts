@@ -208,7 +208,7 @@ export const vendorHandlers: Handlers = {
       removedOrderIds: refs('order').filter((id) => !visible.includes(id)),
       stock: own.stock.map((o) => stockView(o, staleHours)),
       jobs: await jobViews(partner, await rows(db, 'SELECT * FROM jobs WHERE id = ANY($1) AND partner_id = $2 ORDER BY date, slot, id', [refs('job'), partner])),
-      events: own.events.map(eventView),
+      events: own.events.filter((e: any) => me(c).role !== 'helper' || e.kind !== 'payout').map(eventView),
       availability: refs('profile').length ? await availability(partner) : null,
       moneyChanged: refs('money').length > 0, changeRequestsChanged: refs('change').length > 0,
     };
