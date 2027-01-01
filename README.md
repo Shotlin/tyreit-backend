@@ -49,6 +49,7 @@ To switch phone alerts on: create a Firebase project for `com.tyreit.partner`, d
 | `src/jobs.ts` | Outbox (messages, refunds, repricing), timers (stock holds, deadlines), cleanup |
 | `migrations/` | Database schema, applied in order |
 | `docs/GST.md` | How dealers’ GST bills are made, and what a CA must confirm |
+| `docs/TEST_SERVER.md` | The hosted test server: variables, deploy, seed |
 | `docs/WHATSAPP.md` | What the account owner does before real WhatsApp alerts |
 | `docs/SCALE.md` | Load assumptions for 10–15 million users, what was measured, what is only designed |
 
