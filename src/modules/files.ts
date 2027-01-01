@@ -1,6 +1,6 @@
 // Uploads go to private storage (local disk here, S3 in AWS); downloads need a short-lived signed link.
 import { createReadStream } from 'node:fs';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { config } from '../config.ts';
 import { AppError } from '../contract/errors.ts';
@@ -24,9 +24,12 @@ const MAGIC: Record<string, (b: Buffer) => boolean> = {
 export async function storeFile(q: Db, ownerId: string, partnerId: string | null, purpose: string, type: string, body: Buffer): Promise<string> {
   const id = uuid();
   const path = `${purpose}/${id.slice(0, 8)}/${id}`;
-  await mkdir(dirname(resolve(config.fileDir, path)), { recursive: true });
-  await writeFile(resolve(config.fileDir, path), body, { flag: 'wx' });
-  await q.query('INSERT INTO files (id, owner_id, partner_id, purpose, content_type, size, sha256, path) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)', [id, ownerId, partnerId, purpose, type, body.length, sha256(body), path]);
+  const inDatabase = config.fileStore === 'database';
+  if (!inDatabase) {
+    await mkdir(dirname(resolve(config.fileDir, path)), { recursive: true });
+    await writeFile(resolve(config.fileDir, path), body, { flag: 'wx' });
+  }
+  await q.query('INSERT INTO files (id, owner_id, partner_id, purpose, content_type, size, sha256, path, content) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)', [id, ownerId, partnerId, purpose, type, body.length, sha256(body), path, inDatabase ? body : null]);
   return id;
 }
 
@@ -46,9 +49,15 @@ export const fileHandlers: Handlers = {
     if (exp < Date.now() / 1000 || !safeEqual(hmac(config.signingSecret, `file:${id}:${exp}`), sig)) throw new AppError('SIGNATURE_INVALID');
     const f = found(await one(db, 'SELECT * FROM files WHERE id = $1', [id]));
     c.reply.header('content-disposition', `inline; filename="${id}.${f.content_type.split('/')[1]}"`).type(f.content_type);
-    return c.reply.send(createReadStream(resolve(config.fileDir, f.path)));
+    return c.reply.send(f.content ?? createReadStream(resolve(config.fileDir, f.path)));
   },
 };
+
+/** The bytes of a stored file, wherever it is kept. */
+export async function fileBytes(q: Db, id: string): Promise<Buffer | null> {
+  const f = await one(q, 'SELECT path, content FROM files WHERE id = $1', [id]);
+  return f ? (f.content ?? readFile(resolve(config.fileDir, f.path))) : null;
+}
 
 /** A file may be attached only by the person (or partner business) who uploaded it. */
 export async function ownFiles(userId: string, partnerId: string | null, ids: string[] | undefined) {

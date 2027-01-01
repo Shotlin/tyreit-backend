@@ -70,7 +70,7 @@ export const routes = {
   // ---------------------------------------------------------------- auth
   otpRequest: post('/v1/auth/otp/request', 'public', 'Send a login code. `devCode` is present only with the development SMS provider.', { phone: Phone, audience: oneOf(AUDIENCES) }, obj({ requestId: Id, expiresInSec: Int, devCode: opt(S) })),
   otpVerify: post('/v1/auth/otp/verify', 'public', 'Exchange a code for tokens. `partner` works only for invited dealer phones; `staff` only for drivers and technicians.', { requestId: Id, code: text(8, 4), name: opt(text(80)), acceptPrivacy: opt(Bool), lang: opt(oneOf(LANGS)), device: opt(text(80)) }, M.Tokens),
-  staffLogin: post('/v1/auth/staff/login', 'public', 'Dashboard step 1: phone and password.', { phone: Phone, password: text(200, 8) }, obj({ challengeId: Id, expiresInSec: Int, devCode: opt(S) })),
+  staffLogin: post('/v1/auth/staff/login', 'public', 'Dashboard step 1: phone and password. The test server answers with \`session\` and needs no step 2.', { phone: Phone, password: text(200, 8) }, obj({ challengeId: Id, expiresInSec: Int, devCode: opt(S), session: opt(M.Tokens) })),
   staffMfa: post('/v1/auth/staff/mfa', 'public', 'Dashboard step 2: authenticator code.', { challengeId: Id, code: text(8, 6) }, M.Tokens),
   refresh: post('/v1/auth/refresh', 'public', 'New tokens. The refresh token is single use; reuse ends the session.', { refreshToken: text(200, 20) }, M.Tokens),
   logout: post('/v1/auth/logout', ANYONE, 'End this session.', {}, ok),

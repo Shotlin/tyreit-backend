@@ -2,7 +2,7 @@
  "openapi": "3.1.0",
  "info": {
   "title": "Tyre It API",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "Contract v1. Money is integer paise. Days are India calendar days. See contract/README.md."
  },
  "servers": [
@@ -2383,7 +2383,7 @@
   "/v1/auth/staff/login": {
    "post": {
     "operationId": "staffLogin",
-    "summary": "Dashboard step 1: phone and password.",
+    "summary": "Dashboard step 1: phone and password. The test server answers with `session` and needs no step 2.",
     "tags": [
      "auth"
     ],
@@ -2410,6 +2410,92 @@
           },
           "devCode": {
            "type": "string"
+          },
+          "session": {
+           "additionalProperties": false,
+           "type": "object",
+           "required": [
+            "accessToken",
+            "refreshToken",
+            "expiresInSec",
+            "audience",
+            "user"
+           ],
+           "properties": {
+            "accessToken": {
+             "type": "string"
+            },
+            "refreshToken": {
+             "type": "string"
+            },
+            "expiresInSec": {
+             "type": "integer"
+            },
+            "audience": {
+             "type": "string",
+             "enum": [
+              "customer",
+              "partner",
+              "staff"
+             ]
+            },
+            "user": {
+             "additionalProperties": false,
+             "type": "object",
+             "required": [
+              "id",
+              "phone",
+              "name",
+              "role",
+              "lang",
+              "partnerId"
+             ],
+             "properties": {
+              "id": {
+               "description": "Opaque id (UUID).",
+               "type": "string"
+              },
+              "phone": {
+               "pattern": "^\\+91[6-9]\\d{9}$",
+               "description": "Indian mobile as +91XXXXXXXXXX.",
+               "type": "string"
+              },
+              "name": {
+               "type": [
+                "string",
+                "null"
+               ]
+              },
+              "role": {
+               "type": "string",
+               "enum": [
+                "customer",
+                "dealer",
+                "owner",
+                "ops",
+                "accounts",
+                "driver",
+                "technician",
+                "helper"
+               ]
+              },
+              "lang": {
+               "type": "string",
+               "enum": [
+                "en",
+                "hi"
+               ]
+              },
+              "partnerId": {
+               "description": "Opaque id (UUID).",
+               "type": [
+                "string",
+                "null"
+               ]
+              }
+             }
+            }
+           }
           }
          }
         }

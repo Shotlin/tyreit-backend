@@ -2,9 +2,10 @@
 // replace them with the client's real dealers, price list and addresses before launch.
 import { fileURLToPath } from 'node:url';
 import { config } from '../src/config.ts';
-import { hashPassword } from '../src/lib/auth.ts';
+import { DEMO_NUMBERS } from '../src/demo.ts';
+import { hashPassword, newTotpSecret } from '../src/lib/auth.ts';
 import { closeCache } from '../src/lib/cache.ts';
-import { closeDb, one, tx } from '../src/lib/db.ts';
+import { closeDb, one, tx, type Db } from '../src/lib/db.ts';
 import { uuid } from '../src/lib/ids.ts';
 import { forgetSettings } from '../src/lib/settings.ts';
 import { sizeKey, parseSize } from '../src/lib/size.ts';
@@ -13,13 +14,13 @@ import { reprice } from '../src/modules/pricing.ts';
 /** Development sign-ins. These only work with data made by this script; never use them in production. */
 export const DEMO = {
   staff: {
-    owner: { phone: '+919000000001', password: 'tyreit-demo-owner-pass', totpSecret: 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP' },
-    ops: { phone: '+919000000002', password: 'tyreit-demo-ops-pass', totpSecret: 'KRSXG5CTMVRXEZLUKRSXG5CTMVRXEZLU' },
-    accounts: { phone: '+919000000003', password: 'tyreit-demo-accounts-pass', totpSecret: 'MFRGGZDFMZTWQ2LKMFRGGZDFMZTWQ2LK' },
+    owner: { phone: DEMO_NUMBERS.staff.owner, password: 'tyreit-demo-owner-pass', totpSecret: 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP' },
+    ops: { phone: DEMO_NUMBERS.staff.ops, password: 'tyreit-demo-ops-pass', totpSecret: 'KRSXG5CTMVRXEZLUKRSXG5CTMVRXEZLU' },
+    accounts: { phone: DEMO_NUMBERS.staff.accounts, password: 'tyreit-demo-accounts-pass', totpSecret: 'MFRGGZDFMZTWQ2LKMFRGGZDFMZTWQ2LK' },
   },
-  driver: { phone: '+919000000004' },
-  technician: { phone: '+919000000005' },
-  partners: { mrf: '+919000000101', ceat: '+919000000102', apollo: '+919000000103', jk: '+919000000104', bridgestone: '+919000000105', commercial: '+919000000106' },
+  driver: { phone: DEMO_NUMBERS.driver },
+  technician: { phone: DEMO_NUMBERS.technician },
+  partners: DEMO_NUMBERS.dealers,
 };
 
 const LOCALITIES: [string, string, string, number, number][] = [
@@ -111,11 +112,19 @@ const VEHICLES: [string, string, string, string, number, number, [string, string
 
 const rupees = (n: number) => Math.round(n) * 100;
 
-export async function seed() {
+export interface SeedOptions {
+  /** The test server: one password for the office, from the environment, and no authenticator secret anyone knows. */
+  staffPassword?: string;
+  /** Runs in the same transaction, before prices and listings are worked out. */
+  extra?: (q: Db, partnerIds: Map<string, string>) => Promise<void>;
+}
+
+export async function seed(options: SeedOptions = {}) {
   if (config.production) throw new Error('The seed is demo data and must not run in production');
+  if (config.demo && !options.staffPassword) throw new Error('On a test server use scripts/seed-test-server.ts: the passwords in this file are public');
   if ((await one((await import('../src/lib/db.ts')).db, 'SELECT count(*)::int AS n FROM partners'))!.n) return false;
   const ownerHash = new Map<string, string>();
-  for (const [role, s] of Object.entries(DEMO.staff)) ownerHash.set(role, await hashPassword(s.password));
+  for (const [role, s] of Object.entries(DEMO.staff)) ownerHash.set(role, await hashPassword(options.staffPassword ?? s.password));
   await tx(async (q) => {
     for (const [key, value] of [['support_phone', '+919000000100'], ['whatsapp_number', '+919000000100']]) await q.query('INSERT INTO settings (key, value) VALUES ($1,$2)', [key, JSON.stringify(value)]);
     for (const [id, name, pin, lat, lng] of LOCALITIES) await q.query("INSERT INTO localities (id, city, name, pin, lat, lng) VALUES ($1,'Jhansi',$2,$3,$4,$5)", [id, name, pin, lat, lng]);
@@ -131,7 +140,7 @@ export async function seed() {
       await q.query("INSERT INTO users (id, phone, audience, role, partner_id, name) VALUES ($1,$2,'partner','dealer',$3,$4)", [uuid(), phone, id, `${p.name.replace(' (sample)', '')} staff`]);
     }
     for (const [role, s] of Object.entries(DEMO.staff)) {
-      await q.query("INSERT INTO users (id, phone, audience, role, name, password_hash, totp_secret) VALUES ($1,$2,'staff',$3,$4,$5,$6)", [uuid(), s.phone, role, `Demo ${role}`, ownerHash.get(role), s.totpSecret]);
+      await q.query("INSERT INTO users (id, phone, audience, role, name, password_hash, totp_secret) VALUES ($1,$2,'staff',$3,$4,$5,$6)", [uuid(), s.phone, role, `Demo ${role}`, ownerHash.get(role), options.staffPassword ? newTotpSecret() : s.totpSecret]);
     }
     const driverId = uuid();
     await q.query("INSERT INTO users (id, phone, audience, role, name) VALUES ($1,$2,'staff','driver','Demo driver')", [driverId, DEMO.driver.phone]);
@@ -193,6 +202,7 @@ export async function seed() {
       const row = SIZES.find((s) => s[1] === size)!;
       await add(byId('renew'), `RENEW-${sizeKey(size)!.replace(/[^\d]/g, '')}`, label, row, { condition, mrp: Math.round((row[2] * 0.55) / 10) * 10, pattern: label });
     }
+    await options.extra?.(q, partnerIds);
     forgetSettings();
     await reprice(q);
   });

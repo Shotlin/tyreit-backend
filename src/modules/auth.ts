@@ -1,4 +1,5 @@
 import { config, devProviders } from '../config.ts';
+import { demoAllowed } from '../demo.ts';
 import type { Audience } from '../contract/enums.ts';
 import { AppError } from '../contract/errors.ts';
 import { ACCESS_SECONDS, checkPassword, signAccess, totp, totpMatches } from '../lib/auth.ts';
@@ -53,12 +54,15 @@ async function useChallenge(id: string, value: string, purpose: string) {
 export const authHandlers: Handlers = {
   async otpRequest(c) {
     const { phone, audience } = c.body as { phone: string; audience: Audience };
+    if (config.demo && !demoAllowed(phone, audience)) throw new AppError('NOT_INVITED', 'This test server only accepts the test numbers.');
     if (!config.rateLimitOff) {
+      // Testers sign in often: more codes in ten minutes, and no daily limit that would lock them out until tomorrow.
       const short = await hit(`otp10:${phone}`, 600);
-      const day = await hit(`otp24:${phone}`, 86400);
-      if (short.count > 3 || day.count > 10) throw new AppError('RATE_LIMITED', 'Too many codes for this number.', { retryAfterSeconds: short.count > 3 ? short.ttl : day.ttl });
+      const day = config.demo ? { count: 0, ttl: 0 } : await hit(`otp24:${phone}`, 86400);
+      const most = config.demo ? 10 : 3;
+      if (short.count > most || day.count > 10) throw new AppError('RATE_LIMITED', 'Too many codes for this number.', { retryAfterSeconds: short.count > most ? short.ttl : day.ttl });
     }
-    const value = digits(6);
+    const value = config.demo ? config.demoOtp : digits(6);
     const requestId = await newChallenge(phone, audience, 'login', null, value);
     // Partner and staff codes are only sent to invited phones; the answer looks the same either way.
     const invited = audience === 'customer' || (await one(db, "SELECT 1 FROM users WHERE phone = $1 AND audience = $2 AND active AND deleted_at IS NULL AND (audience <> 'staff' OR role IN ('driver','technician'))", [phone, audience]));
@@ -89,9 +93,17 @@ export const authHandlers: Handlers = {
 
   async staffLogin(c) {
     const { phone, password } = c.body;
+    if (config.demo && !demoAllowed(phone, 'staff')) throw new AppError('INVALID_CREDENTIALS');
     if (!config.rateLimitOff && (await hit(`pw:${phone}`, 900)).count > 10) throw new AppError('RATE_LIMITED', undefined, { retryAfterSeconds: 900 });
     const user = await one(db, "SELECT * FROM users WHERE phone = $1 AND audience = 'staff' AND role NOT IN ('driver','technician') AND deleted_at IS NULL", [phone]);
     if (!(await checkPassword(password, user?.password_hash ?? null)) || !user?.active) throw new AppError('INVALID_CREDENTIALS');
+    // The test server has no authenticator step: the password alone opens the session.
+    if (config.demo) {
+      return tx(async (q) => {
+        await audit(q, { id: user.id, role: user.role, ip: c.req.ip }, 'staff.login', 'user', user.id);
+        return { challengeId: uuid(), expiresInSec: OTP_SECONDS, session: await startSession(q, user, 'dashboard') };
+      });
+    }
     const challengeId = await newChallenge(phone, 'staff', 'mfa', user.id, 'totp');
     return { challengeId, expiresInSec: OTP_SECONDS, ...(devProviders.sms ? { devCode: totp(user.totp_secret) } : {}) };
   },

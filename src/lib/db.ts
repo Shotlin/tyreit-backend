@@ -6,7 +6,7 @@ pg.types.setTypeParser(1700, Number); // numeric
 pg.types.setTypeParser(1082, (v) => v); // date stays 'YYYY-MM-DD', never shifted by a time zone
 
 const make = (connectionString: string, max: number) =>
-  new pg.Pool({ connectionString, max, idleTimeoutMillis: 30_000, connectionTimeoutMillis: 5_000, statement_timeout: 10_000 });
+  new pg.Pool({ connectionString, max, idleTimeoutMillis: config.pooled ? 5_000 : 30_000, connectionTimeoutMillis: 5_000, ...(config.pooled ? { query_timeout: 15_000 } : { statement_timeout: 10_000 }) });
 
 export const primary = make(config.databaseUrl, config.poolSize);
 /** Browsing reads. Point DATABASE_READ_URL at a replica; anything that decides money or stock uses the primary. */

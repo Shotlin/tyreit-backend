@@ -1,4 +1,4 @@
-# Tyre It contract v1 (1.6)
+# Tyre It contract v1 (1.7)
 
 Owned by the backend chat. Read it; ask for changes in your notes file in `coordination/`.
 
@@ -112,3 +112,7 @@ Tax rates and HSN codes are the setting `gst_codes`. **A CA has not checked them
 **WhatsApp alerts.** Owner only: `GET/PUT /v1/partner/alerts`, `POST .../alerts/test`. A message goes for each new paid order and again if nobody answers in time. `delivery` is `simulated` until the user has a WhatsApp Business account: say so on screen.
 
 **Warranty claims.** `/v1/partner/warranty-claims`: photos (upload with `purpose=claim`, 1 to 6 images), `weekCode` as on the sidewall (week then year, `3525`), `damage`, status. New event kind `warranty` when the office moves a claim. Office calls: `/v1/admin/warranty-claims`.
+
+## What 1.7 added (test server)
+
+`POST /v1/auth/staff/login` may answer with `session` (the same shape as the step 2 answer). When it is there, the office user is signed in: skip the code screen. It happens only on the hosted test server. There the API never returns `devCode`, only the listed test numbers can sign in (`src/demo.ts`) and uploads must stay under 4 MB.

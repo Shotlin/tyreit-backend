@@ -1,6 +1,4 @@
 // Vendor app stage 2: the dealer's own GST bill, and when the money comes.
-import { readFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
 import { config } from '../config.ts';
 import { AppError } from '../contract/errors.ts';
 import { asPartner, db, one, rows, tx, type Db } from '../lib/db.ts';
@@ -10,7 +8,7 @@ import { jpegSize, Pdf, printable, wrap } from '../lib/pdf.ts';
 import { audit, notify } from '../lib/records.ts';
 import { settings } from '../lib/settings.ts';
 import { istDay } from '../lib/time.ts';
-import { fileLink, ownFiles, storeFile } from './files.ts';
+import { fileBytes, fileLink, ownFiles, storeFile } from './files.ts';
 import { codeFor, inWords, split, stateOfPin, STATES, validGstin } from './gst.ts';
 import { lockOrder } from './lifecycle.ts';
 import { HOLD_TEXT, payoutDates, type Hold } from './payouts.ts';
@@ -101,12 +99,6 @@ type View = Awaited<ReturnType<typeof compose>>['view'];
 
 const money = (paise: number) => (paise / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-async function fileBytes(q: Db, id: string | null | undefined): Promise<Buffer | null> {
-  if (!id) return null;
-  const f = await one(q, 'SELECT path FROM files WHERE id = $1', [id]);
-  return f ? readFile(resolve(config.fileDir, f.path)) : null;
-}
-
 async function render(q: Db, v: View, o: { number: string; date: string; orderNumber: string; setup: any; draft: boolean }): Promise<Buffer> {
   const pdf = new Pdf();
   const [left, right] = [40, 555];
@@ -191,12 +183,13 @@ async function render(q: Db, v: View, o: { number: string; date: string; orderNu
   y += 14;
   if (y > 700) { pdf.addPage(); y = 60; }
   pdf.text(right, y, `For ${v.seller.name}`.slice(0, 70), { bold: true, right: true });
-  const stamp = await fileBytes(q, o.setup?.stamp_file_id);
-  const signature = await fileBytes(q, o.setup?.signature_file_id);
+  const stamp = await (o.setup?.stamp_file_id ? fileBytes(q, o.setup.stamp_file_id) : null);
+  const signature = await (o.setup?.signature_file_id ? fileBytes(q, o.setup.signature_file_id) : null);
   if (stamp) pdf.image(stamp, 330, y + 8, 90, 60);
   if (signature) pdf.image(signature, 440, y + 12, 115, 45);
   pdf.text(right, y + 76, 'Authorised signatory', { right: true, grey: 0.4 });
   if (o.draft) pdf.watermark('DRAFT');
+  else if (config.demo) pdf.watermark('TEST'); // made-up data: nobody may mistake it for a real bill
   return pdf.build();
 }
 

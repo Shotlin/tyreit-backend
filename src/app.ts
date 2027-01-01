@@ -1,6 +1,6 @@
 import cors from '@fastify/cors';
 import Fastify, { type FastifyError, type FastifyInstance, type FastifyRequest } from 'fastify';
-import { config } from './config.ts';
+import { checkTestServer, config } from './config.ts';
 import { AppError } from './contract/errors.ts';
 import { routes, type Route, type RouteId } from './contract/routes.ts';
 import { verifyAccess, type Identity } from './lib/auth.ts';
@@ -107,6 +107,7 @@ const lostDatabase = (err: { code?: string; message?: string }) =>
   ['57P01', '57P03', '53300', 'ECONNREFUSED', 'ECONNRESET'].includes(err.code ?? '') || /connection terminated|timeout exceeded when trying to connect/i.test(err.message ?? '');
 
 export async function buildApp(): Promise<FastifyInstance> {
+  checkTestServer();
   const app = Fastify({
     logger: {
       level: config.logLevel,
@@ -115,7 +116,7 @@ export async function buildApp(): Promise<FastifyInstance> {
       serializers: { req: (r: any) => ({ method: r.method, url: r.url.split('?')[0], ip: r.ip }) },
     },
     genReqId: () => uuid(),
-    trustProxy: process.env.TRUST_PROXY === '1',
+    trustProxy: process.env.TRUST_PROXY === '1' || !!process.env.VERCEL,
     bodyLimit: 3 * 1024 * 1024,
     requestTimeout: 30_000,
     ajv: { customOptions: { removeAdditional: true, coerceTypes: 'array', useDefaults: true, strict: false } },
@@ -202,7 +203,7 @@ export async function buildApp(): Promise<FastifyInstance> {
   gauge('exceptions_open', async () => (await one(db, "SELECT count(*)::int AS n FROM exceptions WHERE status = 'open'"))!.n);
   app.get('/metrics', async (req, reply) => {
     const token = process.env.METRICS_TOKEN;
-    if (config.production ? req.headers.authorization !== `Bearer ${token}` || !token : false) return reply.status(404).send();
+    if ((config.production || config.demo) && (!token || req.headers.authorization !== `Bearer ${token}`)) return reply.status(404).send();
     reply.type('text/plain; version=0.0.4');
     return render();
   });

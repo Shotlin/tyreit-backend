@@ -1,5 +1,6 @@
 // Background work: the outbox (messages, refunds, exceptions) and the timers. Every job takes its own rows
 // with SKIP LOCKED or a lease, so any number of workers can run side by side.
+import { config } from './config.ts';
 import { db, one, rows, tx, type Db } from './lib/db.ts';
 import { uuid } from './lib/ids.ts';
 import { enqueue, raise } from './lib/records.ts';
@@ -15,7 +16,7 @@ import { whatsappShop } from './modules/growth.ts';
 
 const MAX_ATTEMPTS = 10;
 // Jobs mostly wait on a provider, so several run at once; otherwise one slow message holds up the rest past their lease.
-const AT_ONCE = 10;
+const AT_ONCE = config.demo ? 2 : 10; // the test server keeps a very small pool
 const done = (q: Db, id: number) => q.query('UPDATE outbox SET done_at = now(), last_error = NULL WHERE id = $1', [id]);
 
 const TOPICS: Record<string, (id: number, payload: any) => Promise<void>> = {
@@ -137,11 +138,31 @@ export async function runHousekeeping(): Promise<void> {
     ['sessions', "expires_at < now() - interval '30 days'"],
     ['quotes', "order_id IS NULL AND expires_at < now() - interval '7 days'"],
     ['outbox', "done_at < now() - interval '7 days'"],
+    ['shared_counters', 'until < now()'],
   ]) {
     for (let n = 0; n < 200; n++) {
       const gone = await db.query(`DELETE FROM ${table} WHERE ctid IN (SELECT ctid FROM ${table} WHERE ${old} LIMIT 5000)`);
       if ((gone.rowCount ?? 0) < 5000) break;
     }
+  }
+}
+
+/** True once per interval across every instance. */
+async function due(name: string, seconds: number): Promise<boolean> {
+  const r = await db.query(`INSERT INTO job_clock AS c (name, ran_at) VALUES ($1, now()) ON CONFLICT (name) DO UPDATE SET ran_at = now()
+    WHERE c.ran_at <= now() - make_interval(secs => $2) RETURNING name`, [name, seconds]);
+  return !!r.rowCount;
+}
+
+/** Where there is no always-on worker: one short pass of whatever has come due, run after a request. */
+export async function tick(log: { error: (o: unknown, msg: string) => void }): Promise<void> {
+  try {
+    await drainOutbox(20);
+    if (await due('ring', 3)) await ringPhones();
+    if (await due('timers', 10)) await runTimers();
+    if (await due('housekeeping', 3600)) await runHousekeeping();
+  } catch (err) {
+    log.error({ err }, 'background pass failed');
   }
 }
 
