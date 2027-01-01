@@ -1,5 +1,6 @@
 node_modules/
 .env
+.env.server
 var/
 .vercel/
 *.log

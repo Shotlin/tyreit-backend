@@ -1,0 +1,48 @@
+# The test server (made-up data, nothing real is charged or sent) with its own database. See docs/DEPLOY.md.
+#   sh scripts/new-server-env.sh https://api.example.com https://dashboard.example.com
+#   docker compose --env-file .env.server -f docker-compose.server.yml up -d --build --wait
+name: tyreit-server
+x-app: &app
+  build: .
+  image: tyreit-backend
+  environment: &env
+    NODE_ENV: test # the image defaults to production, which refuses demo sign-ins
+    DEMO_SERVER: "1"
+    DATABASE_URL: postgres://tyreit:${POSTGRES_PASSWORD:?run scripts/new-server-env.sh}@db:5432/tyreit
+    DEMO_STAFF_PASSWORD: ${DEMO_STAFF_PASSWORD:?}
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: tyreit
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: tyreit
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tyreit -d tyreit"]
+      interval: 3s
+      retries: 30
+    restart: unless-stopped
+  # Creates the tables, then fills an empty database. It leaves a filled one alone.
+  setup:
+    <<: *app
+    command: ["node", "scripts/seed-test-server.ts"]
+    healthcheck: { disable: true }
+    depends_on: { db: { condition: service_healthy } }
+  api:
+    <<: *app
+    environment:
+      <<: *env
+      DEMO_OTP: ${DEMO_OTP:?}
+      JWT_SECRET: ${JWT_SECRET:?}
+      SIGNING_SECRET: ${SIGNING_SECRET:?}
+      PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:?}
+      PUBLIC_URL: ${PUBLIC_URL:?}
+      CORS_ORIGINS: ${CORS_ORIGINS:?}
+      TRUST_PROXY: "1"
+    # Only this machine can reach it: a web server with HTTPS goes in front.
+    ports: ["127.0.0.1:${API_PORT:-4400}:4400"]
+    depends_on: { setup: { condition: service_completed_successfully } }
+    restart: unless-stopped
+volumes:
+  pgdata:

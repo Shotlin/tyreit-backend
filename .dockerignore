@@ -2,6 +2,7 @@ node_modules
 var
 test
 .git
-.env
+.env*
+.vercel
 *.log
 contract

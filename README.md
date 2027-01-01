@@ -1,5 +1,7 @@
 # Tyre It backend
 
+**To put it on a server, start with [docs/DEPLOY.md](docs/DEPLOY.md).** It is a test system today; [docs/LAUNCH.md](docs/LAUNCH.md) lists what real orders still need.
+
 One API for the customer app, the partner app ("Tyre It Partner") and the dashboard. Node 24 (TypeScript run directly, no build step), Fastify, PostgreSQL 16, Redis.
 
 ## Run it on this machine
@@ -48,6 +50,8 @@ To switch phone alerts on: create a Firebase project for `com.tyreit.partner`, d
 | `src/modules/` | One file per area: catalogue, quoting, orders, payments, money, fulfilment, partner, admin, finance, ops |
 | `src/jobs.ts` | Outbox (messages, refunds, repricing), timers (stock holds, deadlines), cleanup |
 | `migrations/` | Database schema, applied in order |
+| `docs/DEPLOY.md` | How to install the whole system on a server |
+| `docs/LAUNCH.md` | What is missing before real orders |
 | `docs/GST.md` | How dealers’ GST bills are made, and what a CA must confirm |
 | `docs/TEST_SERVER.md` | The hosted test server: variables, deploy, seed |
 | `docs/WHATSAPP.md` | What the account owner does before real WhatsApp alerts |
@@ -64,5 +68,4 @@ To switch phone alerts on: create a Firebase project for `com.tyreit.partner`, d
 ## Not done
 
 - Real Razorpay, MSG91 and file-storage adapters. They need accounts, and production refuses to start with the simulated ones.
-- Deployment. Nothing is hosted and nothing has been pushed to a remote.
-- The `Dockerfile` has not been built.
+- Everything else in [docs/LAUNCH.md](docs/LAUNCH.md).
