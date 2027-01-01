@@ -81,11 +81,20 @@ Each command starts with `docker compose --env-file .env.server -f docker-compos
 | Logs | `logs -f api` |
 | Update after `git pull` (also applies new migrations) | `up -d --build --wait` |
 | Back up | `exec -T db pg_dump -U tyreit -Fc tyreit > tyreit.dump` |
-| Restore into an empty database | `exec -T db pg_restore -U tyreit -d tyreit --clean --if-exists < tyreit.dump` |
 | Wipe and refill the test data | `run --rm setup node scripts/seed-test-server.ts --reset` |
 
 `down -v` deletes the database.
 
+To restore a backup, replace the database with it. What is in the database now is lost:
+
+```sh
+alias server='docker compose --env-file .env.server -f docker-compose.server.yml'
+server stop api
+server exec -T db sh -c "dropdb -U tyreit --force tyreit && createdb -U tyreit tyreit"
+server exec -T db pg_restore -U tyreit -d tyreit --exit-on-error < tyreit.dump
+server up -d --wait
+```
+
 ## Tried, and not
 
-On 2027-01-01 steps 1 and 2 were run with Docker on a Windows computer: a full order with its bill, every test sign-in, and a restart that kept the data. Not tried: a Linux server, a real domain with HTTPS, and the restore command above.
+On 2027-01-01 steps 1 and 2 were run with Docker on a Windows computer: a full order with its bill, every test sign-in, a restart that kept the data, and a backup restored on the same server. Not tried: a Linux server, and a real domain with HTTPS.
