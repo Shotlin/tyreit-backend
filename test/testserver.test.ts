@@ -1,15 +1,16 @@
 // The test server (DEMO_SERVER=1): test sign-ins only, no codes returned, nothing on disk, no Redis, and
 // one order through customer, dealer and dashboard. Uses a database of its own.
 import assert from 'node:assert/strict';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomInt } from 'node:crypto';
 import { after, before, test } from 'node:test';
 import pg from 'pg';
 
 const url = new URL(process.env.DATABASE_URL!);
 url.pathname = '/tyreit_testserver_test';
 const password = randomBytes(12).toString('base64url');
+const otp = String(randomInt(200000, 1000000));
 Object.assign(process.env, {
-  DEMO_SERVER: '1', DATABASE_URL: url.href, REDIS_URL: '', RATE_LIMIT_OFF: '0', DEMO_OTP: '246810', DEMO_STAFF_PASSWORD: password,
+  DEMO_SERVER: '1', DATABASE_URL: url.href, REDIS_URL: '', RATE_LIMIT_OFF: '0', DEMO_OTP: otp, DEMO_STAFF_PASSWORD: password,
   JWT_SECRET: randomBytes(32).toString('hex'), SIGNING_SECRET: randomBytes(32).toString('hex'), PAYMENT_WEBHOOK_SECRET: randomBytes(32).toString('hex'),
   PUBLIC_URL: 'http://testserver.local', CORS_ORIGINS: 'https://dashboard.example',
 });
@@ -53,12 +54,12 @@ test('only the test numbers sign in, and no code is ever returned', async () => 
   assert.equal(asked.devCode, undefined);
   assert.equal((await post('/v1/auth/otp/verify', { requestId: asked.requestId, code: '111111' })).body.error.code, 'OTP_INVALID');
   for (let i = 0; i < 4; i++) await post('/v1/auth/otp/verify', { requestId: asked.requestId, code: '111111' });
-  assert.equal((await post('/v1/auth/otp/verify', { requestId: asked.requestId, code: '246810' })).body.error.code, 'OTP_LOCKED');
+  assert.equal((await post('/v1/auth/otp/verify', { requestId: asked.requestId, code: otp })).body.error.code, 'OTP_LOCKED');
   assert.equal((await post('/v1/auth/staff/login', { phone: '+919000000001', password: 'tyreit-demo-owner-pass' })).body.error.code, 'INVALID_CREDENTIALS');
 });
 
 test('one order travels from the customer to the payout', async () => {
-  const r = await journey(send, { otp: '246810', password });
+  const r = await journey(send, { otp, password });
   const pdf = await send('GET', r.billUrl, {});
   assert.equal(pdf.status, 200);
   assert.ok(String(pdf.body).startsWith('%PDF-'), 'the bill is served from the database');
